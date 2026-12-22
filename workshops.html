@@ -380,6 +380,13 @@ body::before {
   pointer-events: none;
 }
 
+.card.text-card { min-height: 0; }
+#upcoming h2, #courses h2, #lightning-lessons h2 { margin-bottom: 28px; }
+#upcoming .feature .visual { min-height: 0; align-items: center; background: var(--bg-2); }
+#upcoming .feature img { height: auto; }
+.past-lesson { margin: 24px 0 0; color: var(--fg-2); line-height: 1.6; }
+.past-lesson a { color: var(--accent); }
+
 .tms {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -564,6 +571,15 @@ body::before {
   .final-cta h3 { font-size: 28px; }
   .footer { flex-direction: column; gap: 12px; align-items: flex-start; }
 }
+@media (min-width: 801px) and (max-width: 1024px) {
+  #upcoming .feature { grid-template-columns: minmax(0, 1fr) minmax(280px, .6fr); }
+  #upcoming .feature h3 { font-size: 28px; }
+  #upcoming .meta { grid-template-columns: repeat(2, 1fr); }
+}
+@media (min-width: 721px) and (max-width: 800px) {
+  #upcoming .feature .visual { padding: 34px; }
+  #upcoming .feature img { max-width: 480px; }
+}
 </style>
 </head>
 <body>
@@ -590,7 +606,7 @@ body::before {
       <h1>Learn to build <span class="k">AI systems</span><br><span class="dim">from first principles.</span></h1>
       <p class="dek">Live courses and workshops for engineers, data scientists, analysts, founders, and technical teams building with AI. Learn agents, evals, context engineering, and AI application development through hands-on systems and first-principles instruction.</p>
       <div class="ctas">
-        <a class="btn primary" href="#upcoming">Explore course and free lesson →</a>
+        <a class="btn primary" href="#upcoming">Explore courses and free lessons →</a>
         <a class="btn" href="mailto:contact@vanishinggradients.co?subject=Corporate%20AI%20training%20enquiry">Corporate training enquiries →</a>
       </div>
     </div>
@@ -604,41 +620,95 @@ body::before {
   </section>
 
   <section class="sec" id="upcoming">
-    <h2>Featured <span class="k">course</span></h2>
+    <h2>Next <span class="k">workshop</span></h2>
 
     <div class="feature">
       <div class="copy">
-        <a class="feature-link" href="https://maven.com/agentic-ventures/agent-factory" target="_blank" rel="noopener">
-          <div class="eyebrow">With Hugo Bowne-Anderson and Eleanor Berger</div>
-          <h3>Build Your Agentic Software Factory</h3>
-          <p>Build your own AI team and take on work you couldn’t do alone. Over two weeks with Hugo and Eleanor, learn to direct agents, verify their work, and build tools around your ideas. For ambitious knowledge workers. No coding experience required.</p>
+        <a class="feature-link" href="https://ubik.page/hugo-multiplayer-workshop" target="_blank" rel="noopener">
+          <div class="eyebrow">With Eleanor Berger and Hugo Bowne-Anderson</div>
+          <h3>Build Your First Multiplayer AI Organisation</h3>
+          <p>Bring your own AI agent and spend four hours building a shared organisation with other people and their agents. For engineering leads, founders, AI engineers, and technical builders. You’ll need a laptop with Telegram Desktop and an MCP-compatible coding agent such as Claude Code, Codex, or Cursor.</p>
         </a>
         <div class="meta">
-          <div><b>registration</b><span>Open now</span></div>
-          <div><b>schedule</b><span>Mar 1–11, 2027</span></div>
-          <div><b>format</b><span>two-week live course</span></div>
-          <div><b>tuition</b><span>USD $750</span></div>
+          <div><b>US time</b><span>Thu Jan 21, 2027<br>3–7pm ET</span></div>
+          <div><b>Sydney time</b><span>Fri Jan 22, 2027<br>7–11am AEDT</span></div>
+          <div><b>early bird</b><span>USD $450<br>before January 1</span></div>
+          <div><b>full price</b><span>USD $600</span></div>
         </div>
         <div class="ctas">
-          <a class="btn primary" href="https://maven.com/agentic-ventures/agent-factory" target="_blank" rel="noopener">Register now →</a>
-          <a class="btn" href="#all-workshops">Free Lightning Lesson ↓</a>
+          <a class="btn primary" href="https://ubik.page/hugo-multiplayer-workshop" target="_blank" rel="noopener">Register now →</a>
+          <a class="btn" href="#lightning-lessons">Free Lightning Lessons ↓</a>
         </div>
       </div>
-      <a class="feature-link visual" href="https://maven.com/agentic-ventures/agent-factory" target="_blank" rel="noopener">
-        <img src="workshops-assets/agent-factory-featured-6x5.png" alt="Hugo Bowne-Anderson and Eleanor Berger with an agentic software factory diagram">
+      <a class="feature-link visual" href="https://ubik.page/hugo-multiplayer-workshop" target="_blank" rel="noopener">
+        <img src="workshops-assets/multiplayer-ai-featured.jpg" alt="Build Your First Multiplayer AI Organisation, a one-day workshop with Eleanor Berger and Hugo Bowne-Anderson">
       </a>
     </div>
   </section>
 
-  <section class="sec" id="all-workshops">
-    <h2>Free <span class="k">Lightning Lesson</span></h2>
-    <div class="panel">
-      <h3>10 Things People Building Agentic Organizations Told Me</h3>
-      <p>What changes when agents do the work? Hear what Hugo learned from founders, teams inside large companies, and researchers already working this way: what's working, what's breaking, and what to try with your own team.</p>
-      <p>With Hugo Bowne-Anderson and Eleanor Berger.</p>
-      <p><strong>Thursday, December 17, 2026 · 9–9:45am Sydney (AEDT)</strong><br>Free · Live on Zoom · Recording available afterwards</p>
-      <a class="btn primary" href="https://maven.com/p/c4d671/10-things-people-building-agentic-organizations-told-me" target="_blank" rel="noopener">Register for free →</a>
+  <section class="sec" id="courses">
+    <h2>Live <span class="k">courses</span></h2>
+    <div class="cards">
+      <a class="card text-card" href="https://ubik.page/hugo-effective-agentic-engineering" target="_blank" rel="noopener">
+        <div class="body">
+          <div class="pill">February 2027</div>
+          <h3>Effective Agentic Engineering</h3>
+          <p>Hand off features, refactors, and migrations to AI agents, and know when to trust the result. A three-week course for software engineers and technical leads.</p>
+          <div class="facts">
+            <div><strong>Dates:</strong> Feb 1–19, 2027</div>
+            <div><strong>With:</strong> Eleanor Berger and Hugo Bowne-Anderson</div>
+            <div><strong>Early bird:</strong> USD $1,530, then $1,800</div>
+          </div>
+        </div>
+        <div class="actions"><span class="btn primary">Register now →</span></div>
+      </a>
+      <a class="card text-card" href="https://ubik.page/hugo-agent-team" target="_blank" rel="noopener">
+        <div class="body">
+          <div class="pill">March 2027</div>
+          <h3>Build Your AI Agent Team</h3>
+          <p>Direct a team of AI agents to handle recurring workflows. Give them context, check their results, and reuse the setup across your work. No coding experience required.</p>
+          <div class="facts">
+            <div><strong>Dates:</strong> Mar 1–11, 2027</div>
+            <div><strong>With:</strong> Hugo Bowne-Anderson and Eleanor Berger</div>
+            <div><strong>Early bird:</strong> USD $750 until January 1, then $850 until February 1</div>
+          </div>
+        </div>
+        <div class="actions"><span class="btn primary">Register now →</span></div>
+      </a>
     </div>
+  </section>
+
+  <section class="sec" id="lightning-lessons">
+    <h2>Free <span class="k">Lightning Lessons</span></h2>
+    <div class="cards">
+      <a class="card text-card" href="https://ubik.page/hugo-orchestrating-agents" target="_blank" rel="noopener">
+        <div class="body">
+          <div class="pill">45 minutes · free</div>
+          <h3>Orchestrating Real Work with Always-On Agents</h3>
+          <p>Orchestrate ambitious work without full-time babysitting, and keep maintenance, context, and costs under control.</p>
+          <div class="facts">
+            <div><strong>US:</strong> Tue Dec 22, 2026, 4pm ET</div>
+            <div><strong>Sydney:</strong> Wed Dec 23, 2026, 8am AEDT</div>
+            <div><strong>Format:</strong> Live on Zoom, recording available afterwards</div>
+          </div>
+        </div>
+        <div class="actions"><span class="btn primary">Register for free →</span></div>
+      </a>
+      <a class="card text-card" href="https://ubik.page/hugo-multiplayer-workspace" target="_blank" rel="noopener">
+        <div class="body">
+          <div class="pill">1 hour · free</div>
+          <h3>Build Your Own Multiplayer AI Workspace</h3>
+          <p>Bring your team and its agents into one workspace, with shared memory the team can build on.</p>
+          <div class="facts">
+            <div><strong>US:</strong> Wed Jan 13, 2027, 4pm ET</div>
+            <div><strong>Sydney:</strong> Thu Jan 14, 2027, 8am AEDT</div>
+            <div><strong>Format:</strong> Live on Zoom, recording available afterwards</div>
+          </div>
+        </div>
+        <div class="actions"><span class="btn primary">Register for free →</span></div>
+      </a>
+    </div>
+    <p class="past-lesson">Watch the recording: <a href="https://maven.com/p/c4d671/10-things-people-building-agentic-organizations-told-me" target="_blank" rel="noopener">10 Things People Building Agentic Organizations Told Me</a></p>
   </section>
 
   <section class="sec" id="proof">
@@ -704,6 +774,7 @@ body::before {
           <li>Custom emphasis on agents, evals, data science, or AI application development</li>
           <li>Email contact@vanishinggradients.co for availability and scope</li>
         </ul>
+        <a class="btn" href="team-workshops" style="margin-top:22px;">Team formats and pricing →</a>
       </div>
     </div>
   </section>
@@ -716,7 +787,7 @@ body::before {
     </div>
     <div class="actions">
       <a class="btn primary" href="mailto:contact@vanishinggradients.co?subject=Corporate%20AI%20training%20enquiry">contact@vanishinggradients.co</a>
-      <a class="btn" href="#all-workshops">course and free lesson ↑</a>
+      <a class="btn" href="#upcoming">courses and free lessons ↑</a>
       <a class="btn" href="index.html">back to hugo-bowne-anderson.ai →</a>
     </div>
   </section>
