@@ -295,7 +295,6 @@ body {
 /* Workshops grid */
 .ws { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; }
 .ws .c { grid-column: span 2; }
-.ws .c:nth-child(n+4) { grid-column: span 3; }
 .ws .c {
   background: var(--bg-2); border: 1px solid var(--line); padding: 22px; position: relative;
   display: flex; flex-direction: column; min-height: 220px;
@@ -394,6 +393,7 @@ body {
   .ws { grid-template-columns: repeat(2, 1fr); }
   .ws .c, .ws .c:nth-child(n+4) { grid-column: auto; }
   .ws .c.feat { grid-column: 1 / -1; }
+  .ws .c:last-child { grid-column: 1 / -1; }
   .crs { grid-template-columns: repeat(2, 1fr); }
   .collabs { grid-template-columns: repeat(4, 1fr); }
   .pods { grid-template-columns: 1fr; }
@@ -514,6 +514,7 @@ pydantic · logfire · chroma · hf · obsidian
       <div class="pod">
         <div class="head"><div class="t"><a href="https://hugobowne.substack.com/podcast" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;">Vanishing Gradients</a></div><div class="n">70+ eps · since 2022</div></div>
         <div class="tl">Everything you wanted to know about data, ML, and AI, but were too afraid to ask. Guests include Jeremy Howard, Wes McKinney, Hamel Husain, Shreya Shankar &amp; more.</div>
+        <div class="ep"><span class="play"></span><div class="ti"><a href="https://hugobowne.substack.com/p/the-industrial-benchmark-complex" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;">The Industrial Benchmark Complex and Data Science for AI</a><span class="g">with Hamel Husain, Shreya Shankar &amp; Chris Albon</span></div><span class="num">Dec '26</span><span class="l"></span></div>
         <div class="ep"><span class="play"></span><div class="ti"><a href="https://hugobowne.substack.com/p/verification-driven-development-how" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;">Verification-Driven Development: How Do You Know Your Agent Got It Right?</a><span class="g">with Matt Honnibal, Inés Montani, Eleanor Berger &amp; Vincent Warmerdam</span></div><span class="num">Dec '26</span><span class="l"></span></div>
         <div class="ep"><span class="play"></span><div class="ti"><a href="https://hugobowne.substack.com/p/the-science-and-engineering-of-agent" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;">The Science and Engineering of Agent Work</a><span class="g">with Hilary Mason, Eric Ma, Bryan Bischof &amp; Tomasz Tunguz</span></div><span class="num">Oct '26</span><span class="l"></span></div>
         <div class="ep"><span class="play"></span><div class="ti"><a href="https://hugobowne.substack.com/p/how-to-build-a-coding-agent-with" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;">How to Build a Coding Agent with Nico (Amp Code)</a><span class="g">with Nicolay Gerold · Amp Code</span></div><span class="num">Sep '26</span><span class="l"></span></div>
@@ -542,6 +543,7 @@ pydantic · logfire · chroma · hf · obsidian
     <div class="table">
       <div class="row head"><div>date</div><div>title</div><div>outlet</div><div>tag</div><div></div></div>
       <div class="row"><div class="dt">2026.12.18</div><div class="ti"><a href="https://hugobowne.substack.com/p/we-gave-27-people-and-23-ai-agents" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;">We Gave 27 People and 23 AI Agents an Organisation to Run</a></div><div class="out">Vanishing Gradients</div><div class="tg">essay</div><div class="ar">→</div></div>
+      <div class="row"><div class="dt">2026.12.15</div><div class="ti"><a href="https://hugobowne.substack.com/p/what-happens-when-everyone-can-talk" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;">What happens when everyone can talk to the company?</a></div><div class="out">Vanishing Gradients</div><div class="tg">essay</div><div class="ar">→</div></div>
       <div class="row"><div class="dt">2026.12.09</div><div class="ti"><a href="https://hugobowne.substack.com/p/we-built-the-smallest-possible-multiplayer" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;">We Built the Smallest Possible Multiplayer AI Organisation</a></div><div class="out">Vanishing Gradients</div><div class="tg">essay</div><div class="ar">→</div></div>
       <div class="row"><div class="dt">2026.11.25</div><div class="ti"><a href="https://hugobowne.substack.com/p/what-the-amish-can-teach-us-about" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;">What Happens to the Org Chart When Agents Do the Work?</a></div><div class="out">Vanishing Gradients</div><div class="tg">essay</div><div class="ar">→</div></div>
       <div class="row"><div class="dt">2026.09.15</div><div class="ti"><a href="https://www.oreilly.com/radar/beyond-navier-stokes-who-controls-scientific-discovery/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;">Beyond Navier–Stokes: Who Controls Scientific Discovery?</a></div><div class="out">O'Reilly Radar</div><div class="tg">essay</div><div class="ar">→</div></div>
@@ -569,26 +571,32 @@ pydantic · logfire · chroma · hf · obsidian
         <div class="p">Maven · with Eleanor Berger · $450 before Jan 1, then $600</div>
         <div class="foot"><div class="m">Jan 21, 3–7pm ET<br>Jan 22, 7–11am Sydney</div><div class="s">Enroll&nbsp;→</div></div>
       </a>
+      <a class="c" href="https://luma.com/k2osmk5b" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;">
+        <div class="i">02 · livestream · jan 2027</div>
+        <div class="t">The Superdark Factory: What Happens When We Automate Software Engineering?</div>
+        <div class="p">Luma · with Tyler Dunn &amp; Marek Poliks · free</div>
+        <div class="foot"><div class="m">Jan 28, 4–5:30pm ET<br>Jan 29, 8–9:30am Sydney</div><div class="s">Register&nbsp;→</div></div>
+      </a>
       <a class="c" href="https://ubik.page/hugo-effective-agentic-engineering" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;">
-        <div class="i">02 · course · feb 2027</div>
+        <div class="i">03 · course · feb 2027</div>
         <div class="t">Effective Agentic Engineering</div>
         <div class="p">Maven · with Eleanor Berger · early bird $1,530, then $1,800</div>
         <div class="foot"><div class="m">Feb 1–19</div><div class="s">Enroll&nbsp;→</div></div>
       </a>
       <a class="c" href="https://ubik.page/hugo-agent-team" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;">
-        <div class="i">03 · course · mar 2027</div>
+        <div class="i">04 · course · mar 2027</div>
         <div class="t">Build Your AI Agent Team</div>
         <div class="p">Maven · with Eleanor Berger · $750 until Jan 1, $850 until Feb 1</div>
         <div class="foot"><div class="m">Mar 1–11</div><div class="s">Enroll&nbsp;→</div></div>
       </a>
       <a class="c" href="team-workshops" style="color:inherit;text-decoration:none;">
-        <div class="i">04 · for teams</div>
+        <div class="i">05 · for teams</div>
         <div class="t">Private team workshops</div>
         <div class="p">1 to 3 day sessions on shipping LLM systems, or adopting agentic engineering.</div>
         <div class="foot"><div class="m">Onsite or remote</div><div class="s">Formats &amp; pricing →</div></div>
       </a>
       <a class="c" href="mailto:contact@vanishinggradients.co?subject=Advisory%20enquiry" style="color:inherit;text-decoration:none;">
-        <div class="i">05 · ongoing</div>
+        <div class="i">06 · ongoing</div>
         <div class="t">Advisory &amp; office hours</div>
         <div class="p">For teams and founders building AI products, or rebuilding how they ship with AI.</div>
         <div class="foot"><div class="m">Monthly retainer</div><div class="s">Enquire →</div></div>
