@@ -191,7 +191,7 @@ function repaint(){const k=Math.min(dpr,2);const backMode=S.mode==='back'||S.mod
  el.door.style.left='14px';el.door.style.top=(L.dash-(L.short?66:86))+'px';
  el.snd.style.top=(L.tall?8:L.short?8:22)+'px';el.snd.style.right=(L.tall?9:14)+'px';}
 function resize(){L=Van.layout(innerWidth,innerHeight,S.bigMirror);dpr=Math.min(devicePixelRatio||1,2);
- const t=el.title;t.style.fontSize=(L.short?Math.min(66,L.W*.08):L.tall?Math.min(L.W*.215,150):Math.min(L.W*.125,(L.dash-L.my-L.mh)*.62))+'px';t.innerHTML=L.tall?'The Good<br>Boss':'The Good Boss';t.style.top=(L.my+L.mh+(L.dash-L.my-L.mh)*(L.short?.12:.13))+'px';
+ const t=el.title;t.style.fontSize=(L.short?Math.min(66,L.W*.08):L.tall?Math.min(L.W*.215,150,(L.dash-L.my-L.mh)*.46):Math.min(L.W*.125,(L.dash-L.my-L.mh)*.62))+'px';t.innerHTML=L.tall?'The Good<br>Boss':'The Good Boss';t.style.top=(L.my+L.mh+(L.dash-L.my-L.mh)*(L.short?.12:.13))+'px';
  repaint();G&&G.resize()}
 addEventListener('resize',resize);
 

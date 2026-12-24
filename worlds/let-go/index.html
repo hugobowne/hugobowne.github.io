@@ -14,16 +14,18 @@
 @font-face{font-family:Fed;src:url(../m/federo.woff2) format("woff2");font-display:block}
 *{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden;background:#08222e}
 body{display:flex;flex-direction:column;height:100vh;height:100dvh}
-nav{flex:none;display:flex;align-items:center;justify-content:space-between;gap:14px;height:44px;padding:0 max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left));color:#f4ead6;font:20px/1 Fed,Georgia,serif}
-a{display:flex;align-items:center;height:44px;color:inherit;text-decoration:none;white-space:nowrap}a:hover{color:#ffdc8c}a:focus-visible{outline:2px solid #ffdc8c;outline-offset:-4px;border-radius:8px}
-nav img{display:block;height:28px;width:auto}
-iframe{flex:1;display:block;width:100%;min-height:0;border:0;background:#08222e}
-@media(max-height:480px){nav,a{height:32px}nav{font-size:17px}nav img{height:21px}}
+nav{flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px;height:46px;padding:0 max(14px,env(safe-area-inset-right)) 0 max(8px,env(safe-area-inset-left));color:#fffaf0;font:20px/1 Fed,Georgia,serif;white-space:nowrap}
+b{font-weight:400}a{display:flex;align-items:center;height:46px;color:inherit;text-decoration:none}a:focus-visible{outline:2px solid #ffdc8c;outline-offset:-4px;border-radius:8px}
+#home{gap:5px;padding-right:12px;color:#ffdc8c;justify-self:start}svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+.vg{justify-self:end}img{display:block;height:28px;width:auto}
+div{position:relative;flex:1;min-height:0}iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#08222e}
+@media(max-width:700px){nav{grid-template-columns:auto auto;justify-content:space-between}b{display:none}}
+@media(max-height:480px){nav,a{height:34px}nav{font-size:18px}img{height:21px}}
 </style>
 </head>
 <body>
-<nav aria-label="Made by"><a href="https://hugobowne.substack.com" target="_blank" rel="noopener"><img src="../m/vg.png" width="512" height="144" alt="Vanishing Gradients"></a><a href="../">See all 37</a></nav>
-<iframe id="app" src="app.html" title="Let Go" allow="autoplay; fullscreen; gamepad; accelerometer; gyroscope; clipboard-write" allowfullscreen></iframe>
-<script>document.getElementById("app").addEventListener("load",function(){try{this.contentWindow.focus()}catch(e){}})</script>
+<nav><a id="home" href="../"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M17.500 5.500 9 14l8.500 8.500"/></svg>See all 37</a><b>Let Go</b><a class="vg" href="https://hugobowne.substack.com" target="_blank" rel="noopener"><img src="../m/vg.png" width="512" height="144" alt="Vanishing Gradients"></a></nav>
+<div><iframe id="app" src="app.html" title="Let Go" allow="autoplay; fullscreen; gamepad; accelerometer; gyroscope; clipboard-write" allowfullscreen></iframe></div>
+<script>document.getElementById("app").addEventListener("load",function(){try{this.contentWindow.focus()}catch(e){}});if(/\/all\/(index.html)?$/.test(document.referrer.split(/[?#]/)[0]))document.getElementById("home").href="../all/"</script>
 </body>
 </html>

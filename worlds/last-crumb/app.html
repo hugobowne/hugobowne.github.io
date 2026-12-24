@@ -84,7 +84,7 @@ const ROOMS=[
   {name:'Conservatory',bg:'#1f6b41',floor:'tile',a:'#d98c63',b:'#cd7d54',crumb:'#fff4d8',wall:'#bfe3ea',trim:'#ffffff',set:['planter','planter','planter','table'],main:'#3b8fb0',alt:'#fff7ea',pop:'#f0b429'}
 ];
 const DX=[1,0,-1,0],DY=[0,1,0,-1];
-const catHead=c=>`<svg viewBox="0 0 42 42" aria-hidden="true"><path d="M5 4l12 8h8l12-8v20c0 9-7 14-16 14S5 33 5 24z" fill="${c.fur}" stroke="#2b1a14" stroke-width="2" stroke-linejoin="round"/><path d="M18 11h6l-3 7z" fill="${c.dark}"/><circle cx="14" cy="23" r="4" fill="${c.eye}"/><circle cx="28" cy="23" r="4" fill="${c.eye}"/><ellipse cx="14" cy="23" rx="1.4" ry="3" fill="#120c0a"/><ellipse cx="28" cy="23" rx="1.4" ry="3" fill="#120c0a"/><path d="M19 28h4l-2 2.500z" fill="#e88a94"/></svg>`;
+const catHead=c=>`<svg viewBox="0 0 42 42" width="42" height="42" aria-hidden="true"><path d="M5 4l12 8h8l12-8v20c0 9-7 14-16 14S5 33 5 24z" fill="${c.fur}" stroke="#2b1a14" stroke-width="2" stroke-linejoin="round"/><path d="M18 11h6l-3 7z" fill="${c.dark}"/><circle cx="14" cy="23" r="4" fill="${c.eye}"/><circle cx="28" cy="23" r="4" fill="${c.eye}"/><ellipse cx="14" cy="23" rx="1.4" ry="3" fill="#120c0a"/><ellipse cx="28" cy="23" rx="1.4" ry="3" fill="#120c0a"/><path d="M19 28h4l-2 2.500z" fill="#e88a94"/></svg>`;
 $('cats').innerHTML=CATS.map(c=>`<li>${catHead(c)}<span><b>${c.name}</b>${c.does}</span></li>`).join('');
 
 /* ---------- Saved best score and sound setting ---------- */
