@@ -630,7 +630,7 @@ const next = (d) => {
 const tallA = innerWidth < innerHeight;
 const PLACES = {
   hills: [-118, 96, -236, 0.62, 0.02],
-  frontier: [6, 62, -560, 0.12, 0.12],
+  frontier: tallA ? [17, 58, -566, -0.176, -0.02] : [21, 56, -582, -0.16, 0],
   old: [-452, 92, -64, 1.12, 0.1],
   talks: [298, 48, -352, -0.72, -0.08],
   arcade: [262, 19, -118, -1.571, 0.03],
