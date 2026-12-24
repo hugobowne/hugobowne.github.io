@@ -19,17 +19,17 @@ import {
   exposure,
   MOODS,
   skyTex,
-} from "./core.js";
-import { land, sea, lake, sky, wu } from "./land.js";
-import { flora, trunks } from "./flora.js";
-import { pipe } from "./pipe.js";
-import { boards } from "./boards.js";
-import * as B from "./build.js";
-import { giants, at as GA } from "./giants.js";
-import { life } from "./life.js";
-import { street } from "./mass.js";
-import { PIECES } from "./data.js";
-import * as snd from "./sound.js";
+} from "./core.js?v=ae89bce7";
+import { land, sea, lake, sky, wu } from "./land.js?v=ae89bce7";
+import { flora, trunks } from "./flora.js?v=ae89bce7";
+import { pipe } from "./pipe.js?v=ae89bce7";
+import { boards } from "./boards.js?v=ae89bce7";
+import * as B from "./build.js?v=ae89bce7";
+import { giants, at as GA } from "./giants.js?v=ae89bce7";
+import { life } from "./life.js?v=ae89bce7";
+import { street } from "./mass.js?v=ae89bce7";
+import { PIECES } from "./data.js?v=ae89bce7";
+import * as snd from "./sound.js?v=ae89bce7";
 const spot = () => null;
 const $ = (s) => document.querySelector(s),
   el = (t, c, h) => {
@@ -109,12 +109,12 @@ function size() {
     if (ready) draw();
   }
   if (at) {
-    const v = viewOf(at);
+    const v = at.view ? at.view() : viewOf(at);
     me.p.copy(v.p);
     me.yaw = v.yaw;
     me.pitch = v.pitch;
     if (ready) draw();
-    layPage();
+    if (!at.view) layPage();
   }
 }
 addEventListener("resize", size);
@@ -399,12 +399,55 @@ function route(a, b, piece) {
   }
   return bestC;
 }
+// round the old man's island people pass in front of him, never through him
+const nearOld = (p) => Math.hypot(p.x - OLD.x, p.z - OLD.z) < 230;
+function round(a, b) {
+  const c = Math.cos(OLD.yaw),
+    s = Math.sin(OLD.yaw),
+    loc = (p) => {
+      const x = p.x - OLD.x,
+        z = p.z - OLD.z;
+      return [x * c - z * s, p.y - OLD.y, x * s + z * c];
+    },
+    A = loc(a),
+    E = loc(b),
+    d = Math.hypot(A[0] - E[0], A[2] - E[2]),
+    pts = [a.clone()];
+  if (d > 26) {
+    const out = Math.max(A[2], E[2], 0) + Math.min(46, d * 0.42);
+    for (const t of [0.3, 0.7]) {
+      const x = mix(A[0], E[0], t),
+        z = Math.max(mix(A[2], E[2], t), mix(mix(A[2], E[2], t), out, 0.8)),
+        p = oldAt(x, 0, z);
+      p.y = Math.max(mix(a.y, b.y, t) + Math.min(9, d * 0.09), ground(p.x, p.z) + 5);
+      pts.push(p);
+    }
+  }
+  pts.push(b.clone());
+  const q = new THREE.CatmullRomCurve3(pts, false, "centripetal");
+  q.arcLengthDivisions = 160;
+  // over the roof of the reading room, if it is in the way: up, across, and down again
+  const roof = (k) => k.getPoints(60).some((p) => { const l = loc(p); return Math.abs(l[0] + 34) < 17 && l[2] > 36 && l[2] < 60 && l[1] < 14; });
+  if (pts.length > 2 && roof(q)) {
+    const top = OLD.y + 25,
+      up = (p, k) => {
+        const l = loc(p);
+        return l[1] > 22 ? null : oldAt(l[0] + (l[0] - -34) * 0.12, Math.max(l[1] + 13, 17), l[2] + k);
+      },
+      m = pts.slice(1, -1).map((p) => p.setY(Math.max(p.y, top)));
+    const n = new THREE.CatmullRomCurve3([a.clone(), up(a, A[2] > 58 ? 6 : -3), ...m, up(b, E[2] > 58 ? 6 : -3), b.clone()].filter(Boolean), false, "centripetal");
+    n.arcLengthDivisions = 200;
+    return n;
+  }
+  return q;
+}
 export function go(to, piece, then) {
   leave(true);
   const a = me.p.clone(),
     b = to.p,
     D = a.distanceTo(b),
-    c = route(a, b, piece),
+    near_ = nearOld(a) && nearOld(b),
+    c = near_ ? round(a, b) : route(a, b, piece),
     len = c.getLength(),
     L = Math.hypot(b.x - a.x, b.z - a.z);
   let y0 = me.yaw,
@@ -414,20 +457,20 @@ export function go(to, piece, then) {
   trip = {
     c,
     t: 0,
-    T: clamp(1.15 + Math.sqrt(len) * 0.155, 1.3, 6.4),
+    T: len < 1 ? 0.35 : clamp(1.15 + Math.sqrt(len) * 0.155, 1.3, 6.4),
     y0,
     yh: y0 + w(hx - y0),
     y1: 0,
     p0: me.pitch,
     p1: to.pitch,
-    far: L > 60,
+    far: L > 60 && !near_,
     piece,
     then,
     mood: to.mood,
   };
   trip.y1 = trip.yh + w(y1 - trip.yh);
   if (!trip.far) trip.y1 = y0 + w(y1 - y0);
-  const m = to.mood || (piece && REG[piece.r][4]);
+  const m = to.mood || (piece?.r && REG[piece.r][4]);
   if (m) setMood(m);
   me.v.set(0, 0, 0);
   pendY = pendP = vyaw = 0;
@@ -498,14 +541,23 @@ function layPage() {
 const home = () => location.pathname + location.search;
 function arrive(p) {
   at = p;
-  me.seen.add(p.n);
-  store.set("seen", [...me.seen]);
+  if (!p.view) {
+    me.seen.add(p.n);
+    store.set("seen", [...me.seen]);
+  }
   $("#bar b").textContent = p.t;
   $("#bar p").textContent = p.l;
   $("#play").textContent = p.v;
   $("#play").setAttribute("aria-label", `${p.v} ${p.t}`);
   $("#bar").classList.add("on");
   document.body.classList.add("reading");
+  document.body.classList.toggle("spot", !!p.view);
+  if (p.view) {
+    if (p.dial != null) U.tune(p.dial);
+    snd.note(392, 0.05, 1.8);
+    snd.note(587, 0.04, 2.2);
+    return;
+  }
   cam.position.copy(me.p);
   cam.rotation.set(me.pitch, me.yaw, 0);
   cam.updateMatrixWorld();
@@ -540,7 +592,7 @@ export function leave(quiet) {
     if (!at) $("#pic").replaceChildren();
   }, 300);
   $("#bar").classList.remove("on");
-  document.body.classList.remove("reading");
+  document.body.classList.remove("reading", "spot");
   if (!still) history.replaceState(null, "", home());
 }
 let game = null,
@@ -548,6 +600,7 @@ let game = null,
 const TITLE = document.title;
 export function play(back) {
   if (!at || game) return;
+  if (at.url) return void open(at.url, "_blank", "noopener");
   const p = at,
     f = el("iframe"),
     hold = $("#hold");
@@ -622,16 +675,16 @@ gl.domElement.addEventListener("webglcontextlost", () => {
 });
 document.addEventListener("visibilitychange", () => (document.hidden ? snd.rest() : game || snd.wake()));
 const ESC = ["approve", "drowned-moons", "inbox", "last-crumb", "moonwader", "one-more-run", "stillwater-vigil", "ship-it", "subway-mech", "the-judge"];
-export const visit = (p) => go(viewOf(p), p);
+export const visit = (p) => go(p.view ? p.view() : viewOf(p), p);
 const next = (d) => {
   const c = at || trip?.piece || near[0]?.p || LIST[0];
+  if (c.view) return visit(spots[(spots.indexOf(c) + d + spots.length) % spots.length]);
   visit(LIST[(LIST.indexOf(c) + d + LIST.length) % LIST.length]);
 };
 const tallA = innerWidth < innerHeight;
 const PLACES = {
   hills: [-118, 96, -236, 0.62, 0.02],
   frontier: tallA ? [17, 58, -566, -0.176, -0.02] : [21, 56, -582, -0.16, 0],
-  old: [-452, 92, -64, 1.12, 0.1],
   talks: [298, 48, -352, -0.72, -0.08],
   arcade: [262, 19, -118, -1.571, 0.03],
   giants: tallA ? [-176, 84, 150, 2.56, -0.02] : [-182, 72, 168, 2.55, 0.02],
@@ -641,6 +694,7 @@ const PLACES = {
   meadow: tallA ? [-6, 34, 96, 0.02, -0.06] : [6, 34, 84, 0.19, -0.08],
 };
 export const place = (r) => {
+  if (r === "old") return go({ ...from(whole()), mood: REG.old[4] }, null, () => arrived(r));
   const [x, y, z, yaw, pitch] = PLACES[r];
   go({ p: new THREE.Vector3(x, y, z), yaw, pitch, mood: REG[r][4] }, null, () => arrived(r));
 };
@@ -776,6 +830,11 @@ st.addEventListener("pointercancel", (e) => {
   if (e.pointerId === look.id) look.id = null;
 });
 function poke(x, y) {
+  if (at?.view) {
+    const h = tapOld(x, y),
+      o = spots.find((q) => q.id === (h === "radio" && at.dial != null ? at.id : h));
+    if (o) return o === at ? play() : visit(o);
+  }
   if (at) {
     leave();
     return;
@@ -783,9 +842,127 @@ function poke(x, y) {
   if (trip) return;
   const nm = hitName(x, y);
   if (nm) return nm.b.click();
+  const o = tapOld(x, y);
+  if (o) return touchOld(o);
   const s = hitSpark(x, y),
     p = hitPiece(x, y);
   if (p) visit(p);
+}
+/* ---- the old man's island: fetched once everything else is up */
+let U = null,
+  spots = [],
+  rail = null;
+const farOld = () => Math.hypot(me.p.x - OLD.x, me.p.z - OLD.z);
+const whole = () => {
+  // all of him, with the workshop beside him
+  const t = Math.tan((cam.fov * Math.PI) / 360),
+    d = Math.max(84 / t, 68 / (t * cam.aspect));
+  return { d: d * 1.03, x: 5, y: 53, h: 16 };
+};
+const bust = () => {
+  const t = Math.tan((cam.fov * Math.PI) / 360),
+    d = Math.max(51 / t, 49 / (t * cam.aspect));
+  return { d, x: 0, y: 102, h: 4 };
+};
+const oldAt = (x, y, z) => {
+  const c = Math.cos(OLD.yaw),
+    s = Math.sin(OLD.yaw);
+  return new THREE.Vector3(OLD.x + x * c + z * s, OLD.y + y, OLD.z - x * s + z * c);
+};
+const from = (f) => {
+  const p = oldAt(f.x * 0.6 + 2, f.y + f.h, f.d),
+    q = oldAt(f.x, f.y, 0),
+    dx = q.x - p.x,
+    dz = q.z - p.z;
+  p.y = Math.max(p.y, ground(p.x, p.z) + 4);
+  return { p, yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(q.y - p.y, Math.hypot(dx, dz)) };
+};
+let bringing = null;
+export function island() {
+  return (bringing ??= (async () => {
+    const [m, now] = await Promise.all([import("./ubik.js?v=ae89bce7"), fetch("now.json?d="+Math.floor(Date.now()/6e5)).then((r) => r.json())]);
+    now.next = now.coming.find((q) => Date.now() < Date.parse(q.until)) || { ...now.shop, when: ["Dates and details inside"] };
+    const a = await m.ubik({ snd, setMood, now, store });
+    a.W = m.W;
+    const spot = (id, k, q) => {
+      const o = { id, ...k, at: q.at, yaw: q.yaw, w: q.w, h: q.h, view: () => viewOf(o) };
+      return o;
+    };
+    const P = (o, x, y, z, w, h) => ({ at: o.at(x, y, z).toArray(), yaw: o.ry, w, h }),
+      shop = { at: a.shopAt, ry: OLD.yaw + m.SHOP.yaw };
+    spots = [
+      spot("shop", now.shop, P(shop, 0, 10.5, 1, 41, 23)),
+      spot("poster", now.next, P(shop, -14.4, 5.2, 0.7, 9, 8.6)),
+      ...now.episodes.map((q, i) => spot(i ? "radio" + i : "radio", { ...q, v: "Listen", dial: i }, P(m.RADIO, 0, 8.6, 1, 30, 20))),
+      ...now.essays.map((q, i) => spot("essay" + i, { ...q, v: "Read" }, P(m.ROOM, (i - 1) * 6.4, 3.7, 1.3, 8.4, 8))),
+    ];
+    U = a;
+    if (!still && gl.compileAsync)
+      try {
+        await Promise.all([gl.compileAsync(scene, cam), gl.compileAsync(shadowScene, cam)]);
+      } catch {}
+    return a;
+  })().catch((e) => {
+    bringing = null;
+    throw e;
+  }));
+}
+function tapOld(x, y) {
+  if (!U || farOld() > 420) return null;
+  ray.setFromCamera(new THREE.Vector2((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2), cam);
+  return U.hit(ray.ray.origin, ray.ray.direction);
+}
+const say = (t, ms = 6e3) => {
+  const h = $("#hint");
+  h.textContent = t;
+  h.classList.add("on");
+  clearTimeout(say.t);
+  say.t = setTimeout(() => h.classList.remove("on"), ms);
+};
+function touchOld(o) {
+  const st = U.S.state;
+  if (o === "can") {
+    if (st === 2) return U.greet(T);
+    if (st === 0) {
+      const v = from(whole()),
+        start_ = () => {
+          whereR = "old";
+          whereD = farOld() + 60;
+          if (U.wake()) rail = { k: 0, t: 0 };
+        };
+      if (me.p.distanceTo(v.p) < 14) {
+        $("#hint").classList.remove("on");
+        $("#where").classList.remove("on");
+        start_();
+      } else go(v, null, start_);
+    }
+    return;
+  }
+  if (st === 1) return;
+  if (o === "man") {
+    if (st === 2) return U.greet(T);
+    if (farOld() > 200) return place("old");
+    return say("He's fast asleep. There's a can by his door.");
+  }
+  if (st === 0) return say(`${o === "shop" || o === "poster" ? "The workshop's shut" : o === "radio" ? "The radio's off" : "The lights are off"} while he's asleep.`);
+  if (o === "room") o = "essay1";
+  visit(spots.find((q) => q.id === o));
+}
+// while he wakes, the view drifts in for his face and out again for the lights. Any touch hands it back
+function drift(dt) {
+  const t = U.S.t,
+    a = from(whole()),
+    b = from(bust()),
+    k = ss(6.2, 8.2, t) * (1 - ss(12.5, 14.6, t));
+  const p = a.p.clone().lerp(b.p, k);
+  const e = 1 - Math.exp(-dt * 5);
+  me.p.lerp(p, e);
+  me.yaw += Math.atan2(Math.sin(mix(a.yaw, b.yaw, k) - me.yaw), Math.cos(mix(a.yaw, b.yaw, k) - me.yaw)) * e;
+  me.pitch += (mix(a.pitch, b.pitch, k) - me.pitch) * e;
+  if (U.S.state === 2) {
+    rail = null;
+    say("The workshop's open. Have a look inside.");
+  }
 }
 let hov = null;
 st.addEventListener(
@@ -881,7 +1058,7 @@ function choose() {
   whereabouts();
   const W = innerWidth,
     H = innerHeight,
-    busy = at || trip || !ready;
+    busy = at || trip || rail || !ready;
   near = PIECES.map((p) => {
     const dx = me.p.x - p.at[0],
       dy = me.p.y - p.at[1],
@@ -948,7 +1125,7 @@ function words(dt = 1) {
       k.fade = k.on ? 0.4 : k.fade - dt;
       k.b.style.transform = `translate3d(${k.X.toFixed(1)}px,${k.Y.toFixed(1)}px,0) translate(-50%,-100%)`;
     }
-  if (!phone) st.style.cursor = !(at || trip) && hov && hitPiece(...hov) ? "pointer" : look.id !== null ? "grabbing" : "grab";
+  if (!phone) st.style.cursor = !(at || trip) && hov && (hitPiece(...hov) || (U && !(U.S.state === 1) && tapOld(...hov))) ? "pointer" : look.id !== null ? "grabbing" : "grab";
 }
 const hitName = (x, y) => NAMES.find((k) => k.on && Math.abs(x - k.X) < k.hw + 6 && y < k.Y + 8 && y > k.Y - 34);
 const MX = (x) => (x + 800) / 15.6 + "%",
@@ -1080,10 +1257,15 @@ function called(s, t = 2600) {
 }
 function arrived(r) {
   called(REG[r][0]);
+  if (r === "old")
+    island().then((u) => {
+      clearTimeout(arrived.t);
+      arrived.t = setTimeout(() => u.S.state === 0 && farOld() < 190 && !at && !trip && say("There's a can by his door."), 5200);
+    }, () => {});
   whereR = r;
   whereD = Math.hypot(me.p.x - REG[r][1], me.p.z - REG[r][3]) + 60;
 }
-const RAD = { meadow: 85, lake: 75, giants: 190, hills: 190, frontier: 60, talks: 95, arcade: 85, valley: 60, light: 90 };
+const RAD = { meadow: 85, lake: 75, giants: 190, hills: 190, frontier: 60, talks: 95, arcade: 85, valley: 60, light: 90, old: 150 };
 function whereabouts() {
   if (at || trip || !ready) return;
   let c = null,
@@ -1158,7 +1340,11 @@ $("#sky").onclick = () => {
 export function step(dt) {
   T += dt;
   if (trip) travel(dt);
-  else if (!at) fly(dt);
+  else if (rail && !keys.size && !stick.x && !stick.y && look.id === null) drift(dt);
+  else if (!at) {
+    if (rail && (keys.size || stick.x || stick.y || Math.hypot(look.x - look.sx, look.y - look.sy) > 7)) rail = null;
+    fly(dt);
+  }
   light(dt);
 }
 export function draw() {
@@ -1323,6 +1509,10 @@ function sounds() {
   snd.level("wind", under ? 0.01 : 0.03 + clamp(me.v.length() / 90) * 0.11 + clamp(me.p.y / 260) * 0.05);
   snd.level("sea", under ? 0 : sd * 0.17);
   snd.level("fall", under ? 0.06 * clamp(1 - Math.hypot(me.p.x, me.p.z) / 60) : 0);
+  if (U) {
+    const r = Math.hypot(me.p.x - U.radio.x, me.p.y - U.radio.y, me.p.z - U.radio.z);
+    snd.voice("m/voice.mp3", U.S.state === 2 ? 0.75 * Math.pow(clamp(1 - (r - 24) / 95), 2) : 0);
+  }
   snd.level("cave", under ? 0.12 : 0);
   snd.level("hum", under ? 0.03 : G.uNight.value * 0.012);
   if (!under && Math.random() < 0.02 && w > 0.3 && G.uNight.value < 0.4) snd.chirp(2100 + Math.random() * 1800);
@@ -1347,6 +1537,17 @@ export const test = {
     T = v;
   },
   size,
+  island,
+  touchOld,
+  sounds,
+  whole: () => from(whole()),
+  bust: () => from(bust()),
+  get U() {
+    return U;
+  },
+  get spots() {
+    return spots;
+  },
   arrive,
   tune,
   setScale: (v) => {
@@ -1364,7 +1565,7 @@ async function begin() {
   size();
   try {
     await loadCore();
-    await firstSky(first ? REG[first.r][4] : "gold");
+    await firstSky(first ? REG[first.r][4] : location.hash === "#old-man" ? "storm" : "gold");
     sky();
     land();
     sea();
@@ -1382,6 +1583,7 @@ async function begin() {
         if (Math.hypot(me.p.x + 325, me.p.z - 390) < 900) gt(T);
       },
       () => B.tick(T, me.p),
+      () => U && U.tick(T, me.p, farOld() < 760),
     ];
   } catch (e) {
     console.error(e?.stack || e);
@@ -1394,6 +1596,11 @@ async function begin() {
   size();
   if (first) {
     const v = viewOf(first);
+    me.p.copy(v.p);
+    me.yaw = v.yaw;
+    me.pitch = v.pitch;
+  } else if (location.hash === "#old-man") {
+    const v = from(whole());
     me.p.copy(v.p);
     me.yaw = v.yaw;
     me.pitch = v.pitch;
@@ -1413,11 +1620,13 @@ async function begin() {
   words(0);
   document.body.classList.add("in");
   $("#hint").textContent = phone ? "Tap a picture to go to it. Drag to look around." : "Click a picture to go to it. Drag to look around, and use W A S D to move.";
-  $("#hint").classList.toggle("on", !first);
-  setTimeout(() => $("#hint").classList.remove("on"), 9e3);
+  $("#hint").classList.toggle("on", !first && location.hash !== "#old-man");
+  say.t = setTimeout(() => $("#hint").classList.remove("on"), 9e3);
   window.ready = 1;
   if (!still) requestAnimationFrame(loop);
   if (first) arrive(first);
+  if (!still) setTimeout(() => island().catch(() => {}), location.hash === "#old-man" ? 0 : 3500);
+  if (location.hash === "#old-man") arrived("old");
   if (!lite) setTimeout(() => ["storm", "night"].forEach(skyTex), 6e3);
 }
 begin();

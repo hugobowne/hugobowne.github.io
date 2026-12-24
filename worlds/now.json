@@ -1,0 +1,78 @@
+{
+ "shop": {
+  "t": "Workshops",
+  "l": "AI courses and live workshops with Eleanor Berger and Hugo Bowne-Anderson.",
+  "v": "See them all",
+  "url": "https://hugobowne.github.io/workshops.html"
+ },
+ "coming": [
+  {
+   "t": "Build Your First Multiplayer AI Organisation",
+   "l": "Bring your own AI agent and spend four hours building a shared organisation with other people and their agents.",
+   "when": [
+    "Fri 22 January, 7 to 11am in Sydney",
+    "Thu 21 January, 3 to 7pm in New York"
+   ],
+   "v": "Register",
+   "url": "https://ubik.page/worlds-multiplayer-workshop",
+   "until": "2027-01-21T20:00:00Z"
+  },
+  {
+   "t": "Effective Agentic Engineering",
+   "l": "Hand off features, refactors, and migrations to AI agents, and know when to trust the result.",
+   "when": [
+    "1 to 19 February 2027",
+    "Three weeks, live online"
+   ],
+   "v": "Register",
+   "url": "https://ubik.page/hugo-effective-agentic-engineering",
+   "until": "2027-02-02T00:00:00Z"
+  },
+  {
+   "t": "Build Your AI Agent Team",
+   "l": "Direct a team of AI agents to handle recurring workflows. No coding experience required.",
+   "when": [
+    "1 to 11 March 2027",
+    "Live online"
+   ],
+   "v": "Register",
+   "url": "https://ubik.page/hugo-agent-team",
+   "until": "2027-03-02T00:00:00Z"
+  }
+ ],
+ "voice": "https://hugobowne.substack.com/p/the-industrial-benchmark-complex",
+ "episodes": [
+  {
+   "t": "The Industrial Benchmark Complex and Data Science for AI",
+   "l": "OpenTraces.Org, BenchGate, and Why All Benchmarks are Vibe-Coded",
+   "url": "https://hugobowne.substack.com/p/the-industrial-benchmark-complex"
+  },
+  {
+   "t": "Verification-Driven Development: How Do You Know Your Agent Got It Right?",
+   "l": "When to trust tests, when to use another agent, and when a human needs to look.",
+   "url": "https://hugobowne.substack.com/p/verification-driven-development-how"
+  },
+  {
+   "t": "The Science and Engineering of Agent Work",
+   "l": "Hilary Mason, Eric Ma, Bryan Bischof, and Tomasz Tunguz on experimentation, creative evals, agentic data science, and…",
+   "url": "https://hugobowne.substack.com/p/the-science-and-engineering-of-agent"
+  }
+ ],
+ "essays": [
+  {
+   "t": "We Gave 27 People and 23 AI Agents an Organisation to Run",
+   "l": "What happened when 27 humans, 23 personal agents and one shared AI agent spent a morning building tools together…",
+   "url": "https://hugobowne.substack.com/p/we-gave-27-people-and-23-ai-agents"
+  },
+  {
+   "t": "What happens when everyone can talk to the company?",
+   "l": "On the future of work when everyone, including their AI agents, can act on what the company knows.",
+   "url": "https://hugobowne.substack.com/p/what-happens-when-everyone-can-talk"
+  },
+  {
+   "t": "We Built the Smallest Possible Multiplayer AI Organisation",
+   "l": "Two people, shared agents, a company world model, and what we’re learning as we grow it",
+   "url": "https://hugobowne.substack.com/p/we-built-the-smallest-possible-multiplayer"
+  }
+ ]
+}
