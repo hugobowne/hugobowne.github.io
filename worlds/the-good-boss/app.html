@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Good Boss</title>
+<meta name="robots" content="noindex">
+<meta name="claude:search" content="A short 3D driving game about working for an agent. You drive four people to work before dawn, through one winter week, while Ida, the kindest manager you have ever had, talks to you from the dashboard. Steer with your thumb, tilt the big mirror to look at the people behind you, and decide what to tell her about them. Painted faces, a harbour city, a long bridge, neon rain, snow and a copper sunrise.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/overpass@5.2.8/latin-600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/overpass@5.2.8/latin-900.css">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:#141d57;overscroll-behavior:none}
+body{font:600 20px/1.32 Overpass,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#fff6e6;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#g{position:fixed;inset:0;touch-action:none;background:linear-gradient(#141d57 18%,#4b479f 40%,#b36a9c 52%,#ff8f8a 60%,#3c3f86 61%,#1c2358)}
+#g>canvas{position:absolute;left:0;top:0;display:block}
+#gl{width:100%;height:100%;opacity:0;transition:opacity .9s}#gl.on{opacity:1}
+#wheel{transform-origin:50% 50%;will-change:transform}
+#head{will-change:transform}
+#lamp{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;opacity:0;will-change:opacity}
+#say{position:absolute;display:flex;flex-direction:column;justify-content:center;padding:12px 18px 11px;color:#ffe9bf;cursor:pointer}
+#who{font-weight:900;font-size:.72em;line-height:1.2;margin-bottom:3px;color:#ffb35c;min-height:1.2em;transition:color .2s}
+#txt{transition:opacity .16s;text-wrap:balance}
+#title{position:absolute;left:0;right:0;text-align:center;pointer-events:none;transition:opacity .7s;font-weight:900;line-height:.86;letter-spacing:-.03em;color:#fff3dc}
+#day{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#141d57;opacity:0;pointer-events:none;transition:opacity .55s;font-weight:900;font-size:min(19vw,120px);letter-spacing:-.035em;color:#fff3dc;line-height:1}
+#day small{font-weight:600;font-size:22px;letter-spacing:0;margin-top:16px;color:#fff3dc}
+.spot{position:absolute;left:0;top:0;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;pointer-events:none;opacity:0;transition:opacity .4s}
+.spot::before{content:"";position:absolute;inset:14px;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 2px rgba(20,10,50,.45);animation:pu 1.8s ease-in-out infinite}
+@keyframes pu{50%{transform:scale(1.28);opacity:.55}}
+#ring{position:absolute;left:0;top:0;width:128px;height:128px;margin:-64px 0 0 -64px;pointer-events:none;opacity:0}
+#ring circle{fill:none;stroke-width:9;stroke-linecap:round}
+#door{position:absolute;border:0;border-radius:18px;background:#ff6a55;color:#2a0f2a;font:900 20px/1.1 Overpass,"Segoe UI",Roboto,Arial,sans-serif;padding:16px 22px 13px;display:none;box-shadow:0 5px 0 #a93328;cursor:pointer}
+#door:active{transform:translateY(4px);box-shadow:0 1px 0 #a93328}
+#snd{position:absolute;width:46px;height:46px;border:0;border-radius:50%;background:#101640;padding:11px;cursor:pointer;z-index:9}
+#snd svg{display:block;width:24px;height:24px;stroke:#ffe9bf;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#snd .off{stroke:#ff7d68}#snd[aria-pressed=true] .off,#snd[aria-pressed=false] .wav{display:none}
+#hint{position:absolute;left:0;top:0;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:rgba(255,243,220,.95);box-shadow:0 0 0 8px rgba(255,243,220,.3);pointer-events:none;opacity:0;transition:opacity .4s}
+.names{position:absolute;pointer-events:none;font-weight:900;font-size:16px;color:#2a1a4a;background:#ffe9bf;padding:4px 9px 1px;border-radius:5px;left:0;top:0;opacity:0;white-space:nowrap}
+#end{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:min(2.6vh,24px);background:#17206a;padding:62px 18px 20px;overflow:auto;opacity:0;transition:opacity 1s;touch-action:pan-y}
+#row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;width:min(94vw,1000px)}
+#row div{text-align:center;font-size:18px;line-height:1.22;color:#ffe9bf}#row canvas{width:100%;display:block;border-radius:14px;margin-bottom:8px}#row b{display:block;font-weight:900;color:#fff}
+#end p{text-wrap:balance;font-size:clamp(20px,2.4vw,27px);line-height:1.3;text-align:center;max-width:30em}
+#again{border:0;border-radius:18px;background:#ffb35c;color:#2a0f2a;font:900 21px/1 Overpass,Arial,sans-serif;padding:19px 28px 15px;box-shadow:0 5px 0 #b5662a;cursor:pointer}
+@media(max-width:640px){#row{grid-template-columns:1fr 1fr;gap:12px 14px;width:min(92vw,42vh)}#row canvas{aspect-ratio:1.12;object-fit:cover;object-position:50% 20%}#row div{font-size:17px}}
+@media(max-height:480px){#end{gap:10px;padding-top:12px;flex-flow:row wrap}#row{width:62vw}#row canvas{aspect-ratio:1.3;object-fit:cover;object-position:50% 18%}#row div{font-size:15px}}
+#oops{position:absolute;left:8%;right:8%;top:38%;text-align:center;display:none;font-size:22px}
+@media(prefers-reduced-motion:reduce){.spot::before{animation:none}}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js"}}</script>
+</head>
+<body>
+<div id="g">
+ <canvas id="gl"></canvas>
+ <div id="title"></div>
+ <div class="spot"></div><div class="spot"></div><div class="spot"></div><div class="spot"></div><div class="spot"></div>
+ <canvas id="dash"></canvas>
+ <canvas id="eyes"></canvas>
+ <canvas id="wheel"></canvas>
+ <canvas id="head"></canvas>
+ <div id="lamp"></div>
+ <div class="names"></div><div class="names"></div><div class="names"></div><div class="names"></div>
+ <div id="say" aria-live="polite"><div id="who"></div><div id="txt"></div></div>
+ <button id="door">Shut the door</button>
+ <svg id="ring" viewBox="0 0 128 128"><circle cx="64" cy="64" r="54" stroke="rgba(20,10,50,.55)"/><circle id="arc" cx="64" cy="64" r="54" stroke="#ffb35c" transform="rotate(-90 64 64)"/></svg>
+ <div id="hint"></div>
+ <div id="oops">This drive needs 3D graphics, and this browser has them switched off. Another browser should work.</div>
+ <div id="day"></div>
+ <div id="end"><div id="row"></div><p id="tally"></p><button id="again">Drive the week again</button></div>
+ <button id="snd" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.6L12 18.6V5.4L7.6 9.5z"/><path class="wav" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.4a8 8 0 0 1 0 11.2"/><path class="off" d="M16 9.6l5 5m0-5l-5 5"/></svg></button>
+</div>
+<script src="figures.js"></script>
+<script src="cast.js"></script>
+<script src="story.js"></script>
+<script src="sound.js"></script>
+<script src="paint.js"></script>
+<script src="world.js"></script>
+<script src="game.js"></script>
+<script type="module">
+try{const THREE=await import('three');startGame(THREE)}catch(e){console.error(e);document.getElementById('oops').style.display='block';document.getElementById('title').style.display='none';document.getElementById('txt').textContent=''}
+</script>
+</body>
+</html>

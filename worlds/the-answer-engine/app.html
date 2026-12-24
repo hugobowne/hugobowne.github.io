@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The answer engine</title>
+<meta name="robots" content="noindex">
+<meta name="claude:search" content="A giant working Rube Goldberg machine that counts how many times a letter appears in a word, as a parody of how a chatbot answers a question. You type a word, press a button and watch letter balls, dominoes, pendulums and marbles run through a cutaway eleven-room house to a single number. Brightly illustrated, with sound. Also: chain reaction, marble run, physics toy, how many Rs in strawberry.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Figtree:wght@600;700;800&display=swap">
+<style>
+:root{color-scheme:light;--ink:#1c1a2b;--paper:#fff3dc;--red:#d93a24;--butter:#ffcf4a;--sky:#1b3fc4}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:var(--sky);color:var(--ink);font:600 16px/1.4 Figtree,system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+[hidden]{display:none!important}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;padding:0 14px;border:2.5px solid var(--ink);border-radius:12px;background:#fff;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:active{transform:translateY(2px)}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.panel{position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(440px,calc(100% - 24px));background:var(--paper);border:3px solid var(--ink);border-radius:20px;padding:16px;box-shadow:0 6px 0 rgba(28,26,43,.45)}
+h1,h2{font:400 27px/1.12 "Bowlby One",Impact,sans-serif;margin:0}
+.go{width:100%;min-height:56px;background:var(--red);color:#fff;font:400 21px/1 "Bowlby One",Impact,sans-serif;box-shadow:0 4px 0 var(--ink)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+@media (min-width:900px){.panel{left:28px;bottom:28px;transform:none}#score{left:28px!important;right:auto!important;top:24px!important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="view" role="img" aria-label="A cutaway house full of machinery that counts letters"></canvas>
+
+<style>
+#ask form{display:grid;gap:14px}
+#ask h1{font-size:min(27px,7vw);line-height:1.75}
+#ask h1 input{height:44px;border:0;border-bottom:4px solid var(--red);background:#fff;border-radius:8px 8px 0 0;font:inherit;line-height:1;color:var(--red);text-align:center;padding:0 6px;user-select:text;-webkit-user-select:text}
+#letter{width:52px}#word{width:calc(100% - 28px);max-width:330px}
+fieldset{border:0;margin:0;padding:0;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center}
+legend{float:left;padding:0;font-weight:800}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:2.5px solid var(--ink);border-radius:12px;overflow:hidden;background:#fff}
+.seg label{display:grid;place-items:center;min-height:42px;cursor:pointer;font-weight:800}
+.seg label+label{border-left:2.5px solid var(--ink)}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label:has(:checked){background:var(--butter)}
+.seg label:has(:focus-visible){outline:3px solid var(--sky);outline-offset:-3px}
+#temptext{grid-column:1/-1;margin:0;font-size:14px}
+</style>
+<section class="panel" id="ask">
+ <form id="form" autocomplete="off">
+  <h1>How many <input id="letter" maxlength="1" value="R" aria-label="Letter to count" autocapitalize="characters" spellcheck="false">&#8202;’s in <input id="word" maxlength="14" value="strawberry" aria-label="Word to search" autocapitalize="none" spellcheck="false">&#8202;?</h1>
+  <fieldset><legend>Temperature</legend><div class="seg">
+   <label><input type="radio" name="temp" id="t0" value="0" checked>0</label><label><input type="radio" name="temp" id="t1" value="0.12">0.7</label><label><input type="radio" name="temp" id="t2" value="0.45">2</label></div>
+   <p id="temptext">The heads read every letter properly.</p></fieldset>
+  <button class="go" id="start">Ask the machine</button>
+ </form>
+</section>
+
+<style>
+#run{padding:12px 14px 14px}
+#run h2{font-size:21px;margin-bottom:4px}
+#say{margin:0 0 12px;min-height:2.8em}
+#run .row{flex-wrap:nowrap}#run .row button{flex:1 1 auto;padding:0 4px;font-size:14px;white-space:nowrap}
+#score{position:fixed;top:max(10px,env(safe-area-inset-top));left:12px;right:12px;display:flex;gap:6px;justify-content:center;pointer-events:none}
+#score span{background:var(--ink);color:#fff;border-radius:10px;padding:5px 10px;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+</style>
+<div id="score" hidden><span id="s1"></span><span id="s2"></span><span id="s3"></span></div>
+<section class="panel" id="run" hidden>
+ <div aria-live="polite"><h2 id="where"></h2><p id="say"></p></div>
+ <div class="row"><button id="speed">Speed 1×</button><button id="look">See it all</button><button id="sound" aria-pressed="true">Sound on</button><button id="stop">Stop</button></div>
+</section>
+
+<style>
+#end{text-align:left}
+#end .top{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center}
+#num{font:400 84px/.9 "Bowlby One",Impact,sans-serif;color:var(--red);margin:0}
+#end h2{font-size:21px}
+#wrong{margin:6px 0 0;font-size:15px}
+#facts{list-style:none;margin:14px 0;padding:0;display:grid;gap:6px}
+#facts li{display:flex;justify-content:space-between;gap:12px;border-top:2px solid rgba(28,26,43,.18);padding-top:6px;font-size:15px}
+#facts b{font-weight:800;text-align:right}
+#end .row button{flex:1 1 140px}
+#sure{background:var(--butter)}
+</style>
+<section class="panel" id="end" hidden aria-live="polite">
+ <div class="top"><p id="num"></p><div><h2 id="line"></h2><p id="wrong" hidden></p></div></div>
+ <ul id="facts"></ul>
+ <div class="row"><button id="sure">Are you sure?</button><button id="again">Ask again</button></div>
+</section>
+
+<script src="detmath.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/planck@1.4.2/dist/planck.min.js"></script>
+<script src="machine.js"></script>
+<script src="draw.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

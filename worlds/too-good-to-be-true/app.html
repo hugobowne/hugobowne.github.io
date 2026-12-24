@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Too Good to Be True</title>
+<meta name="robots" content="noindex">
+<meta name="claude:search" content="A 3D game set in a red desert the week after rain. You teach a wooden antelope to tell two fruits apart by showing it pictures, it scores almost perfectly, and then you can bleach the whole desert to see which colours it is really going by. Drag the sun, circle the fruit, find what fooled it, then let the hungry herd follow it down.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/el-messiri@5.3.1/latin-500.css" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/el-messiri@5.3.1/latin-700.css" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js"}}</script>
+</head>
+<body class="opening">
+<div id="poster" aria-hidden="true"></div>
+<canvas id="c" aria-label="A desert you can walk through"></canvas>
+
+<header id="title">
+  <h1>Too Good to Be&nbsp;True</h1>
+  <p>Once a year, after the rain, a hungry herd comes down here to eat. They follow whoever leads. This year it is a wooden doe, and you are her teacher.</p>
+  <button id="go" disabled>Teach her</button>
+</header>
+
+<div id="say" role="status" aria-live="polite"><p></p></div>
+
+<div id="tools">
+  <svg id="arc" viewBox="0 0 300 200" aria-hidden="true">
+    <path class="track" d="M32 150 A118 118 0 0 1 268 150"/>
+    <g id="ring"></g>
+  </svg>
+  <button id="sun" aria-label="The sun. Drag it to change the hour."></button>
+  <button id="eye" aria-label="The eye. Tap to take a picture, hold to see as the doe sees."><canvas width="64" height="64"></canvas></button>
+</div>
+<button id="call" aria-label="Hold to call the herd">
+  <svg viewBox="0 0 64 64" aria-hidden="true"><circle class="t" cx="32" cy="32" r="29"/><circle class="f" cx="32" cy="32" r="29" pathLength="100"/>
+  <path d="M29 49 C27 38 23 24 15 11 M35 49 C37 38 41 24 49 11" class="h"/><path d="M27 42 L18 39 M37 42 L46 39" class="h"/></svg>
+  <span>hold to call the herd</span>
+</button>
+<button id="snd" aria-pressed="false" aria-label="Sound">
+  <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M7 16 H13 L21 9 V31 L13 24 H7 Z"/><path class="on" d="M26 14 Q31 20 26 26 M30 10 Q38 20 30 30"/><path class="off" d="M27 15 L36 25 M36 15 L27 25"/></svg>
+</button>
+
+<section id="end" hidden>
+  <h2></h2>
+  <p class="tally"></p>
+  <canvas id="sheet"></canvas>
+  <p class="why"></p>
+  <div class="next"><button id="again"></button><button id="fresh">Start over</button></div>
+</section>
+<p id="nogl" hidden>This desert is drawn in 3D, and this browser has 3D turned off. It should open in a recent Safari, Chrome or Firefox.</p>
+
+<script src="beast.js"></script>
+<script src="learn.js"></script>
+<script src="sound.js"></script>
+<script type="module">
+import * as T from 'three';
+const $=s=>document.querySelector(s),TAU=Math.PI*2;
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),lerp=(a,b,t)=>a+(b-a)*t;
+const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)};
+const angDiff=(a,b)=>{let d=(a-b)%TAU;if(d>Math.PI)d-=TAU;if(d<-Math.PI)d+=TAU;return d};
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+// The desert itself is always the same one. Only the herd's visit is left to chance (Math.random).
+let seed=20261;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+
+/* ---------- the shape of the land ---------- */
+const hash=(x,y)=>{let h=Math.imul(x|0,374761393)+Math.imul(y|0,668265263);h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296};
+const noise=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j,a=u*u*(3-2*u),b=v*v*(3-2*v);
+  return lerp(lerp(hash(i,j),hash(i+1,j),a),lerp(hash(i,j+1),hash(i+1,j+1),a),b)*2-1};
+const HILL={x:-3,z:-11},ARCH={x:15,z:-23};
+function height(x,z){
+  const r=Math.hypot(x,z),a=Math.atan2(x,z);
+  let h=.45*noise(x*.06+3,z*.06)+.18*noise(x*.15,z*.15+9);
+  h+=5.2*Math.exp(-((x-HILL.x)**2+(z-HILL.z)**2)/62);
+  const rim=smooth(37,58,r);
+  if(rim>0){const dune=1-Math.abs(noise(x*.035+noise(x*.02,z*.02)*.8,z*.05+4));
+    h+=rim*(5.5+7.5*dune*dune+2.4*Math.sin(a*3+.7)-(1+Math.cos(a))*2.1)*(1-.62*smooth(66,105,r));}
+  return h;
+}
+function bloomAt(x,z){ // 1 where flowers came up, 0 where the rock is bare
+  const r=Math.hypot(x,z);let v=noise(x*.085+11,z*.085+2)+.45*noise(x*.2,z*.2+5);
+  const near=smooth(2,9,z);v=lerp(v*1.5+.12,.35*v+(x<1?.62:-.62)*smooth(0,3.5,Math.abs(x-1+noise(z*.2,3)*2.5)),near);
+  v-=2.2*smooth(33,41,r)+1.4*Math.exp(-((x-HILL.x)**2+(z-HILL.z)**2)/30);
+  return smooth(-.09,.09,v);
+}
+
+/* ---------- where things grow ---------- */
+const plants=[],glassAt=[];
+{
+  const put=(want,yellow,where,n)=>{let t=0;while(n&&t++<9000){const p=where(),m=bloomAt(p[0],p[1]);
+      if(want?m<.97:m>.03)continue;
+      if(Math.hypot(p[0]-HILL.x,p[1]-HILL.z)<7.5||Math.hypot(p[0]-ARCH.x,p[1]-ARCH.z)<7||Math.hypot(...p)>33)continue;
+      if([1,-1].some(k=>Math.hypot(p[0]-ARCH.x-k*5.5,p[1]-ARCH.z-k*3)<6))continue;
+      if(plants.some(q=>Math.hypot(q.x-p[0],q.z-p[1])<(where.gap||4.1)))continue;
+      plants.push({x:p[0],z:p[1],y:height(p[0],p[1]),yellow:!!yellow,bloom:!!want,near:p[1]>7,turn:rnd()*TAU,size:.94+rnd()*.14,heart:1});n--;}};
+  const far=()=>[-32+rnd()*64,-32+rnd()*30];
+  const front=()=>[-23+rnd()*46,8+rnd()*21];front.gap=3.6;put(1,1,front,6);put(0,0,front,6);put(1,0,front,6);put(0,1,front,6);
+  for(let i=0;i<9;i++){put(1,1,far,1);put(1,0,far,1);put(0,1,far,1);put(0,0,far,1);}
+}
+
+/* ---------- light through the day: 0 is dawn, 1 is dusk ---------- */
+const HOURS=[
+ {t:0,  top:'#6f88c9',mid:'#e6aabb',hor:'#ffd8b4',sun:'#ffab77',si:2.5,as:'#a79fd8',ag:'#c98f86',ai:1.35,haze:'#f0b9ab'},
+ {t:.22,top:'#3f8ccf',mid:'#9fcde2',hor:'#fbe7cb',sun:'#ffe0ae',si:3.3,as:'#9dbbe6',ag:'#d8a47a',ai:1.2,haze:'#edd2b8'},
+ {t:.5, top:'#2273c4',mid:'#72b6e4',hor:'#e2eeea',sun:'#fffaf0',si:3.7,as:'#a3c3ec',ag:'#dba981',ai:1.2,haze:'#dcd9cf'},
+ {t:.78,top:'#4c86c0',mid:'#c8cdc6',hor:'#ffd08c',sun:'#ffca82',si:3.3,as:'#a9a8d8',ag:'#d6956a',ai:1.2,haze:'#efc495'},
+ {t:1,  top:'#57509b',mid:'#d56f8b',hor:'#ff9152',sun:'#ff7440',si:2.9,as:'#9583cc',ag:'#bd6a6c',ai:1.3,haze:'#ee8763'}];
+for(const h of HOURS)for(const k of['top','mid','hor','sun','as','ag','haze'])h[k]=new T.Color(h[k]);
+const U={ // shared by every surface in the desert
+  uTime:{value:0},uSunDir:{value:new T.Vector3()},uTop:{value:new T.Color()},uMid:{value:new T.Color()},uHor:{value:new T.Color()},uHaze:{value:new T.Color()},uSunCol:{value:new T.Color()},
+  uLut:{value:null},uGain:{value:1},uCats:{value:0},uSee:{value:0},uSeeAt:{value:new T.Vector2()},uGrain:{value:1},uHide:{value:0},uSwap:{value:0},uPx:{value:1},uMask:{value:null}
+};
+
+// The last step of every surface. It either shows the light, or the doe's evidence for that exact colour, or (for counting) what the thing is.
+const FINISH=`
+uniform highp sampler3D uLut;uniform float uGain,uCats,uSee,uGrain,uPx,uTime;uniform vec2 uSeeAt;uniform vec3 uHaze,uHor,uSunDir,uSunCol;
+vec3 toScreen(vec3 c){c=clamp(c,0.,1.);return mix(c*12.92,1.055*pow(c,vec3(.4166667))-.055,step(.0031308,c));}
+float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+vec4 finish(vec3 lin,float cat,float dist,float ink){
+  float f=1.-exp(-pow(dist*.0105,1.6));
+  lin=mix(lin,uHaze,f*.92);
+  vec3 c=toScreen(lin);
+  if(uCats>.5)return vec4(cat/15.,0.,0.,1.);
+  if(uSee>0.){
+    float d=distance(gl_FragCoord.xy,uSeeAt)/uPx,edge=uSee-d;
+    if(edge>0.){
+      float e=(texture(uLut,(c*float(${Learn.N-1})+.5)/float(${Learn.N})).r*2.-1.)*uGain;
+      float l=dot(c,vec3(.3,.59,.11));
+      vec3 blank=vec3(.955,.935,.895)*(.80+.22*smoothstep(.05,.85,l))-ink*.05;
+      float k=pow(clamp(abs(e),0.,1.),.62);k=smoothstep(.07,.95,k);
+      vec3 hot=e>0.?mix(vec3(1.,.86,.42),vec3(.96,.62,.0),k):mix(vec3(.62,.74,1.),vec3(.06,.16,.72),k);
+      vec3 s=mix(blank,hot*(.82+.24*l),k);
+      s=mix(vec3(1.,.97,.9),s,smoothstep(0.,14.,edge));
+      return vec4(s,1.);
+    }
+  }
+  c+=(h21(floor(gl_FragCoord.xy/uPx*1.0))-.5)*.022*uGrain;
+  return vec4(c,1.);
+}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+1.),f.x),f.y);}
+`;
+// Layers of coloured stone, one narrow picture sampled up the height of every rock and across the swirled floor.
+const strataTex=(()=>{const c=document.createElement('canvas');c.width=512;c.height=1;const g=c.getContext('2d'),im=g.createImageData(512,1);
+  const pal=['#e59a63','#d5743f','#f2c99b','#c9562f','#e8a878','#a83f2c','#dd8450','#f6d9b4','#cf6338','#8f3530','#e49a72','#d06a3c'].map(h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)));
+  let edges=[0];let q=0;while(q<512){q+=10+hash(edges.length,77)*54;edges.push(Math.min(512,q));}
+  for(let i=0;i<edges.length-1;i++){const a=pal[i%pal.length],b=pal[(i+1)%pal.length];for(let x=edges[i]|0;x<edges[i+1];x++){const u=(x-edges[i])/(edges[i+1]-edges[i]),m=smooth(.72,1,u)*.8,j=1+(hash(x,5)-.5)*.05;
+    for(let k=0;k<3;k++)im.data[x*4+k]=clamp(lerp(a[k],b[k],m)*j,0,255);im.data[x*4+3]=255;}}
+  g.putImageData(im,0,0);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=T.RepeatWrapping;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;return t;})();
+{const n=512,d=new Uint8Array(n*n);for(let j=0;j<n;j++)for(let i=0;i<n;i++)d[j*n+i]=255*bloomAt((i+.5)/n*96-48,(j+.5)/n*96-48);
+ const t=new T.DataTexture(d,n,n,T.RedFormat);t.magFilter=t.minFilter=T.LinearFilter;t.unpackAlignment=1;t.needsUpdate=true;U.uMask.value=t;}
+
+const LIT=T.ShaderChunk.lights_lambert_pars_fragment.replace('float dotNL = saturate( dot( geometryNormal, directLight.direction ) );','float dotNL = WRAP( dot( geometryNormal, directLight.direction ) );');
+// A lit material with our own colour, movement and finish.
+function surface({cat='6.',vpars='',vnormal='',vert='',vend='',fpars='',color='',after='',wrap='smoothstep(-.02,.5,x)*.95',side=T.FrontSide,extra={},opts={}}){
+  const m=new T.MeshLambertMaterial({color:0xffffff,side,...opts});
+  const patchV=s=>s.replace('#include <common>',`#include <common>\nvarying vec3 vW;varying vec3 vL;uniform float uTime,uHide,uSwap;uniform vec3 uSunDir;\n${vpars}`)
+    .replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>\n${vnormal}`)
+    .replace('#include <begin_vertex>',`#include <begin_vertex>\nvL=position;\n${vert}`)
+    .replace('#include <project_vertex>',`#include <project_vertex>\n{vec4 q=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nq=instanceMatrix*q;\n#endif\nvW=(modelMatrix*q).xyz;}\n${vend}`);
+  m.onBeforeCompile=s=>{Object.assign(s.uniforms,U,extra);
+    s.vertexShader=patchV(s.vertexShader);
+    s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>\n#define WRAP(x) wrapLight(x)\nfloat wrapLight(float x){return ${wrap};}\nvarying vec3 vW;varying vec3 vL;\n${FINISH}\n${fpars}`)
+      .replace('#include <lights_lambert_pars_fragment>',LIT)
+      .replace('#include <color_fragment>',`#include <color_fragment>\nfloat cat=${cat};float ink=0.;\n${color}`)
+      .replace('#include <opaque_fragment>',`${after}\n#include <opaque_fragment>`)
+      .replace('#include <colorspace_fragment>',`gl_FragColor=finish(gl_FragColor.rgb,cat,length(vViewPosition),ink);`);};
+  m.customProgramCacheKey=()=>color+vert+after+cat+wrap+vend;
+  const d=new T.MeshDepthMaterial({side:T.DoubleSide});
+  d.onBeforeCompile=s=>{Object.assign(s.uniforms,U,extra);s.vertexShader=patchV(s.vertexShader).replace('varying vec3 vW;varying vec3 vL;','vec3 vW,vL;');};
+  d.customProgramCacheKey=()=>'d'+vert+vend;m.userData.depth=d;
+  return m;
+}
+
+/* ---------- the renderer ---------- */
+const canvas=$('#c');let gl;
+try{gl=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});}catch(e){$('#nogl').hidden=false;document.body.classList.add('nogl');throw e;}
+gl.outputColorSpace=T.SRGBColorSpace;gl.toneMapping=T.NoToneMapping;gl.shadowMap.enabled=true;gl.shadowMap.type=T.PCFShadowMap;gl.shadowMap.autoUpdate=false;
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(56,1,.1,600),eyeCam=new T.PerspectiveCamera(30,1,.1,600);
+const sun=new T.DirectionalLight(0xffffff,3);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0006;sun.shadow.normalBias=.03;sun.shadow.radius=2.2;
+const amb=new T.HemisphereLight(0xffffff,0xffffff,1);scene.add(sun,sun.target,amb);
+let hour=.06;
+function setSun(t,cx=0,cz=0,span=27){
+  let i=0;while(i<HOURS.length-2&&t>HOURS[i+1].t)i++;const a=HOURS[i],b=HOURS[i+1],k=clamp((t-a.t)/(b.t-a.t));
+  U.uTop.value.lerpColors(a.top,b.top,k);U.uMid.value.lerpColors(a.mid,b.mid,k);U.uHor.value.lerpColors(a.hor,b.hor,k);U.uHaze.value.lerpColors(a.haze,b.haze,k);U.uSunCol.value.lerpColors(a.sun,b.sun,k);
+  sun.color.copy(U.uSunCol.value);sun.intensity=lerp(a.si,b.si,k)*1.12;amb.color.lerpColors(a.as,b.as,k);amb.groundColor.lerpColors(a.ag,b.ag,k);amb.intensity=lerp(a.ai,b.ai,k)*1.25;
+  const el=(8.5+53*Math.sin(Math.PI*t))*Math.PI/180,az=lerp(-.16,1.16,t)*Math.PI; // rises in the east, crosses the north
+  const d=U.uSunDir.value.set(Math.cos(az)*Math.cos(el),Math.sin(el),-Math.sin(az)*Math.cos(el)*.9).normalize();
+  const cy=height(cx,cz);sun.target.position.set(cx,cy,cz);sun.position.copy(d).multiplyScalar(90).add(sun.target.position);sun.target.updateMatrixWorld();
+  const s=sun.shadow.camera;if(s.right!==span){s.left=-span;s.right=span;s.top=span;s.bottom=-span;s.near=10;s.far=190;s.updateProjectionMatrix();}
+  gl.shadowMap.needsUpdate=true;
+}
+
+/* ---------- sky ---------- */
+const sky=new T.Mesh(new T.SphereGeometry(480,48,24),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:U,
+ vertexShader:'varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p;}',
+ fragmentShader:`varying vec3 vD;uniform vec3 uTop,uMid;${FINISH}
+ float fbm(vec2 p){return vn(p)*.55+vn(p*2.1+3.)*.28+vn(p*4.3+7.)*.17;}
+ void main(){vec3 d=normalize(vD);float y=d.y;
+  vec3 c=mix(uHor,uMid,smoothstep(-.02,.2,y));c=mix(c,uTop,smoothstep(.14,.78,y));
+  float s=dot(d,uSunDir);
+  c+=uSunCol*(pow(max(s,0.),7.)*.13+pow(max(s,0.),60.)*.22);
+  // high thin cloud, combed by the wind
+  vec2 q=d.xz/(max(y,.0)+.16);float a=.5;q=mat2(cos(a),-sin(a),sin(a),cos(a))*q;
+  float w=fbm(q*vec2(.55,2.3)+vec2(uTime*.004,0.)+fbm(q*.8)*1.4);
+  float cl=smoothstep(.52,.86,w)*smoothstep(.03,.22,y)*(1.-smoothstep(.55,.95,y));
+  c=mix(c,mix(uHor,vec3(1.),.45)*(.86+.3*pow(max(s,0.),4.)),cl*.62);
+  c=mix(c,mix(uSunCol,vec3(1.),.72),smoothstep(.99885,.99915,s));
+  vec4 o=finish(c,0.,0.,0.);gl_FragColor=o;}`}));
+sky.renderOrder=-1;scene.add(sky);
+
+/* ---------- ground ---------- */
+const STRATA=`uniform sampler2D uStrata,uMask;
+vec3 layers(float v){return texture2D(uStrata,vec2(v,.5)).rgb;}`;
+{
+  const R=150,ringN=150,seg=220,pos=[],idx=[];
+  for(let i=0;i<=ringN;i++){const r=R*Math.pow(i/ringN,1.35)+i*.02;for(let j=0;j<=seg;j++){const a=j/seg*TAU,x=Math.sin(a)*r,z=Math.cos(a)*r;pos.push(x,height(x,z),z);}}
+  for(let i=0;i<ringN;i++)for(let j=0;j<seg;j++){const a=i*(seg+1)+j,b=a+seg+1;idx.push(a,b,a+1,a+1,b,b+1);}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
+  const m=surface({cat:'3.',extra:{uStrata:{value:strataTex}},fpars:STRATA,wrap:'smoothstep(-.05,.75,x)',color:`
+   vec2 p=vW.xz;float r=length(p);
+   float mask=texture2D(uMask,p/96.+.5).r;
+   float n=vn(p*.07)*2.2+vn(p*.19+4.)*.7;
+   vec2 fl=p+vec2(vn(p*.09+8.),vn(p*.09+31.))*7.;
+   vec3 rock=layers(vn(fl*.055)*1.15+vW.y*.16+vn(p*.33)*.045);
+   rock=mix(rock,vec3(.72,.27,.11),.30);
+   rock*=.94+.12*vn(p*vec2(3.,9.));
+   float rip=sin((p.x*.8+p.y*.45+vn(p*.23)*3.4)*3.6);
+   vec3 sand=mix(vec3(.74,.27,.10),vec3(.86,.40,.17),vn(p*.05)*.8+rip*.09*smoothstep(110.,45.,r));
+   vec3 g=mix(rock,sand,smoothstep(33.,42.,r+vn(p*.2)*6.));
+   float fleck=vn(p*5.);
+   vec3 moss=mix(vec3(.235,.27,.135),vec3(.33,.17,.40),smoothstep(.35,.75,vn(p*.45)*.7+fleck*.3));
+   g=mix(g,moss,mask);if(mask>.5)cat=2.;
+   diffuseColor.rgb=g;`});
+  const land=new T.Mesh(g,m);land.receiveShadow=true;land.castShadow=true;land.customDepthMaterial=m.userData.depth;land.frustumCulled=false;scene.add(land);
+}
+
+/* ---------- far rock, and the arch ---------- */
+const rockMat=surface({cat:'7.',extra:{uStrata:{value:strataTex}},fpars:STRATA,wrap:'smoothstep(-.02,.45,x)',side:T.DoubleSide,color:`
+   float v=vW.y*.034+vn(vW.xz*.06)*.05+vn(vec2(vW.y*.5,vW.x*.05+vW.z*.05))*.02;
+   vec3 k=layers(v);k=mix(k,vec3(.64,.2,.09),.34);k*=.9+.2*vn(vec2((vW.x+vW.z)*.8,vW.y*.12));diffuseColor.rgb=k;`});
+{
+  const parts=[];
+  const butte=(x,z,rad,h,s)=>{const A=54,H=20,p=[],ix=[];
+    for(let i=0;i<=H;i++){const v=i/H;for(let j=0;j<=A;j++){const a=j/A*TAU,ca=Math.cos(a),sa=Math.sin(a);
+        const flute=.8+.17*noise(ca*2.1+s,sa*2.1+s*2)+.1*noise(ca*6+s,sa*6)+.05*noise(ca*14,sa*14+s);
+        const ledge=.05*Math.sin(v*17+s)+.04*noise(v*9,s);const foot=1+1.5*Math.pow(1-v,3.2);
+        const q=rad*flute*(foot+ledge)*(v>.985?.97:1);const top=1+.05*noise(ca*2+s,sa*2);
+        p.push(x+ca*q*(1+.35*Math.sin(s*7)),-3+h*v*top,z+sa*q);}}
+    for(let i=0;i<H;i++)for(let j=0;j<A;j++){const a=i*(A+1)+j,b=a+A+1;ix.push(a,b,a+1,a+1,b,b+1);}
+    const c=p.length/3;p.push(x,-3+h*1.0,z);for(let j=0;j<A;j++)ix.push(H*(A+1)+j,c,H*(A+1)+j+1);
+    parts.push([p,ix]);};
+  [[-70,-150,17,44,1],[-104,-128,12,34,2.3],[-34,-190,22,58,3.1],[66,-160,24,50,4.7],[112,-120,13,40,5.2],[24,-215,14,66,6.6],[150,-20,22,42,7.4],[-152,-30,24,46,8.8],[-128,70,16,38,9.9],[120,92,20,40,11.2],[30,170,24,44,12.5],[-50,160,14,36,13.1],[92,-190,10,58,14.9]].forEach(b=>butte(...b));
+  { // the arch
+    const p=[],ix=[],L=64,S=22;const up=new T.Vector3(),pt=[];const dir=new T.Vector3(Math.cos(.5),0,Math.sin(.5)),nrm=new T.Vector3(-dir.z,0,dir.x);
+    for(let i=0;i<=L;i++){const u=i/L,a=Math.PI*(1-u),w=6.2+.5*noise(u*5,2);const o=new T.Vector3(ARCH.x,-1.2,ARCH.z).addScaledVector(dir,Math.cos(a)*w*1.02);o.y+=Math.sin(a)*8.6+.5*noise(u*4,9);pt.push(o);}
+    for(let i=0;i<=L;i++){const u=i/L,t=pt[Math.min(L,i+1)].clone().sub(pt[Math.max(0,i-1)]).normalize();up.crossVectors(nrm,t).normalize();
+      const th=1.15+2.1*Math.pow(Math.abs(u-.5)*2,2.6)+.3*noise(u*9,1);
+      for(let j=0;j<=S;j++){const b=j/S*TAU,c=Math.cos(b),s=Math.sin(b),q=th*(1+.16*noise(u*12+c*1.3,s*1.3+4)+.07*noise(u*40,b*4));
+        const v=pt[i].clone().addScaledVector(up,c*q).addScaledVector(nrm,s*q*1.25);p.push(v.x,v.y,v.z);}}
+    for(let i=0;i<L;i++)for(let j=0;j<S;j++){const a=i*(S+1)+j,b=a+S+1;ix.push(a,b,a+1,a+1,b,b+1);}
+    parts.push([p,ix]);
+  }
+  // boulders lying about the basin
+  for(let k=0;k<34;k++){const a=rnd()*TAU,r=8+rnd()*29,x=Math.sin(a)*r,z=Math.cos(a)*r,s=(.35+rnd()*rnd()*1.7);
+    if(plants.some(q=>Math.hypot(q.x-x,q.z-z)<3.4+s)||Math.hypot(x-HILL.x,z-HILL.z)<4)continue;
+    const g=new T.IcosahedronGeometry(s,3),v=g.attributes.position,p=[],ix=[];const map=new Map();
+    for(let i=0;i<v.count;i++){let X=v.getX(i),Y=v.getY(i),Z=v.getZ(i);const n=1+.28*noise(X/s*1.3+k,Z/s*1.3+Y/s)+.1*noise(X/s*4,Y/s*4+k);const key=[X,Y,Z].map(q=>q.toFixed(3)).join();
+      if(!map.has(key)){map.set(key,p.length/3);p.push(x+X*n*1.25,height(x,z)+Y*n*.62+s*.12,z+Z*n);}ix.push(map.get(key));}
+    parts.push([p,ix]);}
+  const pos=[],idx=[];for(const[p,ix]of parts){const o=pos.length/3;for(const q of p)pos.push(q);for(const q of ix)idx.push(q+o);}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
+  const m=new T.Mesh(g,rockMat);m.castShadow=m.receiveShadow=true;m.customDepthMaterial=rockMat.userData.depth;m.frustumCulled=false;scene.add(m);
+}
+
+/* ---------- wildflowers ---------- */
+{
+  const P=[],Q=[],I=[];
+  for(let b=0;b<3;b++){const a=b*2.2+.3,c=Math.cos(a),s=Math.sin(a),l=.2+.05*(b%3),w=.016;
+    const at=(t,k)=>[c*l*t*t*.7-s*w*k*(1-t),l*t*(1.25-.3*t),s*l*t*t*.7+c*w*k*(1-t),t*.35];
+    const o=P.length/3;for(const p of[at(0,1),at(0,-1),at(.5,1),at(.5,-1),at(1,0)]){P.push(p[0],p[1],p[2]);Q.push(p[3]);}I.push(o,o+1,o+3,o,o+3,o+2,o+2,o+3,o+4);}
+  for(let f=0;f<2;f++){const a=f*3+1,c=Math.cos(a)*.1*(f+.4),s=Math.sin(a)*.1*(f+.4),h=.25+.075*f,r=.054+.014*f;
+    const o=P.length/3;P.push(c,h-.012,s);Q.push(2);for(let k=0;k<10;k++){const b=k/10*TAU,q=k%2?r*.42:r;P.push(c+Math.cos(b)*q,h+(k%2?0:.018),s+Math.sin(b)*q);Q.push(1);}
+    for(let k=0;k<10;k++)I.push(o,o+1+(k+1)%10,o+1+k);}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('part',new T.Float32BufferAttribute(Q,1));g.setAttribute('normal',new T.Float32BufferAttribute(P.map((_,i)=>i%3===1?1:0),3));g.setIndex(I);
+  const spots=[];let tries=0;const want=9500;
+  while(spots.length<want&&tries++<90000){const a=rnd()*TAU,r=Math.sqrt(rnd())*39,x=Math.sin(a)*r,z=Math.cos(a)*r,m=bloomAt(x,z);
+    if(m<.45||rnd()>.35+.65*smooth(-.35,.25,noise(x*.42,z*.42)))continue;if(plants.some(p=>Math.hypot(p.x-x,p.z-z)<.3))continue;spots.push([x,z]);}
+  const m=surface({cat:'2.',side:T.DoubleSide,wrap:'.95',vpars:'attribute float part;attribute vec3 tint;varying float vPart;varying vec3 vTint;',
+    vert:`vPart=part;vTint=tint;{vec2 o=vec2(instanceMatrix[3].x,instanceMatrix[3].z);float g=sin(o.x*.35+uTime*1.3+sin(o.y*.3+uTime*.6)*1.5)*.5+.5;transformed.x+=g*.05*position.y*3.;transformed.z+=g*.03*position.y*3.;}`,
+    fpars:'varying float vPart;varying vec3 vTint;',color:`diffuseColor.rgb=vPart<.5?mix(vec3(.13,.19,.10),vec3(.36,.44,.20),vPart*2.8):mix(vTint,vec3(.95,.75,.35),smoothstep(1.55,1.85,vPart));`});
+  const cols=['#8b46c4','#b256c9','#d765ab','#c79be6','#7a55d0','#f2dcef'].map(c=>new T.Color(c)),o=new T.Object3D(),beds=new Map();
+  for(const p of spots){const k=Math.floor(p[0]/16)+','+Math.floor(p[1]/16);beds.has(k)?beds.get(k).push(p):beds.set(k,[p]);} // in beds, so those out of view cost nothing
+  for(const bed of beds.values()){const bg=new T.BufferGeometry();for(const k of['position','part','normal'])bg.setAttribute(k,g.getAttribute(k));bg.setIndex(g.index);
+    const mesh=new T.InstancedMesh(bg,m,bed.length),tint=new Float32Array(bed.length*3);
+    bed.forEach(([x,z],i)=>{o.position.set(x,height(x,z)-.01,z);o.rotation.y=rnd()*TAU;o.scale.setScalar(.75+rnd()*.75);o.updateMatrix();mesh.setMatrixAt(i,o.matrix);
+      const v=noise(x*.13+40,z*.13)*2.2+2.2+rnd()*1.3,c=cols[clamp(rnd()<.07?5:v|0,0,5)];tint.set([c.r,c.g,c.b],i*3);});
+    bg.setAttribute('tint',new T.InstancedBufferAttribute(tint,3));mesh.receiveShadow=true;mesh.computeBoundingSphere();scene.add(mesh);}
+}
+
+/* ---------- the lantern fruit. Its middle hangs at y = .8 over the plant's own x,z ---------- */
+const HEART=.8;let hearts;
+{
+  const P=[],K=[],I=[];const grid=(nu,nv,f,k)=>{const o=P.length/3;for(let i=0;i<=nu;i++)for(let j=0;j<=nv;j++){const p=f(i/nu,j/nv);P.push(p[0],p[1],p[2]);K.push(k,p[3]||0);}
+    for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){const a=o+i*(nv+1)+j,b=a+nv+1;I.push(a,b,a+1,a+1,b,b+1);}};
+  const c=new T.CatmullRomCurve3([[-.40,-.1,0],[-.44,.4,.02],[-.42,.9,0],[-.27,1.27,-.01],[-.06,1.31,0],[0,1.17,0]].map(p=>new T.Vector3(...p)));
+  const fr=c.computeFrenetFrames(24);
+  grid(24,7,(u,v)=>{const p=c.getPoint(u),i=Math.round(u*24),a=v*TAU,r=lerp(.028,.013,u);const n=fr.normals[i],b=fr.binormals[i];return[p.x+(n.x*Math.cos(a)+b.x*Math.sin(a))*r,p.y+(n.y*Math.cos(a)+b.y*Math.sin(a))*r,p.z+(n.z*Math.cos(a)+b.z*Math.sin(a))*r,u*.4];},0);
+  for(let l=0;l<7;l++){const a=l*.93+.4,L=.5+.16*((l*3)%4)/3,ca=Math.cos(a),sa=Math.sin(a);
+    grid(8,4,(u,v)=>{const w=(v-.5)*2,wd=.062*Math.sin(Math.PI*Math.pow(u,.75))+.004,out=L*u*(.9),y=L*(1.35*u-1.15*u*u)+.012-Math.abs(w)*-.022;return[-.4+ca*out-sa*w*wd,y,sa*out+ca*w*wd,.2+u*.8];},0);}
+  grid(12,42,(u,v)=>{const a=v*TAU,lobe=Math.pow(Math.abs(Math.cos(a*3)),.7);const r=.02+.185*Math.pow(Math.sin(u*1.45),.8)+.05*u*u*u*lobe,y=1.18-.385*Math.pow(u,1.25)+(u>.72?(u-.72)*.34*(1-lobe):0);return[Math.cos(a)*r,y,Math.sin(a)*r,u+(Math.abs(Math.cos(a*3))<.17?.0:0)];},1);
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('kind',new T.Float32BufferAttribute(K,2));g.setIndex(I);g.computeVertexNormals();
+  const sway='{vec2 o=vec2(instanceMatrix[3].x,instanceMatrix[3].z);float g=sin(uTime*1.1+o.x*2.+o.y)*.014;transformed.x+=g*smoothstep(.3,1.2,position.y);}';
+  const m=surface({cat:'6.',side:T.DoubleSide,vpars:'attribute vec2 kind;varying vec2 vK;',vert:'vK=kind;'+sway,fpars:'varying vec2 vK;',color:`
+    if(vK.x<.5)diffuseColor.rgb=mix(vec3(.10,.17,.14),vec3(.30,.43,.31),vK.y);
+    else{float a=atan(vL.z,vL.x);float rib=smoothstep(.12,.0,abs(sin(a*3.)));diffuseColor.rgb=mix(vec3(.88,.80,.64),vec3(.97,.90,.78),vK.y)*(1.-.22*rib);if(!gl_FrontFacing)diffuseColor.rgb*=vec3(.86,.72,.55);}`,
+    after:'if(vK.x>.5)outgoingLight+=diffuseColor.rgb*.16;'});
+  const mesh=new T.InstancedMesh(g,m,plants.length);const o=new T.Object3D();
+  const hg=new T.SphereGeometry(.152,28,18);
+  const hm=surface({cat:'5.',vpars:'attribute float yel;varying float vY;',vert:'vY=mix(yel,1.-yel,uSwap);'+sway.replace('smoothstep(.3,1.2,position.y)','.6'),fpars:'varying float vY;',color:`
+     float v=vn(vec2(atan(vL.z,vL.x)*3.,vL.y*26.));diffuseColor.rgb=vY>.5?mix(vec3(1.,.50,.004),vec3(1.,.74,.03),v):mix(vec3(.004,.05,.62),vec3(.01,.19,.95),v);`,
+    after:`{vec3 vd=normalize(vViewPosition);float nv=clamp(dot(normal,vd),0.,1.);outgoingLight=mix(outgoingLight,diffuseColor.rgb*(.72+.42*nv),.72);outgoingLight+=vec3(1.)*pow(clamp(dot(normal,normalize(vd+vec3(.25,.7,.2))),0.,1.),60.)*.5;}`});
+  hearts=new T.InstancedMesh(hg,hm,plants.length);const yel=new Float32Array(plants.length);
+  plants.forEach((p,i)=>{o.position.set(p.x,p.y,p.z);o.rotation.set(0,p.turn,0);o.scale.setScalar(p.size);o.updateMatrix();mesh.setMatrixAt(i,o.matrix);yel[i]=p.yellow?1:0;p.i=i;p.at=new T.Vector3(p.x,p.y+HEART*p.size,p.z);});
+  hg.setAttribute('yel',new T.InstancedBufferAttribute(yel,1));
+  for(const q of[mesh,hearts]){q.castShadow=q.receiveShadow=true;q.customDepthMaterial=q.material.userData.depth;q.frustumCulled=false;scene.add(q);}
+  hearts.instanceMatrix.setUsage(T.DynamicDrawUsage);
+}
+const heartO=new T.Object3D();
+function drawHearts(){plants.forEach((p,i)=>{heartO.position.copy(p.at);heartO.rotation.set(0,p.turn,0);heartO.scale.setScalar(Math.max(.0001,p.size*p.heart));heartO.updateMatrix();hearts.setMatrixAt(i,heartO.matrix);});hearts.instanceMatrix.needsUpdate=true;}
+drawHearts();
+
+/* ---------- antelopes: living, glass, and one of wood ---------- */
+const CAP=150,ROW={};Beast.POSES.forEach((p,i)=>ROW[p]=i);
+const beastData=Beast.make(),mouthZ=beastData.mouth.z;
+const aPose=new T.InstancedBufferAttribute(new Float32Array(CAP*4),4),aSlope=new T.InstancedBufferAttribute(new Float32Array(CAP*2),2);aPose.setUsage(T.DynamicDrawUsage);
+let herdMesh,lightMesh;
+{
+  const tx=new T.DataTexture(beastData.data,beastData.width,beastData.rows,T.RGBAFormat,T.FloatType);tx.magFilter=tx.minFilter=T.NearestFilter;tx.needsUpdate=true;
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(beastData.rest,3));g.setAttribute('normal',new T.BufferAttribute(new Float32Array(beastData.rest.length),3));
+  g.setAttribute('paint',new T.BufferAttribute(beastData.paint,3));g.setAttribute('vid',new T.Float32BufferAttribute(Array.from({length:beastData.count},(_,i)=>i),1));g.setAttribute('aPose',aPose);g.setAttribute('aSlope',aSlope);g.setIndex(beastData.index);
+  const vpars=`uniform sampler2D uPoses;attribute float vid;attribute vec3 paint;attribute vec4 aPose;attribute vec2 aSlope;varying vec3 vP;varying float vG;
+   vec3 pose(float row){return mix(texelFetch(uPoses,ivec2(int(vid+.5),int(aPose.x+.5)*2+int(row)),0).xyz,texelFetch(uPoses,ivec2(int(vid+.5),int(aPose.y+.5)*2+int(row)),0).xyz,aPose.z);}`;
+  const gone='bool gone=(uHide>.5&&aPose.w>-.5&&aPose.w<.5)||(uHide>1.5&&aPose.w>=.5);if(gone)transformed=vec3(0.,-60.,0.);';
+  const m=surface({vpars,extra:{uPoses:{value:tx},uStrata:{value:strataTex}},vnormal:'objectNormal=normalize(pose(1.));',vert:'transformed=pose(0.);vL=transformed;vP=paint;vG=aPose.w;'+gone,
+    fpars:`varying vec3 vP;varying float vG;uniform vec3 uTop,uMid;
+     uniform sampler2D uStrata,uMask;
+     vec3 around(vec3 d){vec3 day=uSunCol*.85+.12;vec3 s=mix(mix(uHor,uMid,smoothstep(.1,.35,d.y)),uTop,smoothstep(.25,.9,d.y));s=mix(vec3(.80,.36,.17)*day,s,smoothstep(.05,.13,d.y));
+       if(d.y<.05){float t=min(1.1/max(-d.y,.035),26.);vec2 p=vW.xz+d.xz*t;vec2 fl=p+vec2(vn(p*.09+8.),vn(p*.09+31.))*7.;vec3 g=mix(texture2D(uStrata,vec2(vn(fl*.055)*1.15+.1,.5)).rgb,vec3(.72,.27,.11),.3);
+         float m=texture2D(uMask,p/96.+.5).r;g=mix(g,mix(vec3(.25,.27,.14),vec3(.50,.20,.50),vn(p*3.)),m);s=mix(s,g*day,smoothstep(.05,-.02,d.y));}
+       return s;}`,
+    cat:'1.',color:`
+     float front=vG*2.35-.12;bool glass=vG>0.&&vL.y<front;cat=glass?4.:1.;
+     if(vG<-.5){cat=7.;float a=vP.z*.5+.5;float ring=sin(vL.z*46.+vn(vL.zy*vec2(3.,9.))*7.)*.5+.5;vec3 w=mix(vec3(.30,.13,.05),vec3(.52,.27,.10),ring*.6+vn(vec2(vL.z*3.,vL.y*40.))*.4);
+       float seam=smoothstep(.018,.0,abs(fract(vL.z*3.1+.2)-.5)*.33)+smoothstep(.012,.0,abs(vL.y-1.0));if(vP.x>3.5)seam=smoothstep(.02,.0,abs(vL.y-.47));w*=1.-.6*clamp(seam,0.,1.);if(vP.x>.5&&vP.x<1.5)w=vec3(.12,.06,.035);diffuseColor.rgb=w;}
+     else{vec3 k=vec3(.90,.80,.67);float u=vP.y;
+       if(vP.x<.5){k=mix(vec3(.93,.86,.76),vec3(.74,.50,.30),smoothstep(-.2,.95,vP.z)*(1.-smoothstep(.40,.62,u))*.75);
+         k=mix(k,vec3(.52,.27,.13),smoothstep(.36,.5,u)*(1.-smoothstep(.62,.70,u))*(.35+.4*smoothstep(-.3,.6,-vP.z)));
+         float mk=smoothstep(.70,.75,u)*(1.-smoothstep(.90,.94,u))*smoothstep(.15,.65,vP.z)+smoothstep(.968,.99,u);k=mix(k,vec3(.075,.045,.035),clamp(mk,0.,1.));}
+       else if(vP.x<1.5)k=mix(vec3(.13,.085,.065),vec3(.03),u)*(1.-.35*step(.5,fract(u*17.))*(1.-u));
+       else if(vP.x<2.5)k=mix(vec3(.90,.80,.68),vec3(.12,.07,.05),smoothstep(.72,1.,u));
+       else if(vP.x<3.5)k=mix(k,vec3(.06,.035,.03),smoothstep(.5,.66,u));
+       else k=mix(k,vec3(.16,.08,.05),smoothstep(.36,.52,u)*.9);
+       diffuseColor.rgb=k;}`,
+    after:`
+     if(glass){vec3 n=inverseTransformDirection(normal,viewMatrix),v=normalize(cameraPosition-vW);float nv=clamp(abs(dot(n,v)),0.,1.),fr=pow(1.-nv,2.6);
+       vec3 rf=around(refract(-v,n,.72)),rl=around(reflect(-v,n));
+       vec3 sc=mix(uSunCol,vec3(dot(uSunCol,vec3(.3,.6,.1))),.6),light=sc*.66+mix(uHor,uTop,.5)*.30,rs=reflect(-v,n);
+       float away=clamp(dot(-n,uSunDir),0.,1.),bubble=vn(vL.zy*vec2(9.,9.))*.5+vn(vL.xy*23.)*.3;
+       vec3 milk=mix(vec3(.01,.30,.30),vec3(.30,.86,.70),smoothstep(.1,.95,nv))*light*(.75+.35*bubble);
+       vec3 g=mix(rf*vec3(.50,1.12,1.02)*1.1,milk,.72);
+       g+=vec3(.25,.95,.66)*sc*pow(away,1.6)*.55*smoothstep(.0,.55,nv);
+       g=mix(g,rl*vec3(.92,1.,1.),clamp(pow(1.-nv,3.)*.8+.05,0.,1.));
+       g+=uSunCol*(pow(clamp(dot(rs,uSunDir),0.,1.),140.)*3.+pow(clamp(dot(refract(-v,n,.7),uSunDir),0.,1.),30.)*1.1);
+       g+=vec3(.55,1.,.85)*smoothstep(.10,.0,front-vL.y)*step(vG,.985)*1.1;
+       outgoingLight=g;ink=fr;}`});
+  herdMesh=new T.InstancedMesh(g,m,CAP);herdMesh.castShadow=herdMesh.receiveShadow=true;herdMesh.customDepthMaterial=m.userData.depth;herdMesh.frustumCulled=false;herdMesh.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(herdMesh);
+  // sunlight that has been through the glass, laid on the ground in the animal's own outline
+  const lm=surface({vpars,extra:{uPoses:{value:tx}},cat:'4.',vert:'transformed=pose(0.);vP=paint;vG=aPose.w;',
+   vend:`{vec3 w=vW;vec3 o=instanceMatrix[3].xyz;float k=vG*2.35-.12;float lift=.035;
+     if(vG<.5||uHide>1.5){w=vec3(0.,-60.,0.);}else{float yg=w.y-o.y-dot(aSlope,w.xz-o.xz);float s=max(uSunDir.y,.2);vec2 q=w.xz-uSunDir.xz/s*max(yg,0.)*.96;w=vec3(q.x,o.y+dot(aSlope,q-o.xz)+lift,q.y);}
+     vW=w;vec4 mv=viewMatrix*vec4(w,1.);vViewPosition=-mv.xyz;gl_Position=projectionMatrix*mv;}`,
+   fpars:'varying vec3 vP;varying float vG;',side:T.DoubleSide,after:`{vec2 q=vW.xz*5.;q+=vec2(vn(q*.7+uTime*.15),vn(q*.7+9.))*2.2;float a=1.-abs(vn(q)*2.-1.);a=pow(a,7.);
+     outgoingLight=mix(vec3(.16,.50,.34),vec3(.50,.86,.60),.3+.7*vn(vW.xz*2.))*mix(uSunCol,vec3(1.),.6)*.72+vec3(.9,1.,.85)*a*.42;}`});
+  lightMesh=new T.InstancedMesh(g,lm,CAP);lightMesh.instanceMatrix=herdMesh.instanceMatrix;lightMesh.frustumCulled=false;scene.add(lightMesh);
+}
+const bo=new T.Object3D();
+// put antelope n in the world: position, heading, pose blend a>b by k, and how much of it is glass (-1 is wood)
+function setBeast(n,x,z,face,a,b,k,glass,scale=1,y=null){
+  const h=y===null?height(x,z):y;bo.position.set(x,h,z);bo.rotation.set(0,face,0);bo.scale.setScalar(scale);bo.updateMatrix();herdMesh.setMatrixAt(n,bo.matrix);
+  aPose.setXYZW(n,ROW[a],ROW[b],k,glass);aSlope.setXY(n,(height(x+.8,z)-height(x-.8,z))/1.6,(height(x,z+.8)-height(x,z-.8))/1.6);
+}
+
+/* ---------- what the player has done so far ---------- */
+const mind=new Learn.Mind(),PX=Learn.PX,NEED=8,HERD=24;
+const G={state:'title',year:1,shots:[],study:[],kept:[],glass:[],focus:0,T:0};
+{ // animals already stand in glass, each at a blue heart, each where it stopped
+  const poses=[['eat','eat',0],['eat','half',.25],['eat','back',.3],['eat','eat',0],['half','eat',.6],['eat','alert',.2]];let k=0;
+  for(const p of plants)if(p.near&&!p.yellow){const a=(k*2.399+.6)%TAU;G.glass.push({plant:p,dir:a,pose:poses[k%6],old:true});
+    if(k%2)G.glass.push({plant:p,dir:a+(k%4===1?1.5:-1.7),pose:poses[(k+3)%6],old:true});k++;}
+}
+const spotBy=(p,dir)=>({x:p.x+Math.sin(dir)*(mouthZ+.1)*p.size,z:p.z+Math.cos(dir)*(mouthZ+.1)*p.size,face:dir+Math.PI});
+const glassNear=p=>G.glass.filter(g=>g.plant===p);
+
+/* ---------- camera ---------- */
+const V=()=>new T.Vector3();
+const view={at:V(),az:0,el:.13,az1:0,el1:.13,fly:null,shift:.1};
+let W=1,Hh=1,dpr=1,near=4.4;
+function resize(){W=innerWidth;Hh=innerHeight;dpr=Math.min(devicePixelRatio||1,W*Hh>900000?1.5:1.75);gl.setPixelRatio(dpr);gl.setSize(W,Hh,false);U.uPx.value=dpr;cam.aspect=W/Hh;
+  const tall=W/Hh<.8;near=tall?4.5:3.7;cam.fov=tall?56:48;view.shift=tall?.085:Hh<500?.02:.07;cam.updateProjectionMatrix();}
+addEventListener('resize',resize);
+const LOW=.03,HIGH=1.02;
+function placeCam(c,at,az,el,dist){ // rising also draws the eye back over the whole basin
+  const up=smooth(.36,HIGH,el),d=lerp(dist,44,up),t=V().copy(at).lerp(new T.Vector3(0,1,-1),up*.9);
+  c.position.set(t.x+Math.sin(az)*Math.cos(el)*d,t.y+Math.sin(el)*d,t.z+Math.cos(az)*Math.cos(el)*d);
+  const g=height(c.position.x,c.position.z)+.42;if(c.position.y<g)c.position.y=g;c.lookAt(t);
+}
+function wayIn(p,az){ // the nearest direction to stop in with no animal in the way; at a glass one, across the fruit from it
+  const gs=glassNear(p);if(gs.length){let mx=0,mz=0;for(const g of gs){mx+=Math.sin(g.dir);mz+=Math.cos(g.dir);}const back=Math.atan2(-mx,-mz);az=back+clamp(angDiff(az,back),-.55,.55);}
+  let best=az,score=1e9;for(let o=-1.6;o<=1.6;o+=.2){const a=az+o,cx=p.x+Math.sin(a)*near,cz=p.z+Math.cos(a)*near;let q=Math.abs(o)*(gs.length?1.6:.7);
+    for(const g of G.glass){const s=spotBy(g.plant,g.dir);for(const k of[.45,.75,1,1.2]){const d=Math.hypot(s.x-lerp(p.x,cx,k),s.z-lerp(p.z,cz,k));if(d<1.7)q+=(1.7-d)*2;}}
+    for(const t of plants)if(t!==p){const d=Math.hypot(t.x-lerp(p.x,cx,.8),t.z-lerp(p.z,cz,.8));if(d<1)q+=1-d;}
+    q+=Math.max(0,height(cx,cz)-p.y-.7);if(q<score){score=q;best=a;}}
+  return best;
+}
+function goTo(i,quick){
+  const p=plants[i],from=view.fly?view.fly.pos.clone():view.at.clone();const dx=p.x-cam.position.x,dz=p.z-cam.position.z;
+  const az=wayIn(p,Math.atan2(-dx,-dz));
+  const dist=from.distanceTo(p.at);G.focus=i;
+  view.fly={from,to:p.at.clone(),az0:view.az,daz:angDiff(az,view.az),el0:view.el,t:0,len:quick?.01:calm?.5:clamp(.9+dist*.055,1.1,2.9),pos:from.clone(),hop:Math.min(5,dist*.12)};
+  Sound.step(dist);
+}
+function stepCam(dt){
+  if(view.fly){const f=view.fly;f.t+=dt/f.len;const k=smooth(0,1,f.t);f.pos.lerpVectors(f.from,f.to,k);view.at.copy(f.pos);view.at.y+=Math.sin(Math.PI*k)*f.hop;
+    view.az=view.az1=f.az0+f.daz*smooth(0,.92,f.t);view.el=view.el1=lerp(f.el0,.13,smooth(0,.8,f.t));if(f.t>=1){view.at.copy(f.to);view.fly=null;arrived();}}
+  else{const k=1-Math.exp(-dt*11);view.az+=(view.az1-view.az)*k;view.el+=(view.el1-view.el)*k;}
+  placeCam(cam,view.at,view.az,view.el,near);
+}
+
+/* ---------- the eye ---------- */
+const eyeRT=new T.WebGLRenderTarget(PX,PX,{depthBuffer:true}),eyePx=new Uint8Array(PX*PX*4),catPx=new Uint8Array(PX*PX*4);
+const disc=$('#eye canvas'),dctx=disc.getContext('2d'),dimg=dctx.createImageData(PX,PX);
+const lut=new T.Data3DTexture(new Uint8Array(Learn.D).fill(128),Learn.N,Learn.N,Learn.N);lut.format=T.RedFormat;lut.type=T.UnsignedByteType;lut.minFilter=lut.magFilter=T.LinearFilter;lut.unpackAlignment=1;lut.needsUpdate=true;U.uLut.value=lut;
+let lutMax=1;
+function look(at,az,el,dist,cats,hide=1){ // one picture through the doe's eye
+  eyeCam.position.set(at.x+Math.sin(az)*Math.cos(el)*dist,at.y+Math.sin(el)*dist,at.z+Math.cos(az)*Math.cos(el)*dist);
+  const g=height(eyeCam.position.x,eyeCam.position.z)+.3;if(eyeCam.position.y<g)eyeCam.position.y=g;eyeCam.lookAt(at.x,at.y+.02,at.z);
+  const see=U.uSee.value;U.uSee.value=0;U.uHide.value=hide;U.uGrain.value=0;U.uCats.value=cats?1:0;
+  gl.setRenderTarget(eyeRT);gl.render(scene,eyeCam);gl.readRenderTargetPixels(eyeRT,0,0,PX,PX,cats?catPx:eyePx);gl.setRenderTarget(null);
+  U.uSee.value=see;U.uHide.value=0;U.uGrain.value=1;U.uCats.value=0;return eyePx;
+}
+const eyeEl=()=>clamp(view.el,.0,.42);let EYE=2.75;
+function paintEye(px,ctx=dctx,img=dimg,showMind=G.seeing){
+  const d=img.data;for(let y=0;y<PX;y++)for(let x=0;x<PX;x++){const s=((PX-1-y)*PX+x)*4,o=(y*PX+x)*4;
+    if(showMind){const c=mindColour(px[s],px[s+1],px[s+2]);d[o]=c[0];d[o+1]=c[1];d[o+2]=c[2];}else{d[o]=px[s];d[o+1]=px[s+1];d[o+2]=px[s+2];}d[o+3]=255;}
+  ctx.putImageData(img,0,0);
+}
+function mindColour(r,g,b){ // the same rule the desert is drawn with
+  const e=clamp(mind.evidence(r,g,b)/lutMax*U.uGain.value,-1,1),l=(.3*r+.59*g+.11*b)/255;let k=Math.pow(Math.abs(e),.62);k=smooth(.07,.95,k);
+  const bl=.80+.22*smooth(.05,.85,l),m=.82+.24*l,hot=e>0?[lerp(1,.96,k),lerp(.86,.62,k),lerp(.42,0,k)]:[lerp(.62,.06,k),lerp(.74,.16,k),lerp(1,.72,k)];
+  return[.955,.935,.895].map((q,i)=>lerp(q*bl,hot[i]*m,k)*255);
+}
+let lesson=null;
+function relearn(steps,then){lesson={go:mind.learn(G.study,steps),then};}
+function stepLesson(){if(!lesson||!lesson.go.next().done)return;const{then}=lesson;lesson=null;
+  lutMax=mind.reach;for(let q=0;q<Learn.D;q++)lut.image.data[q]=Math.round(clamp(.5+.5*mind.w[q]/lutMax)*255);lut.needsUpdate=true;
+  G.right=G.kept.filter(s=>(mind.p(s.t)>.5)===!!s.y).length;then?.();}
+let snapping=null;
+function snap(){
+  if(view.fly||snapping||lesson||!['teach','free'].includes(G.state))return;
+  const p=plants[G.focus];
+  if(p.heart<.5)return;
+  const same=G.shots.find(s=>s.i===G.focus&&Math.abs(angDiff(s.az,view.az))<.6);
+  if(same&&Math.abs(same.hour-hour)<.12){say('She has this picture already. Walk round the fruit, or go to another.',3.4);Sound.no();return;}
+  if(G.state==='teach'&&count(p.yellow)>=NEED){say(`She has seen ${words(NEED)} of these. Now find ${p.yellow?'blue':'yellow'} hearts.`,3.6);Sound.no();return;}
+  snapping={p,az:view.az,el:eyeEl(),n:0,shot:{i:G.focus,az:view.az,el:eyeEl(),hour,y:p.yellow,frames:[]}};Sound.click(p.yellow);$('#eye').classList.add('blink');setTimeout(()=>$('#eye').classList.remove('blink'),260);
+}
+function stepSnap(){ // each tap is eight pictures, with the small shifts of a hand
+  const s=snapping;if(!s)return;const j=s.n;
+  const px=look(s.p.at,s.az+(j?(Math.random()-.5)*.8:0),clamp(s.el+(j?(Math.random()-.5)*.2:0),0,.5),EYE*(j?.88+Math.random()*.24:1));
+  const f={t:Learn.tally(px),y:s.shot.y?1:0};
+  if(!j){s.shot.px=px.slice();look(s.p.at,s.az,s.el,EYE,true);s.shot.cat=Uint8Array.from({length:PX*PX},(_,i)=>Math.round(catPx[i*4]/17));}
+  s.shot.frames.push(f);
+  if(++s.n===8){snapping=null;const a=1+(Math.random()*7|0);let b=1+(Math.random()*6|0);if(b>=a)b++; // two of the eight are kept back to test her
+    s.shot.frames.forEach((f,q)=>(q===a||q===b?G.kept:G.study).push(f));G.shots.push(s.shot);taken(s.shot);}
+}
+const count=y=>G.shots.filter(s=>!!s.y===!!y).length;
+const words=n=>['none','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve'][n]??String(n);
+const pct=()=>Math.floor(G.right/G.kept.length*100);
+
+/* ---------- words on the strip ---------- */
+const sayEl=$('#say'),sayP=$('#say p');let sayT=0,sayStick='';
+function say(t,hold){if(hold){sayT=hold;}else{sayStick=t;sayT=0;}const s=hold?t:sayStick;if(s&&sayP.innerHTML!==s){sayP.innerHTML=s;}sayEl.classList.toggle('up',!!s);sayEl.classList.toggle('silent',false);}
+function stepSay(dt){if(sayT>0){sayT-=dt;if(sayT<=0)say(sayStick);}}
+
+/* ---------- the ring round the eye ---------- */
+const NS='http://www.w3.org/2000/svg',ring=$('#ring');
+const arcPath=(a,b,r)=>{const p=t=>`${(150+Math.sin(t)*r).toFixed(2)} ${(150-Math.cos(t)*r).toFixed(2)}`;return`M${p(a)} A${r} ${r} 0 ${Math.abs(b-a)>Math.PI?1:0} ${b>a?1:0} ${p(b)}`;};
+let ringKey='';
+function drawRing(){
+  let h='';
+  if(mind.ready&&G.state!=='teach'){const p=clamp(G.p??.5,.015,.985),a=p*Math.PI*1.0;
+    h=`<path class="b" d="${arcPath(-Math.PI*.999+0,Math.PI*.999,76)}"/><path class="y" d="${arcPath(-p*Math.PI*.999,p*Math.PI*.999,76)}"/>`;}
+  else for(const y of[1,0])for(let i=0;i<NEED;i++){const s=y?-1:1,a=s*(Math.PI*.93-(i+.5)/NEED*Math.PI*.86),on=i<count(y);h+=`<circle class="${y?'y':'b'}${on?' on':''}" cx="${150+Math.sin(a)*78}" cy="${150-Math.cos(a)*78}" r="${on?6.5:4.5}"/>`;}
+  if(h!==ringKey){ring.innerHTML=h;ringKey=h;}
+}
+const sunEl=$('#sun');function drawSunBead(){const a=(hour-.5)*Math.PI*.995;sunEl.style.transform=`translate(${Math.sin(a)*118}px,${-Math.cos(a)*118}px)`;sunEl.style.setProperty('--c','#'+U.uSunCol.value.getHexString());}
+
+/* ---------- touch ---------- */
+const drag=new Map();let downAt=null,lastTouch=0;
+const turnable=()=>['teach','free','learned'].includes(G.state);
+canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);drag.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,t:performance.now()});});
+canvas.addEventListener('pointermove',e=>{const d=drag.get(e.pointerId);if(!d){hover(e);return;}turn(e.clientX-d.x,e.clientY-d.y);d.x=e.clientX;d.y=e.clientY;if(Math.hypot(d.x-d.sx,d.y-d.sy)>9)d.moved=true;});
+const up=e=>{const d=drag.get(e.pointerId);drag.delete(e.pointerId);if(d&&!d.moved&&e.type==='pointerup')tapAt(d.x,d.y);};
+canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);
+canvas.addEventListener('wheel',e=>{e.preventDefault();if(turnable())view.el1=clamp(view.el1+e.deltaY*.0009,LOW,HIGH);},{passive:false});
+function turn(dx,dy){if(!turnable()||view.fly)return;G.turned=(G.turned||0)+Math.abs(dx);view.az1-=dx*.0085;view.el1=clamp(view.el1+dy*.0042,LOW,HIGH);}
+const proj=V();
+function pick(x,y){let best=-1,score=1e9;const R=W<700?46:40;
+  plants.forEach((p,i)=>{if(p.heart<.5)return;proj.copy(p.at).project(cam);if(proj.z>1)return;const d=Math.hypot((proj.x+1)/2*W-x,(1-proj.y)/2*Hh-y),D=cam.position.distanceTo(p.at);
+    const rad=Math.max(R,.42/(2*D*Math.tan(cam.fov*Math.PI/360))*Hh);if(d<rad&&i!==G.focus){const s=d+D*1.1;if(s<score&&clear(p.at)){score=s;best=i;}}});return best;}
+function clear(at){for(let i=1;i<14;i++){const k=i/14,x=lerp(cam.position.x,at.x,k),z=lerp(cam.position.z,at.z,k),y=lerp(cam.position.y,at.y,k);if(height(x,z)>y+.25)return false;}return true;}
+const ray=new T.Raycaster(),ndc=new T.Vector2();
+function groundAt(x,y){ray.setFromCamera(ndc.set(x/W*2-1,1-y/Hh*2),cam);const o=ray.ray.origin,d=ray.ray.direction;for(let t=1;t<90;t+=.35){const X=o.x+d.x*t,Y=o.y+d.y*t,Z=o.z+d.z*t;if(Y<height(X,Z))return[X,Z];}return null;}
+function tapAt(x,y){
+  if(G.state==='launch'){G.hurry=true;return;}
+  if(!turnable()||view.fly)return;let i=pick(x,y);
+  if(i<0){const g=groundAt(x,y);if(g&&Math.hypot(...g)<38){let b=1e9;plants.forEach((p,k)=>{const d=Math.hypot(p.x-g[0],p.z-g[1]);if(k!==G.focus&&p.heart>.5&&d<b&&d<9){b=d;i=k;}});if(Math.hypot(plants[G.focus].x-g[0],plants[G.focus].z-g[1])<Math.min(b,1.6))i=-1;}}
+  if(i>=0)goTo(i);
+}
+function hover(e){if(e.pointerType==='mouse')canvas.style.cursor=turnable()&&pick(e.clientX,e.clientY)>=0?'pointer':'grab';}
+// the eye: tap for a picture, hold to see as she sees, and slide while holding to look round
+const eyeB=$('#eye');let hold=null;
+eyeB.addEventListener('pointerdown',e=>{e.preventDefault();eyeB.setPointerCapture(e.pointerId);hold={x:e.clientX,y:e.clientY,t:0,id:e.pointerId};});
+eyeB.addEventListener('pointermove',e=>{if(!hold||hold.id!==e.pointerId)return;const dx=e.clientX-hold.x,dy=e.clientY-hold.y;if(G.seeing){turn(dx,dy);}hold.x=e.clientX;hold.y=e.clientY;});
+const letGo=e=>{if(!hold)return;const was=G.seeing;hold=null;if(was)seeing(false);else if(e.type==='pointerup')snap();};
+eyeB.addEventListener('pointerup',letGo);eyeB.addEventListener('pointercancel',letGo);
+eyeB.addEventListener('contextmenu',e=>e.preventDefault());canvas.addEventListener('contextmenu',e=>e.preventDefault());
+let kd=0;addEventListener('keydown',e=>{if(e.target.closest?.('#call,#snd,#end button,#title button'))return;
+  if(e.code==='Space'||(e.code==='Enter'&&document.activeElement===eyeB)){e.preventDefault();if(!e.repeat&&!hold)hold={t:0,key:true};}
+  const s={ArrowLeft:[24,0],ArrowRight:[-24,0],ArrowUp:[0,22],ArrowDown:[0,-22]}[e.code];if(s){e.preventDefault();turn(...s);}});
+addEventListener('keyup',e=>{if((e.code==='Space'||e.code==='Enter')&&hold?.key){e.preventDefault();letGo({type:'pointerup'});}});
+function seeing(on){if(on&&!mind.ready)return;G.seeing=on;Sound.see(on);const r=eyeB.getBoundingClientRect();U.uSeeAt.value.set((r.left+r.width/2)*dpr,(Hh-r.top-r.height/2)*dpr);document.body.classList.toggle('seeing',on);if(on)seen();}
+{let s=null;const mv=e=>{if(!s)return;const r=eyeB.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=(r.top+r.height/2)-e.clientY;hour=clamp(Math.atan2(dx,Math.max(dy,-Math.abs(dx)*.02))/(Math.PI*.995)+.5);G.sunPulled=true;sunMoved=true;};
+ sunEl.addEventListener('pointerdown',e=>{if(!turnable())return;e.preventDefault();sunEl.setPointerCapture(e.pointerId);s=true;});sunEl.addEventListener('pointermove',mv);const end=()=>{s=null;};sunEl.addEventListener('pointerup',end);sunEl.addEventListener('pointercancel',end);
+ sunEl.addEventListener('keydown',e=>{const k={ArrowLeft:-.03,ArrowRight:.03}[e.code];if(k&&turnable()){e.preventDefault();e.stopPropagation();hour=clamp(hour+k);sunMoved=true;}});}
+let sunMoved=true;
+const callB=$('#call');let calling=null;
+{const dn=e=>{if(G.state!=='free'||snapping||lesson)return;e.preventDefault?.();calling={t:0};callB.classList.add('on');Sound.draw(true);},un=()=>{if(calling&&calling.t<1&&calling.t>0){Sound.draw(false);if(calling.t<.3)say('Hold it down to call them.',2.4);}calling=null;callB.classList.remove('on');callB.style.setProperty('--f',0);};
+ callB.addEventListener('pointerdown',e=>{callB.setPointerCapture(e.pointerId);dn(e);});callB.addEventListener('pointerup',un);callB.addEventListener('pointercancel',un);callB.addEventListener('contextmenu',e=>e.preventDefault());
+ callB.addEventListener('keydown',e=>{if((e.code==='Space'||e.code==='Enter')&&!e.repeat)dn(e);});callB.addEventListener('keyup',un);}
+$('#snd').addEventListener('click',()=>{const on=Sound.toggle();$('#snd').setAttribute('aria-pressed',on);});
+
+/* ---------- the herd ---------- */
+const skyline=[];for(let i=0;i<HERD;i++){const a=-.62+i/(HERD-1)*1.3+(rnd()-.5)*.035;let b=-9,R=0;for(let r=42;r<70;r+=.5){const h=height(Math.sin(a)*r,-Math.cos(a)*r)-r*.035;if(h>b){b=h;R=r;}}
+  skyline.push({x:Math.sin(a)*(R-.6),z:-Math.cos(a)*(R-.6),face:-a+(rnd()-.5)*2.4,ph:rnd()*9});}
+let tracks=null; // during the visit, every animal has a written path
+function place(tr,T){
+  let x=tr.x,z=tr.z,face=tr.face,w=0,cyc=0,first=true;
+  for(const m of tr.moves){if(T<m.t0)break;const D=Math.hypot(m.x1-m.x0,m.z1-m.z0),k=clamp((T-m.t0)/(m.t1-m.t0)),dir=Math.atan2(m.x1-m.x0,m.z1-m.z0);
+    x=lerp(m.x0,m.x1,k);z=lerp(m.z0,m.z1,k);cyc=k*D/1.25;const on=smooth(0,.4,T-m.t0),off=smooth(0,.7,T-m.t1+.2);
+    w=Math.min(on,1-off);face=face+angDiff(dir,face)*smooth(0,.8,T-m.t0);if(m.face!==undefined)face=face+angDiff(m.face,face)*smooth(0,.8,T-m.t1+.45);}
+  let a='stand',b='stand',k=0;for(const c of tr.acts){if(T<c.t)break;a=b;b=c.p;k=smooth(0,c.d||.55,T-c.t);}
+  let g=0;for(const c of tr.glass)if(T>=c.t)g=lerp(c.from,c.to,smooth(0,c.d,T-c.t));
+  if(tr.freeze){const f=tr.freeze;a=f[0];b=f[1];if(T>=tr.freezeAt)k=f[2]*smooth(0,.35,T-tr.freezeAt);else{k=null;}}
+  if(k===null){a='stand';b='stand';k=0;for(const c of tr.acts){if(T<c.t)break;a=b;b=c.p;k=smooth(0,c.d||.55,T-c.t);}}
+  if(w>0){const p=cyc*8,i=Math.floor(p)%8;if(w>=1){a='w'+i;b='w'+(i+1)%8;k=p%1;}else{a=k>.5?b:a;b='w'+i;k=w;}}
+  return[x,z,face,a,b,k,g];
+}
+function drawBeasts(T,upTo){ // upTo: while the doe is deciding, show only what has already happened that day
+  let n=0;
+  for(const g of G.glass){const s=spotBy(g.plant,g.dir);if(g.track){setBeast(n++,...place(g.track,T));}else setBeast(n++,s.x,s.z,s.face,...g.pose,1,g.plant.size);}
+  if(tracks)for(const tr of tracks)setBeast(n++,...place(tr,T));
+  else if(upTo){for(const s of upTo)setBeast(n++,s.x,s.z,s.face,'eat','eat',0,1);}
+  else skyline.forEach(s=>{const u=(U.uTime.value*.11+s.ph)%3,k=smooth(0,.12,u%1);const q=['stand','alert','graze'],i=u|0;setBeast(n++,s.x,s.z,s.face,q[(i+2)%3],q[i],k,0);});
+  const d=doe;setBeast(n++,d.x,d.z,d.face,'alert','stand',.3,-1,2.5,d.y);
+  herdMesh.count=lightMesh.count=n;herdMesh.instanceMatrix.needsUpdate=true;aPose.needsUpdate=true;aSlope.needsUpdate=true;
+}
+const doe={x:HILL.x,z:HILL.z,y:height(HILL.x,HILL.z)-.08,face:.2};
+
+/* ---------- calling them down ---------- */
+let visit=null;
+function call(){
+  G.state='calling';seeing(false);say('');Sound.horn();document.body.classList.add('visit');G.hurry=false;
+  const pool=plants.filter(p=>p.heart>.5);for(let i=pool.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[pool[i],pool[j]]=[pool[j],pool[i]];}
+  const hours=Array.from({length:HERD},()=>.03+Math.random()*.94).sort((a,b)=>a-b);
+  visit={n:0,wait:0,hour0:hour,from:cam.position.clone(),fromQ:cam.quaternion.clone(),list:pool.slice(0,HERD).map((p,i)=>{let dir,t=0;do dir=Math.random()*TAU;while(t++<60&&glassNear(p).some(g=>Math.abs(angDiff(g.dir,dir))<1.15));return{p,dir,hour:hours[i]};}),turned:[],m:0,sunFlips:0,probes:G.shots.slice(-16)};
+}
+function decide(){ // each animal's fruit, seen through the doe's eye at the hour the animal gets there
+  const v=visit,c=v.list[v.n];setSun(c.hour,c.p.x,c.p.z);drawBeasts(0,v.turned);
+  const px=look(c.p.at,c.dir,.2,EYE);c.px=px.slice();c.score=mind.p(Learn.tally(px));c.eat=window.__test.oracle?c.p.yellow:c.score>.5;
+  look(c.p.at,c.dir,.2,EYE,true);let g=0;for(let i=0;i<PX*PX;i++)if(Math.round(catPx[i*4]/17)===4)g+=Learn.WIN[i];c.glassSeen=g/Learn.winSum;
+  c.right=c.eat===c.p.yellow;if(c.eat&&!c.p.yellow)v.turned.push(spotBy(c.p,c.dir));
+  v.n++;sunMoved=true;
+}
+// Was it the hour? Take the player's own pictures again with the sun moved half a day, and count the changed verdicts.
+function moveSun(){const v=visit,s=v.probes[v.m++],p=plants[s.i];drawBeasts(0,[]);setSun((s.hour+.5)%1,p.x,p.z);look(p.at,s.az,s.el,EYE);if((mind.p(Learn.tally(eyePx))>.5)!==(mind.p(Learn.tally(s.px))>.5))v.sunFlips++;sunMoved=true;}
+function writeDay(){
+  const v=visit,L=v.list,kind=c=>c.eat?(c.p.yellow?'fed':'glass'):'left',seenKind={};
+  let T=8.5;v.shots=[{t:0,f:shotOver}];tracks=[];
+  L.forEach((c,i)=>{const k=kind(c);c.close=!seenKind[k];seenKind[k]=1;
+    if(c.close){T+=2.3;c.t=T;v.shots.push({t:T-1.9,f:shotClose(c,0),c});T+=c.eat?(c.p.yellow?4.6:7.4):4.2;
+      if(k==='glass'){const old=G.glass.find(g=>g.old&&!g.plant.bloom)||G.glass[0];if(old){v.shots.push({t:T,f:shotClose({p:old.plant,dir:old.dir},.0,true),c,reveal:true});T+=4.6;}}
+      v.shots.push({t:T,f:shotWide});}
+    else{c.t=T;T+=.62;}
+    const s=spotBy(c.p,c.dir),h=skyline[i],D=Math.hypot(s.x-h.x,s.z-h.z),t0=Math.max(.3+(i%7)*.22,c.t-D/3.1);
+    const tr={x:h.x,z:h.z,face:h.face,moves:[{t0,t1:c.t,x0:h.x,z0:h.z,x1:s.x,z1:s.z,face:s.face}],acts:[{t:0,p:'alert'},{t:c.t+.2,p:'alert'}],glass:[],c};
+    if(c.eat){tr.acts.push({t:c.t+1.1,p:'half',d:.5},{t:c.t+1.55,p:'eat',d:.55});c.gone=c.t+2.25;
+      if(c.p.yellow)tr.acts.push({t:c.t+3.3,p:'half',d:.6},{t:c.t+3.8,p:'alert',d:.6});
+      else{tr.freeze=[['eat','eat',0],['eat','back',.3],['eat','half',.3],['eat','alert',.2]][i%4];tr.freezeAt=c.t+2.7;tr.glass.push({t:c.t+2.9,from:0,to:1,d:2.6});c.stiff=c.t+2.75;}}
+    else{const o=skyline[(i*7+3)%HERD];const q={x:o.x*.55+(i%5-2)*2,z:Math.abs(o.z)*.2-36+(i%4)};const D2=Math.hypot(q.x-s.x,q.z-s.z);tr.acts.push({t:c.t+1.2,p:'back',d:.5},{t:c.t+1.8,p:'alert',d:.5});tr.moves.push({t0:c.t+2.1,t1:c.t+2.1+D2/2.6,x0:s.x,z0:s.z,x1:o.x,z1:o.z});tr.moves[1].t1=c.t+2.1+Math.hypot(o.x-s.x,o.z-s.z)/2.8;}
+    tracks.push(tr);});
+  v.end=T+3.4;v.T=0;v.i=-1;
+  v.fed=L.filter(c=>c.eat&&c.p.yellow);v.glass=L.filter(c=>c.eat&&!c.p.yellow);v.right=L.filter(c=>c.right).length;
+  v.wake=!v.glass.length?Math.min(v.fed.length*2,G.glass.length):0; // each one that ate well wakes one, and each of those wakes another
+  if(v.wake)writeWaking();else if(!G.glass.length&&!v.glass.length)v.end+=1;
+  G.state='launch';
+}
+function writeWaking(){ // nobody turned: those who ate go and stand with the glass ones
+  const v=visit,W=v.end-1.5,near=[...G.glass].sort((a,b)=>b.plant.z-a.plant.z);v.wakeAt=W+5.2;
+  const F=v.fed.length;
+  for(let k=0;k<v.wake;k++){const g=near[k],s=spotBy(g.plant,g.dir),at=k<F?v.wakeAt+k*.35:v.wakeAt+2.8+(k-F)*.3,o=skyline[(k*5)%HERD],go=v.wakeAt+5.2+k*.12;
+    g.track={x:s.x,z:s.z,face:s.face,moves:[{t0:go,t1:go+Math.hypot(o.x-s.x,o.z-s.z)/2.6,x0:s.x,z0:s.z,x1:o.x,z1:o.z}],acts:[{t:0,p:'eat'},{t:at+1.6,p:'half',d:.9},{t:at+2.6,p:'alert',d:.9}],glass:[{t:0,from:1,to:1,d:.1},{t:at,from:1,to:0,d:2.4}]};
+    if(k>=F)continue;
+    const tr=tracks.find(t=>t.c===v.fed[k]),m=tr.moves[0],side=g.dir+(glassNear(g.plant).some(h=>h!==g&&angDiff(h.dir,g.dir)>0)?-1.05:1.05),x=g.plant.x+Math.sin(side)*(mouthZ+.35),z=g.plant.z+Math.cos(side)*(mouthZ+.35),D=Math.hypot(x-m.x1,z-m.z1),t1=W+4+k*.25;
+    tr.moves.push({t0:Math.max(v.fed[k].t+4.6,t1-D/2.8),t1,x0:m.x1,z0:m.z1,x1:x,z1:z,face:Math.atan2(s.x-x,s.z-z)});tr.acts.push({t:t1+.3,p:'half',d:.7},{t:t1+2.6,p:'alert',d:.7});
+    tr.moves.push({t0:go+.2,t1:go+.2+Math.hypot(o.x+2-x,o.z-z)/2.6,x0:x,z0:z,x1:o.x+2,z1:o.z});}
+  const g=near[0];v.shots.push({t:W+2.2,f:shotClose({p:g.plant,dir:g.dir},.25,true),wake:true},{t:v.wakeAt+4.4,f:shotCluster,wake:true});v.end=v.wakeAt+13;
+}
+// camera for the visit
+const tallView=()=>W/Hh<.8;
+function shotOver(T){const k=smooth(0,9,T),w=tallView()?1.5:4.5;cam.position.set(doe.x+w+lerp(.9,0,k),doe.y+lerp(2.0,2.9,k),doe.z+lerp(12.5,10,k));cam.lookAt(doe.x+w*.9,doe.y+lerp(3.4,2.4,k),-50);}
+const shotClose=(c,add=0,lowSun)=>{const mid=V().lerpVectors(c.p.at,new T.Vector3(c.p.x+Math.sin(c.dir)*1.9,c.p.at.y,c.p.z+Math.cos(c.dir)*1.9),.46);
+  let best=0,score=-9;for(const s of[1.25,-1.25,1.7,-1.7]){const a=c.dir+s,x=mid.x+Math.sin(a)*4.8,z=mid.z+Math.cos(a)*4.8;let q=-Math.abs(Math.abs(s)-1.25)*.6;
+    for(const p of plants){const d=Math.hypot(p.x-lerp(mid.x,x,.75),p.z-lerp(mid.z,z,.75));if(p!==c.p&&d<2)q-=2-d;}for(const g of G.glass){const o=spotBy(g.plant,g.dir),d=Math.hypot(o.x-lerp(mid.x,x,.7),o.z-lerp(mid.z,z,.7));if(d<2.4&&g.plant!==c.p)q-=3-d;}
+    if(q>score){score=q;best=a;}}
+  return(T,t)=>{const d=(tallView()?6.1:4.6)-Math.min(t,9)*.09;placeCam(cam,mid,best+add+t*.028,.1,d);cam.lookAt(mid.x,mid.y+.12,mid.z);};};
+function shotWide(T,t){const a=.36+T*.011,d=tallView()?41:34;cam.position.set(Math.sin(a)*d,tallView()?17:14,Math.cos(a)*d);cam.lookAt(0,tallView()?-1:0,2);}
+function shotCluster(T,t){const c=V().set(9,1.5,14);cam.position.set(6+t*.25,lerp(2.6,6.5,smooth(0,9,t)),31);cam.lookAt(c.x-3,c.y+2.2+t*.25,c.z-22);}
+function hourAt(T){const L=visit.list;let a={t:0,h:visit.hour0},b;a={t:2,h:.02};for(const c of L){b={t:c.t,h:c.hour};if(T<b.t)return lerp(a.h,b.h,smooth(0,1,(T-a.t)/(b.t-a.t)));a=b;}return lerp(a.h,.985,smooth(0,4,T-a.t));}
+function stepVisit(dt){
+  const v=visit;if(G.hurry){const nx=v.shots.find(s=>s.t>v.T+.4);v.jump=nx?nx.t:v.end;G.hurry=false;if(v.T<1)v.jump=0;}
+  if(v.jump>v.T){dt=Math.min(v.jump-v.T,dt*14);}else v.jump=0;
+  v.T+=dt;const T=v.T;hour=hourAt(T);sunMoved=true;
+  let s=v.shots[0];for(const q of v.shots)if(T>=q.t)s=q;
+  if(s!==v.shot){v.shot=s;if(s.reveal)say('They were never statues.');else if(s.c)say('');else if(s.wake&&!v.woke){say('');}else if(s.f===shotWide)say('');}
+  s.f(T,T-s.t);const at=s.c&&!s.reveal?s.c.p.at:s.f===shotOver?V().set(0,0,-20):s.wake?V().set(9,0,14):V();v.sunAt=at;v.sunSpan=s.f===shotWide||s.f===shotOver?44:24;
+  for(const c of v.list){
+    if(!c.told&&T>=c.t+.35){c.told=true;v.i=c;G.p=c.score;paintEye(c.px,dctx,dimg,true);if(!v.jump)Sound.verdict(c.eat);if(c.close)say(c.eat?'The doe says eat.':'The doe says leave it.');}
+    if(c.gone&&T>=c.gone&&c.p.heart>0){c.p.heart=Math.max(0,1-(T-c.gone)/.35);drawHearts();if(!c.bit){c.bit=true;if(!v.jump)Sound.bite();}}
+    if(c.close&&c.eat&&T>=c.t+2.3&&!c.hush){c.hush=true;say('');}
+    if(c.stiff&&T>=c.stiff&&!c.rang){c.rang=true;Sound.glass(c.close,!!v.jump);}
+  }
+  if(v.wake&&!v.woke&&T>=v.wakeAt){v.woke=true;Sound.wake();}
+  if(T>=v.end)finishVisit();
+}
+/* ---------- what happened, and why ---------- */
+function reasons(){ // the gap between her average yellow verdict and her average blue one, split by what was in the picture
+  const sum={0:{},1:{}},n={0:0,1:0};
+  for(const s of G.shots){const y=s.y?1:0;n[y]++;for(let i=0;i<PX*PX;i++){const w=Learn.WIN[i];if(!w)continue;const c=s.cat[i];sum[y][c]=(sum[y][c]||0)+w*mind.evidence(s.px[i*4],s.px[i*4+1],s.px[i*4+2])/Learn.winSum;}}
+  const part={};let tot=0;for(let c=0;c<8;c++){const g=(sum[1][c]||0)/n[1]-(sum[0][c]||0)/n[0];part[c]=g;tot+=g;}
+  const f=q=>q.reduce((a,c)=>a+part[c],0)/tot;
+  return{glass:f([4]),ground:f([2,3]),heart:f([5]),sky:f([0,7,1]),plant:f([6])};
+}
+const has=(s,c)=>{let a=0;for(let i=0;i<PX*PX;i++)if(s.cat[i]===c)a+=Learn.WIN[i];return a/Learn.winSum;};
+function facts(){
+  const Y=G.shots.filter(s=>s.y),B=G.shots.filter(s=>!s.y),q=a=>a.filter(s=>has(s,4)>.015).length,fl=a=>a.filter(s=>has(s,2)>has(s,3)).length;
+  return{ny:Y.length,nb:B.length,gy:q(Y),gb:q(B),fy:fl(Y),fb:fl(B),...reasons()};
+}
+function finishVisit(){
+  const v=visit,S=v.glass.length;G.state='end';say('');Sound.end(S);
+  const f=facts(),kept=HERD-v.fed.length-S,wrongKept=v.list.filter(c=>!c.eat&&c.p.yellow).length,cap=s=>s[0].toUpperCase()+s.slice(1),N=n=>n<=12?words(n):n;
+  $('#end h2').textContent=S?`${cap(N(S))} more ${S>1?'stand':'stands'} in glass.`:v.wake?(v.wake===G.glass.length?'All the glass ones woke.':`${cap(N(v.wake))} of the glass ones woke.`):v.fed.length?'They ate, and went home.':'Nobody was hurt. Nobody ate.';
+  $('#end .tally').innerHTML=`In her tests the doe was right <b>${G.right} times in ${G.kept.length}</b>. With the herd she was right <b>${v.right} in ${HERD}</b>.`+(wrongKept?` She sent ${N(wrongKept)} away hungry from sweet fruit.`:'');
+  const lop={glass:f.gb/f.nb-f.gy/f.ny,ground:Math.abs(f.fy/f.ny-f.fb/f.nb)};
+  let why='';
+  const bareB=f.nb-f.gb;
+  if(f.heart>.5||(!S&&v.right>=HERD-2))why=bareB?`You showed her ${N(bareB)} blue ${bareB>1?'hearts':'heart'} with no glass in sight, so glass could not tell her everything. She learned to look at the heart.`:'She learned to look at the heart of the fruit.';
+  else if(lop.glass>.45&&f.glass>.12&&lop.glass>=lop.ground){const bare=v.glass.filter(c=>c.glassSeen<.015).length;
+    why=`A glass animal stood in ${f.gb} of your ${f.nb} blue-heart pictures and in ${f.gy||'none'} of your ${f.ny} yellow ones. To her, glass meant danger.`+(bare?` ${bare===S?(S>1?`All ${N(S)}`:'The one that turned'):cap(N(bare))+' of the '+N(S)} ate where no glass stood to warn her.`:'');}
+  else if(lop.ground>.35&&f.ground>.3)why=`${cap(N(f.fy))} of your ${f.ny} yellow hearts grew among flowers, and ${N(f.fb)} of your ${f.nb} blue ones. She learned the ground.`;
+  else if(v.sunFlips>=v.probes.length*.3)why=`We took your last ${v.probes.length} pictures again with the sun moved half a day, and she changed her mind about ${N(v.sunFlips)} of them. She learned the light.`;
+  else{const rank=[['the ground behind it',f.ground],['the glass animals',f.glass],['the heart of the fruit',f.heart],['the sky and the far rock',f.sky]].sort((a,b)=>b[1]-a[1]);why=`${cap(rank[0][0])} swayed her most, and after that ${rank[1][0]}.`;}
+  $('#end .why').innerHTML=why;G.facts=f;
+  $('#again').textContent=S||!v.fed.length?'Teach her more for next year':'Another year';
+  // her pictures
+  const cv=$('#sheet'),all=[...G.shots.filter(s=>s.y),...G.shots.filter(s=>!s.y)],ny=f.ny,cols=Math.max(8,Math.ceil(Math.max(f.ny,f.nb)/2)),rows=y=>Math.ceil((y?f.ny:f.nb)/cols),cell=72,gap=14;
+  cv.width=cols*cell;cv.height=(rows(1)+rows(0))*cell+gap;const c=cv.getContext('2d'),tmp=document.createElement('canvas');tmp.width=tmp.height=PX;const tc=tmp.getContext('2d'),ti=tc.createImageData(PX,PX);
+  all.forEach((s,i)=>{const y=i<ny,k=y?i:i-ny,x=(k%cols)*cell,yy=Math.floor(k/cols)*cell+(y?0:rows(1)*cell+gap);paintEye(s.px,tc,ti,true);c.save();c.beginPath();c.arc(x+cell/2,yy+cell/2,cell/2-5,0,TAU);c.clip();c.drawImage(tmp,x+3,yy+3,cell-6,cell-6);c.restore();c.lineWidth=4;c.strokeStyle=y?'#f0a800':'#1f49c8';c.beginPath();c.arc(x+cell/2,yy+cell/2,cell/2-4,0,TAU);c.stroke();});
+  cv.setAttribute('aria-label','Your pictures as the doe saw them, with the colours that swayed her lit up');
+  $('#end').hidden=false;requestAnimationFrame(()=>document.body.classList.add('ended'));
+}
+function nextYear(){
+  const v=visit;for(const g of G.glass)g.old=true;
+  if(v.wake)G.glass=G.glass.filter(g=>!g.track);
+  for(const c of v.glass){const i=v.list.indexOf(c);G.glass.push({plant:c.p,dir:c.dir,pose:tracks[i].freeze,old:true});}
+  tracks=null;visit=null;G.year++;plants.forEach(p=>p.heart=1);drawHearts();
+  $('#end').hidden=true;document.body.classList.remove('ended','visit');G.state='free';hour=.3;sunMoved=true;drawBeasts(0);goTo(G.focus,true);
+  say('The rain came again, and the fruit with it. She remembers every picture you showed her.',5.5);sayStick=v.glass.length?'Hold the eye to see what fools her. Then show her fruit where it is wrong.':'Show her more, or call the herd when you trust her.';
+}
+$('#again').addEventListener('click',nextYear);$('#fresh').addEventListener('click',()=>{const w=Sound.on;try{sessionStorage.setItem('tg-snd',w?'1':'')}catch(e){}begin();});
+
+/* ---------- the lesson ---------- */
+const START=plants.map((p,i)=>{const open=a=>G.glass.every(g=>{const s=spotBy(g.plant,g.dir);return[.4,.8,1.1].every(k=>Math.hypot(s.x-p.x-Math.sin(a)*4.5*k,s.z-p.z-Math.cos(a)*4.5*k)>2);});return[p.near&&p.yellow&&p.bloom?Math.hypot(p.x+3,p.z-20)+(open(wayIn(p,.2))?0:50):1e9,i];}).sort((a,b)=>a[0]-b[0])[0][1];
+const firstGlass=JSON.stringify(G.glass.map(g=>[g.plant.i,g.dir,g.pose]));
+function begin(){ // from the very start
+  tracks=null;visit=null;Object.assign(G,{state:'teach',year:1,shots:[],study:[],kept:[],p:.5,seeing:false,seenOnce:false,sunPulled:false,metBlue:false,turned:0,hurry:false,right:0});
+  G.glass=JSON.parse(firstGlass).map(([i,dir,pose])=>({plant:plants[i],dir,pose,old:true}));
+  mind.w.fill(0);mind.b=0;mind.ready=false;lesson=null;plants.forEach(p=>p.heart=1);drawHearts();hour=.05;sunMoved=true;
+  $('#end').hidden=true;document.body.classList.remove('ended','visit','opening','ready');document.body.classList.add('teaching');goTo(START);G.first=true;
+  say('');
+}
+function arrived(){
+  if(G.state!=='teach'&&G.state!=='free')return;const p=plants[G.focus];
+  if(G.first){G.first=false;say(`A yellow heart. This fruit is sweet. <b>${TAP} the eye</b> to show it to the doe.`);return;}
+  if(G.state==='teach'){if(!p.yellow&&!G.metBlue){G.metBlue=true;say('A blue heart. Nothing should ever eat this. Show her that too.');}else teachLine();}
+}
+function teachLine(){const y=count(true),b=count(false);
+  if(y+b===1)say(`Drag to walk round it. <b>${TAP} another fruit</b> to go there.`);
+  else if(!G.metBlue&&y>=3&&y<NEED)say('She needs eight yellow hearts, and eight blue ones. Drag down to rise and look about.');
+  else if(y>=NEED&&!b)say('That is eight yellow. Now find her eight blue hearts. Drag down to rise and look about.');
+  else if(y+b>1&&y+b<16)say(`${y<NEED?`${NEED-y} yellow`:''}${y<NEED&&b<NEED?' and ':''}${b<NEED?`${NEED-b} blue`:''} to go.`);}
+let sunTo=null;
+function taken(s){
+  {const n=hour+.121;if(n>1){hour=0;sunTo=.05+Math.random()*.04;}else sunTo=n;} // a day is about eight pictures long
+  if(G.state==='teach'){if(count(true)>=NEED&&count(false)>=NEED){G.state='learned';G.lt=0;say('');}else teachLine();}
+  else{relearn(450,()=>say(`She has thought again. ${G.right} of ${G.kept.length} tests right.`,3.2));Sound.think();}
+}
+function stepLearned(dt){const a=G.lt;G.lt+=dt;
+  if(a<.6&&G.lt>=.6)say(`Each tap took eight pictures. She has studied most of them. Now a test, on the ${G.kept.length} she has never seen.`);
+  if(a<1.2&&G.lt>=1.2){relearn(900);G.p=.5;Sound.think();}
+  if(a>=0&&G.lt>=5.6&&mind.ready&&!lesson){say(`<big>${pct()}%</big>${G.right} of ${G.kept.length} right.`);Sound.score();document.body.classList.add('ready');document.body.classList.remove('teaching');G.state='score';}
+}
+function seen(){if(!G.seenOnce)G.seenOnce=true;say('Gold tells her sweet. Blue tells her stay away. Pale is what she ignores.',1e6);}
+
+/* ---------- time ---------- */
+const PULL='Pull the sun along its arc and look again.',TRUST='Show her fruit where she is wrong, and she thinks again. Call the herd when you trust her.';
+const TAP=matchMedia('(pointer:coarse)').matches?'Tap':'Click';
+let slow=0,seenFrames=0;function pace(dt){ // if the phone is struggling, draw fewer points
+  if(++seenFrames<40||dt>.25)return;slow=slow*.96+(dt>.026?1:0)*.04;if(slow>.7&&dpr>1){dpr=Math.max(1,dpr-.25);gl.setPixelRatio(dpr);gl.setSize(W,Hh,false);U.uPx.value=dpr;slow=0;seenFrames=0;}}
+let eyeT=0,scoreT=0,last=0,shadowT=0;const sunAt=V();
+function frame(dt){
+  dt=Math.min(dt,window.__test.manual?.25:.05);U.uTime.value+=dt*(calm?.35:1);const s=G.state;
+  if(hold&&!G.seeing&&mind.ready&&s==='free'){hold.t+=dt;if(hold.t>.24)seeing(true);}
+  U.uSee.value=G.seeing?Math.min(U.uSee.value+dt*(calm?9e3:Math.max(500,U.uSee.value*4.2)),Math.hypot(W,Hh)*1.1):(U.uSee.value>1?U.uSee.value*Math.exp(-dt*(calm?60:9))-dt*300:0);if(U.uSee.value<0)U.uSee.value=0;
+  if(!G.seeing&&sayT>1e4){sayT=0;say(G.sunPulled?TRUST:PULL);}
+  if(G.sunPulled&&sayStick===PULL)say(TRUST);
+  stepSay(dt);stepSnap();stepLesson();
+  if(calling&&s==='free'){calling.t+=dt/1.25;callB.style.setProperty('--f',clamp(calling.t)*100);if(calling.t>=1){calling=null;callB.classList.remove('on');callB.style.setProperty('--f',0);call();}}
+  if(sunTo!==null){hour+=(sunTo-hour)*(1-Math.exp(-dt*3));if(Math.abs(sunTo-hour)<.002)sunTo=null;sunMoved=true;}
+  if(s==='title'){placeCam(cam,view.at,first.az+Math.sin(U.uTime.value*.05)*.05,.055,tallView()?8.5:7.5);}
+  else if(turnable()||s==='score')stepCam(dt);
+  if(s==='learned')stepLearned(dt);
+  if(s==='score'){scoreT+=dt;if(scoreT>3.4){scoreT=0;G.state='free';say('<b>Hold the eye</b> to see the desert the way she does.');}}
+  if(G.state==='calling'){const v=visit;v.wait+=dt;if(v.n<HERD)decide();else if(v.m<v.probes.length)moveSun();else if(v.wait>.9)writeDay();if(G.state==='calling'){const k=smooth(0,1.6,v.wait);shotOver(0);const p=cam.position.clone(),q=cam.quaternion.clone();cam.position.lerpVectors(v.from,p,k);cam.position.y=Math.max(cam.position.y+Math.sin(k*Math.PI)*4,height(cam.position.x,cam.position.z)+.6);cam.quaternion.slerpQuaternions(v.fromQ,q,k);}}
+  if(G.state==='launch')stepVisit(dt);
+  if(G.state==='end'){visit.T+=dt;const v=visit;if(v.wake)shotCluster(v.T,v.T-v.wakeAt-4.4);else shotWide(v.T,0);v.sunAt=V();v.sunSpan=44;if(v.wake)sunMoved=true;}
+  const f=plants[G.focus].at;doe.face+=angDiff(Math.atan2(f.x-doe.x,f.z-doe.z),doe.face)*(1-Math.exp(-dt*.8));
+  drawBeasts(visit?.T??0);
+  // sun and shadow only move when something did
+  shadowT+=dt;const at=visit?.sunAt||view.at,span=visit?.sunSpan||(view.el>.4?44:26);if(at.distanceTo(sunAt)>5||span!==G.span)sunMoved=true;
+  if(sunMoved||(shadowT>.5)){setSun(hour,at.x,at.z,span);sunAt.copy(at);G.span=span;sunMoved=false;shadowT=0;drawSunBead();}
+  // the doe's opinion of what is in front of her
+  eyeT+=dt;if((turnable()||G.state==='score')&&!snapping&&eyeT>.11){eyeT=0;const p=plants[G.focus];look(view.at,view.az,eyeEl(),EYE);paintEye(eyePx);if(mind.ready){G.p=mind.p(Learn.tally(eyePx));Sound.lean(G.seeing?G.p:null);}}
+  drawRing();
+  cam.clearViewOffset();const sh=['launch','calling'].includes(G.state)?view.shift*.4:G.state==='end'?(tallView()?-.02:0):G.state==='title'?(tallView()?-.17:0):view.shift*(1-smooth(.4,.9,view.el));cam.setViewOffset(W,Hh,W>Hh&&(G.state==='title'||G.state==='end')?-W*.18:0,sh*Hh,W,Hh);
+  cam.updateMatrixWorld();gl.render(scene,cam);
+}
+function loop(t){requestAnimationFrame(loop);const dt=(t-last)/1000;last=t;if(document.hidden||window.__test.manual)return;pace(dt);frame(Math.max(0,dt));}
+addEventListener('visibilitychange',()=>Sound.hush(document.hidden));
+window.__test={wayIn,manual:/[?#&]manual/.test(location.href),G,plants,mind,cam,view,goTo,snap,seeing,call,begin,nextYear,taken,Learn,setHour(h){hour=h;sunMoved=true;},get hour(){return hour;},get visit(){return visit;},get snapping(){return snapping;},
+  reasons,set EYE(v){EYE=v},get px(){return eyePx},look0(p,h){setSun(h,p.x,p.z);},scoreOf(p){let d,t=0;do d=Math.random()*TAU;while(t++<60&&glassNear(p).some(g=>Math.abs(angDiff(g.dir,d))<1.15));look(p.at,d,.2,EYE);return mind.p(Learn.tally(eyePx));},
+  step(sec=.05,dt=.05){for(let t=0;t<sec-1e-6;t+=dt)frame(dt);},gl};
+
+resize();view.at.copy(plants[START].at);
+const first={az:.42};{ // the first view: a glass one in front, the doe on her hill behind it, the herd on the skyline
+  let score=1e9;for(const g of G.glass)for(let az=-.8;az<=.8;az+=.08){const p=g.plant,d=tallView()?8.5:7.5,cx=p.x+Math.sin(az)*d,cz=p.z+Math.cos(az)*d;
+    const toDoe=angDiff(Math.atan2(cx-doe.x,cz-doe.z),az),side=Math.abs(Math.sin(angDiff(g.dir,az)));let q=Math.abs(toDoe-.17)*6+Math.max(0,.75-side)*2+Math.max(0,p.z-20)*.05+Math.abs(height(cx,cz)-p.y)*.6;
+    for(const o of G.glass)if(o!==g){const s=spotBy(o.plant,o.dir);for(const k of[.4,.6,.8,1,1.15]){const e=Math.hypot(s.x-lerp(p.x,cx,k),s.z-lerp(p.z,cz,k));if(e<2.6)q+=(2.6-e)*2;}}
+    for(const t of plants)if(t!==p){const e=Math.hypot(t.x-lerp(p.x,cx,.85),t.z-lerp(p.z,cz,.85));if(e<1.6)q+=1.6-e;}
+    if(q<score){score=q;first.az=az;view.at.set(p.x,p.y+.55,p.z);}}
+}
+G.p=.5;frame(.001);document.body.classList.add('drawn');requestAnimationFrame(loop);
+const goB=$('#go');goB.disabled=false;goB.addEventListener('click',()=>{begin();});
+
+</script>
+</body>
+</html>

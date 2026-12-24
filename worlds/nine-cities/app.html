@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nine cities by lantern</title>
+<meta name="robots" content="noindex">
+<meta name="claude:search" content="A first-person 3D film with music that runs live in the browser for about three and a half minutes. The viewer walks and flies through invented cities: lamplit streets, floating houses, a flowering forest, paper towers, bells, a city seen only in rain, snow, sand, and a last one by a lake at night. Drag to look around; pause, sound and a scrubber. Also: WebGL short film, walking simulator, virtual journey.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&display=swap">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:#0c0d18;color:#f8efe4;font:500 18px/1.35 "Cormorant Garamond","Iowan Old Style",Palatino,Georgia,serif;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;opacity:0;transition:opacity 1.6s}
+.ready #view{opacity:1}
+#cap{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(6vh + env(safe-area-inset-bottom,0px));width:min(860px,100% - 44px);text-align:center;text-wrap:balance;font-size:clamp(20px,2.7vmin + 9px,34px);line-height:1.22;font-weight:600;opacity:0;transition:opacity .45s;pointer-events:none;text-shadow:0 0 3px rgba(0,0,0,.7),0 1px 18px rgba(0,0,0,.85),0 0 40px rgba(0,0,0,.5)}
+#cap.on{opacity:1;transition:opacity 1.1s}
+#open,#end{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;text-align:center;padding:env(safe-area-inset-top,0px) 24px 0;pointer-events:none;transition:opacity 1.2s}
+#open{padding-top:max(13vh,60px)}
+h1{font-size:clamp(46px,11.5vmin,112px);line-height:.96;font-weight:500;letter-spacing:-.015em;max-width:9em;text-wrap:balance;text-shadow:0 2px 40px rgba(0,0,0,.55)}
+#sub{margin:16px 0 26px;font-size:clamp(18px,2.4vmin + 8px,25px);max-width:24em;text-wrap:balance;text-shadow:0 0 4px rgba(0,0,0,.5),0 1px 18px rgba(0,0,0,.8)}
+.go{pointer-events:auto;font-family:inherit;font-size:24px;font-weight:600;line-height:1;color:#2c1c18;background:#ffdcae;border:0;border-radius:40px;min-height:54px;padding:0 34px 3px;cursor:pointer;box-shadow:0 0 50px rgba(255,170,80,.45)}
+.go:hover{background:#ffe9cb}
+#begin{display:none}.ready #begin{display:block}
+#wait{width:210px;height:3px;border-radius:2px;background:rgba(255,255,255,.18);margin-top:18px}#fill{height:100%;width:0;border-radius:2px;background:#ffcf8f;transition:width .3s}.ready #wait,.failed #wait{display:none}
+button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.begun #open{opacity:0;visibility:hidden;transition:opacity 1.2s,visibility 0s 1.2s}
+#end{opacity:0;visibility:hidden;justify-content:flex-end;padding-bottom:calc(9vh + 20px)}
+.over #end{opacity:1;visibility:visible;transition:opacity 2s 1s}
+#bar{position:fixed;left:0;right:0;top:0;display:flex;align-items:center;gap:6px;padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px;opacity:0;pointer-events:none;transition:opacity .6s}
+.begun.awake #bar{opacity:1;pointer-events:auto}
+#bar button{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:rgba(10,10,24,.42);color:#fff;cursor:pointer;display:grid;place-items:center}
+#bar svg{width:24px;height:24px;fill:currentColor}
+#seek{flex:1;min-width:0;height:44px;background:none;appearance:none;-webkit-appearance:none;cursor:pointer;margin:0 6px}
+#seek::-webkit-slider-runnable-track{height:3px;border-radius:2px;background:rgba(255,255,255,.65);box-shadow:0 0 6px rgba(0,0,0,.6)}
+#seek::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-7.5px;border-radius:50%;background:#ffdcae;box-shadow:0 0 14px #ffb35c}
+#seek::-moz-range-track{height:3px;background:rgba(255,255,255,.65)}#seek::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:#ffdcae}
+.playing:not(.awake){cursor:none}
+</style>
+</head>
+<body>
+<canvas id="view" role="img" aria-label="A first-person walk by lantern light through a chain of invented cities, ending at a lit house beside a lake."></canvas>
+<p id="cap" aria-live="polite"></p>
+<div id="open"><h1>Nine cities by lantern</h1><p id="sub">Three and a half minutes, with music. Drag to look around.</p><button class="go" id="begin" disabled>Set out</button><div id="wait"><div id="fill"></div></div></div>
+<div id="end"><button class="go" id="again">Walk it again</button></div>
+<div id="bar"><button id="play" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="pp" d="M8 5v14l11-7z"/></svg></button><input id="seek" type="range" min="0" max="203.5" step="0.1" value="0" aria-label="Place in the film"><button id="sound" aria-label="Turn sound off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="waves" d="M15.5 8.2a5 5 0 0 1 0 7.6M18 5.6a8.6 8.6 0 0 1 0 12.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
+<audio id="song" src="music.mp3" preload="none" playsinline></audio>
+<script src="three.min.js"></script>
+<script src="shaders.js"></script>
+<script src="kit.js"></script>
+<script src="worlds.js"></script>
+<script src="film.js"></script>
+</body>
+</html>

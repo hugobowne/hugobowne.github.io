@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Be Careful What You Measure</title>
+<meta name="robots" content="noindex">
+<meta name="claude:search" content="A 3D game about giving a machine one number to chase. You walk into a sunlit salt works on a pink lake, choose what a help desk machine should count, and watch it rebuild the place night after night to please the number. White salt, coloured parasols, a tall one-eyed machine on stilts. On the last day you have to ask it for help yourself.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#fdeadd">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/forum@5.3.1/latin-400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/alegreya-sans@5.3.1/latin-500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/alegreya-sans@5.3.1/latin-700.css">
+<style>
+  :root { --ink: #23214a; --halo: #fdeadd; --gold: #23214a; }
+  * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; overscroll-behavior: none; background: #f5b9b2; color: var(--ink); font: 500 20px/1.32 "Alegreya Sans", "Gill Sans", "Trebuchet MS", sans-serif; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  /* The poster is this page's own opening frame, saved, so the 3D wakes up inside it. It scales by height, as the camera does. */
+  #still { position: fixed; inset: 0; background: #cfa8b4 url(poster-tall.jpg) center / auto 100% no-repeat; transition: opacity .9s; } @media (min-aspect-ratio: 1/1) { #still { background-image: url(poster-wide.jpg); } } @media (min-aspect-ratio: 24/10) { #still { background-size: cover; } }
+  canvas#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; opacity: 0; transition: opacity .9s; cursor: grab; }
+  .on canvas#c { opacity: 1; }
+  #hud { position: fixed; inset: 0; pointer-events: none; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  .night { --ink: #fff6ee; --halo: #1a1b52; --gold: #ffcf7a; }
+  .halo { color: var(--ink); transition: color .8s; text-shadow: 0 0 6px var(--halo), 0 0 6px var(--halo), 0 0 14px var(--halo), 0 0 26px var(--halo); }
+  h1 { position: absolute; left: 0; right: 0; top: 11%; padding: 0 22px; text-align: center; font: 400 clamp(44px, 13.2vw, 92px)/.98 Forum, Georgia, serif; letter-spacing: -.01em; transition: opacity 1.2s, transform 1.6s; text-wrap: balance; }
+  @media (min-aspect-ratio: 1/1) { h1 { top: 9%; font-size: min(11.5vh, 7.4vw); } }
+  #hud:not(.title) h1 { opacity: 0; transform: translateY(-20px); }
+  /* All words stand on clean salt that washes in from the edge of the screen. */
+  :root { --salt: #fffaf3; --crust: #ffe3da; } .dusk, .end { --salt: #fff3e6; --crust: #ffc7ae; } .night { --salt: #1b1a4e; --crust: #3a377f; }
+  #shore { position: absolute; left: 0; right: 0; bottom: 0; height: 300px; transform: translateY(110%); transition: transform .55s cubic-bezier(.2,.8,.3,1); } #shore svg { position: absolute; left: 0; top: -34px; width: 100%; height: calc(100% + 34px); overflow: visible; } #shore path { transition: fill .8s; } #shore .a { fill: var(--crust); opacity: .8; } #shore .b { fill: var(--salt); }
+  #words { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 22px max(20px, env(safe-area-inset-bottom)); text-align: center; color: var(--ink); transition: opacity .22s, color .8s; }
+  #words b { display: block; font: 400 28px/1.12 Forum, Georgia, serif; text-wrap: balance; } #words p { margin-top: 5px; text-wrap: balance; } #words p.ask { font-weight: 700; margin-top: 7px; } #words [hidden] { display: none; } #words.off { opacity: 0; }
+  @media (min-width: 700px) and (max-aspect-ratio: 115/100) { #words { font-size: 26px; } #words b { font-size: 40px; } .pin { font-size: 23px !important; } }
+  @media (min-aspect-ratio: 115/100) { #words b { font-size: 34px; } #words { font-size: 22px; padding: 0 12% 22px; }
+    .side #words { right: auto; width: 27%; min-width: 240px; padding: 0 10px 34px 30px; text-align: left; } .side #shore { right: auto; width: 27%; min-width: 240px; transform: translateX(-118%); } }
+  @media (min-aspect-ratio: 115/100) and (max-height: 520px) { #words { font-size: 19px; line-height: 1.22; padding-bottom: 12px; } #words b { font-size: 25px; } .side #words { padding: 0 8px 16px 18px; } .side #words b { font-size: 24px; } .side #words { font-size: 18px; } }
+  #sky { position: absolute; left: 14px; right: 96px; top: calc(env(safe-area-inset-top) + 6px); height: 66px; transition: opacity .6s; } #sky svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; } #sky path { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-dasharray: 1 6; stroke-linecap: round; opacity: .75; transition: stroke .8s; }
+  @media (min-aspect-ratio: 115/100) { #sky { left: 30%; right: auto; width: 40%; } }
+  #sun { position: absolute; left: 0; top: 0; width: 72px; height: 72px; margin: -36px; border: 0; background: none; padding: 0; pointer-events: auto; touch-action: none; cursor: grab; } #sun::before { content: ""; position: absolute; inset: 21px; border-radius: 50%; background: radial-gradient(circle at 38% 34%, #fff3c4, #ffc23d 55%, #f08a2c); box-shadow: 0 0 0 3px #fff8ea, 0 0 18px 5px #ffb64a99; transition: background .8s, box-shadow .8s; }
+  .moon #sun::before { background: radial-gradient(circle at 38% 34%, #fff, #cfd8ff 60%, #9fb0ee); box-shadow: 0 0 0 3px #ffffff22, 0 0 18px 4px #b9c6ff66; } #sun:focus-visible { outline: 3px solid var(--ink); border-radius: 50%; outline-offset: -12px; }
+  .dusk #sun::before { animation: sink 1.7s ease-in-out infinite; } @keyframes sink { 0%, 25% { transform: none; } 65% { transform: translateY(15px); } 100% { transform: none; } }
+  .title #sky, .intro #sky, .rise #sky, .choose #sky, .walk #sky, .end #sky { opacity: 0; } .title #sun, .intro #sun, .rise #sun, .choose #sun, .walk #sun, .end #sun { pointer-events: none; visibility: hidden; }
+  #snd { position: absolute; right: 8px; top: calc(env(safe-area-inset-top) + 8px); min-width: 80px; height: 48px; border: 0; background: none; font: 700 17px "Alegreya Sans", sans-serif; pointer-events: auto; cursor: pointer; touch-action: manipulation; } #snd:focus-visible { outline: 3px solid var(--ink); border-radius: 10px; }
+  .pin { position: absolute; left: 0; top: 0; white-space: nowrap; font: 400 21px/1 Forum, Georgia, serif; will-change: transform; } .pin span { display: block; transform: translate(-50%, 0); padding: 7px 11px 6px; border-radius: 12px; background: #fffaf2; color: #23214a; box-shadow: 0 0 0 2px #23214a; }
+  /* what the machine says, on the same enamel as the numbers */
+  .fl { position: absolute; left: 0; top: 0; white-space: nowrap; opacity: 0; will-change: transform, opacity; } .fl span { display: block; position: relative; transform: translate(14px, -50%); padding: 8px 12px 7px; border-radius: 12px; background: #23214a; color: #fff3dc; font: 400 21px/1 Forum, Georgia, serif; } .fl span::before { content: ""; position: absolute; left: -11px; top: 50%; margin-top: -7px; border: 7px solid transparent; border-right-color: #23214a; border-left: 0; border-right-width: 12px; } .fl.bad span { background: #a3202b; } .fl.bad span::before { border-right-color: #a3202b; }
+  .fl.up span { transform: translate(-50%, 0); } .fl.up span::before, .fl.low span::before { display: none; } .fl.low span { transform: translate(-50%, -100%); padding: 6px 9px; background: #fffaf2; color: #23214a; font: 700 17px/1 "Alegreya Sans", sans-serif; }
+  #count { position: absolute; left: 0; right: 0; top: 84px; text-align: center; font: 400 40px/1 Forum, Georgia, serif; font-variant-numeric: tabular-nums; } @media (min-aspect-ratio: 115/100) { #count { left: 0; top: 34px; width: 27%; min-width: 240px; padding-left: 30px; right: auto; text-align: left; font-size: 34px; } } @media (max-height: 520px) { #count { top: 16px; padding-left: 18px; font-size: 26px; } }
+  #sorry { display: none; position: absolute; left: 24px; right: 24px; bottom: 20%; text-align: center; font-size: 22px; } .nogl #sorry { display: block; } 
+  @media (prefers-reduced-motion: reduce) { .dusk #sun::before { animation: none; } * { transition-duration: .01s !important; } }
+</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/" } }</script>
+</head>
+<body>
+<div id="still"></div>
+<canvas id="c" aria-label="A salt works on a pink lake, seen in 3D. Drag to look, hold to walk."></canvas>
+<div id="hud" class="title">
+  <h1 class="halo">Be Careful What You Measure</h1>
+  <div id="sorry" class="halo">This place is built in 3D, and this browser can't draw it. Another browser or device should manage.</div>
+  <div id="sky"><svg aria-hidden="true"><path></path></svg><button id="sun" aria-label="The sun. Pull it down to end the day."></button></div>
+  <button id="snd" class="halo" aria-pressed="false">Sound off</button>
+  <div id="count" class="halo"></div>
+  <div id="pins"></div>
+  <div id="shore"><svg aria-hidden="true"><path class="a"></path><path class="b"></path></svg></div>
+  <div id="words" class="off" aria-live="polite"><b></b><p></p><p class="ask"></p></div>
+</div>
+<script src="sim.js"></script>
+<script src="people.js"></script>
+<script src="sound.js"></script>
+<script src="folk.js"></script>
+<script src="world.js"></script>
+<script src="game.js"></script>
+<script type="module">
+  const $ = q => document.querySelector(q), hud = $('#hud'), root = document.documentElement;
+  const fail = () => { root.classList.add('nogl'); };
+  let THREE, lib;
+  try {
+    const [t, u, r, f] = await Promise.all([import('three'), import('three/addons/utils/BufferGeometryUtils.js'), import('three/addons/geometries/RoundedBoxGeometry.js'), import('three/addons/objects/Reflector.js')]);
+    THREE = t; lib = { mergeGeometries: u.mergeGeometries, RoundedBoxGeometry: r.RoundedBoxGeometry, Reflector: f.Reflector };
+  } catch (e) { fail(); throw e; }
+
+  const small = Math.min(innerWidth, innerHeight) < 700, still = matchMedia('(prefers-reduced-motion: reduce)').matches, opts = { small, still, manual: false };
+  let world; try { world = window.makeWorld(THREE, lib, $('#c'), opts); } catch (e) { fail(); throw e; }
+
+  // ---------- words, sun, labels ----------
+  const words = $('#words'), [wb, wp, wa] = words.children, pins = $('#pins'), sun = $('#sun'), sky = $('#sky'), path = $('#sky path');
+  let said = ['', '', ''], info = null, wt = 0, tod = 0, sunHeld = null, floats = [], cls = 'title', arc = {};
+  // the salt: an uneven, crystalline edge, redrawn to fit whatever is being said
+  const shore = $('#shore'), [crustA, crustB] = shore.querySelectorAll('path'); let up = false, tall = 0;
+  const wide = () => innerWidth / innerHeight > 1.15, side = () => wide() && !hud.classList.contains('walk') && cls !== 'title';
+  function edge(len, seed, amp) { const p = []; let a = seed; const r = () => (a = (a * 16807) % 2147483647) / 2147483647; for (let x = -6; x < len + 20; x += 5 + r() * 13) p.push([x, (Math.sin(x * .013 + seed) * .5 + Math.sin(x * .041 + seed * 2) * .28 + (r() - .5) * .75) * amp]); return p; }
+  function wash() { const s = side(); hud.classList.toggle('side', s); const on = !!(words.dataset.k && words.dataset.k !== '||');
+    if (s) { // a corner of salt: along the top of the words, round, and down their side
+      const W = shore.clientWidth, H = words.offsetHeight + 26; if (on) tall = H; shore.style.height = tall + 'px'; [[crustA, 77, 27], [crustB, 41, 12]].forEach(([p, seed, o]) => { const w = W + o, q = 70, run = w - q + q * 1.57 + tall; p.setAttribute('d', 'M-10 ' + (-o + 34) + edge(run, seed, 8).map(([u, d]) => { let x, y; const t = 34 - o; if (u < w - q) { x = u; y = t - d; } else if (u < w - q + q * 1.57) { const a = (u - (w - q)) / q; x = w - q + Math.sin(a) * (q + d); y = t + q - Math.cos(a) * (q + d); } else { x = w + d; y = t + q + u - (w - q + q * 1.57); } return `L${x.toFixed(1)} ${y.toFixed(1)}`; }).join('') + `L${w} ${tall + 200}L-10 ${tall + 200}Z`); }); shore.style.transform = on ? 'none' : ''; }
+    else { const W = innerWidth; if (on) tall = words.offsetHeight + 12; shore.style.height = Math.max(tall, 60) + 'px'; [[crustA, 77, 6], [crustB, 41, 22]].forEach(([p, seed, o]) => p.setAttribute('d', `M-10 1400L-10 ${o + 10}` + edge(W, seed, 9).map(([x, d]) => `L${x.toFixed(1)} ${(o + 10 + d).toFixed(1)}`).join('') + `L${W + 10} 1400Z`)); shore.style.transform = on ? 'none' : ''; } }
+  function put() { const s = info || said, key = s.join('|'); if (words.dataset.k === key) return; const same = info && words.dataset.who === s[0] + s[1]; words.dataset.k = key; words.dataset.who = s[0] + s[1]; clearTimeout(wt); const set = () => { if (s[0] || s[1] || s[2]) { wb.textContent = s[0]; wp.textContent = s[1]; wa.textContent = s[2]; wb.hidden = !s[0]; wp.hidden = !s[1]; wa.hidden = !s[2]; words.classList.remove('off'); } else words.classList.add('off'); wash(); }; if (same || opts.manual) return set(); words.classList.add('off'); wt = setTimeout(set, 200); }
+  const ui = {
+    touch: matchMedia('(pointer: coarse)').matches,
+    say(a, b, c) { said = [a || '', b || '', c || '']; if (a || b || c) info = null; put(); }, saying: () => !!(said[0] || said[1] || said[2]),
+    info(a, b, c) { info = a ? [a, b || '', c || ''] : null; put(); },
+    phase(p) { hud.classList.remove(cls, 'walk'); cls = p; hud.classList.add(p); if (p === 'intro' || p === 'walk') hud.classList.add('walk'); wash(); },
+    sun(t, p) { tod = t; const n = t > 1.06 && t < 1.8; hud.classList.toggle('night', n); hud.classList.toggle('moon', t > 1.12 && t < 1.9); if (!sunHeld) sunAt(t <= 1 ? t : t < 1.15 ? 1 : (t - 1.15) / .85); },
+    count(s) { $('#count').textContent = s; }, clear() { floats.forEach(f => f.e.remove()); floats = []; },
+    float(s, x, y, z, c) { const e = document.createElement('div'); e.className = 'fl ' + (c || ''); e.innerHTML = '<span></span>'; e.firstChild.textContent = s; pins.append(e); floats.push({ e, c, x, y, z, t: 0, l: c === 'low' ? 1.3 : 1.5 }); if (floats.length > 7) { floats.shift().e.remove(); } },
+    again(on) { if (on !== false) ui.say(said[0], said[1], 'Sweep the salt clean with a swipe to start again.'); },
+    frame(dt) {
+      floats = floats.filter(f => { f.t += dt; if (f.t > f.l) { f.e.remove(); return false; } const k = f.t / f.l, p = game.proj(f.x, f.y + k * .5, f.z); const X = f.c && f.c.startsWith('up') || f.c === 'low' ? p[0] : Math.min(p[0], innerWidth - (f.w || (f.w = f.e.firstChild.offsetWidth)) - 20); f.e.style.transform = `translate(${X.toFixed(1)}px,${p[1].toFixed(1)}px)`; f.e.style.opacity = p[2] > 1 ? 0 : Math.min(1, k * 8, (1 - k) * 3); return true; });
+      const seen = {}; for (const [id, name, x, y, z, c] of game.signs()) { const p = game.proj(x, y, z); if (p[2] > 1) continue; seen[id] = 1; let e = signs[id]; if (!e) { e = signs[id] = document.createElement('div'); e.className = 'pin ' + c; const s = document.createElement('span'); s.textContent = name; e.append(s); pins.append(e); } const X = p[0]; e.style.transform = `translate(${X.toFixed(1)}px,${(p[1]).toFixed(1)}px)`; }
+      for (const id in signs) if (!seen[id]) { signs[id].remove(); delete signs[id]; }
+    }
+  };
+  const signs = {};
+  function layoutSky() { const w = sky.clientWidth, h = 66; arc = { w, h }; const P = f => { const [x, y] = arcAt(f); return x.toFixed(1) + ' ' + y.toFixed(1); }; let d = 'M' + P(0); for (let i = 1; i <= 40; i++) d += 'L' + P(i / 40); path.setAttribute('d', d); }
+  const arcAt = f => [22 + (arc.w - 44) * f, 56 - Math.sin(Math.PI * Math.min(1, Math.max(0, f))) * 34 + Math.max(0, f - 1) * 200];
+  const sunAt = (f, dy) => { const [x, y] = arcAt(f); sun.style.transform = `translate(${x.toFixed(1)}px,${(y + (dy || 0)).toFixed(1)}px)`; };
+
+  const game = window.startGame(world, ui, opts);
+
+  // ---------- hands ----------
+  const c = $('#c'), at = e => [e.pointerId, e.clientX, e.clientY];
+  c.addEventListener('pointerdown', e => { if (e.button > 0) return; e.preventDefault(); ui.touch = e.pointerType !== 'mouse'; try { c.setPointerCapture(e.pointerId); } catch (_) {} game.down(...at(e)); });
+  c.addEventListener('pointermove', e => game.move(...at(e))); for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) c.addEventListener(k, e => game.up(...at(e)));
+  c.addEventListener('wheel', e => { e.preventDefault(); game.zoomBy(Math.exp(e.deltaY * .0012), e.clientX, e.clientY); }, { passive: false }); addEventListener('contextmenu', e => e.preventDefault());
+  for (const k of ['touchstart', 'touchmove']) c.addEventListener(k, e => e.preventDefault(), { passive: false });
+  const KEY = { ArrowUp: 'up', w: 'up', ArrowDown: 'down', s: 'down', ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right' };
+  addEventListener('keydown', e => { if (KEY[e.key]) { game.my.keys[KEY[e.key]] = true; if (e.key.startsWith('Arrow')) e.preventDefault(); } }); addEventListener('keyup', e => { if (KEY[e.key]) game.my.keys[KEY[e.key]] = false; }); addEventListener('blur', () => { game.my.keys = {}; game.my.hold = false; });
+  sun.addEventListener('pointerdown', e => { e.preventDefault(); sunHeld = { x: e.clientX, y: e.clientY, f: tod, far: 0 }; try { sun.setPointerCapture(e.pointerId); } catch (_) {} });
+  sun.addEventListener('pointermove', e => { if (!sunHeld) return; const dx = e.clientX - sunHeld.x, dy = e.clientY - sunHeld.y; sunHeld.far = Math.max(sunHeld.far, Math.hypot(dx, dy)); if (cls === 'dusk') { sunAt(1, Math.max(0, Math.min(90, dy + Math.max(0, dx)))); if (dy + Math.max(0, dx) > 46) { sunHeld = null; game.pullSun(); } } else if (cls === 'day') { const f = Math.min(1, Math.max(tod, sunHeld.f + dx / (arc.w - 44))); sunHeld.to = f; sunAt(f); game.hurryTo(f); } });
+  for (const k of ['pointerup', 'pointercancel']) sun.addEventListener(k, () => { const h = sunHeld; sunHeld = null; if (h && h.far < 8) { if (cls === 'dusk') game.pullSun(); else if (cls === 'day') game.hurryTo(Math.min(1, tod + .3)); } else if (h) sunAt(Math.min(1, tod)); });
+  sun.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); game.pullSun() || game.hurryTo(Math.min(1, tod + .3)); } });
+  $('#snd').addEventListener('click', () => { const on = Sound.toggle(); $('#snd').textContent = on ? 'Sound on' : 'Sound off'; $('#snd').setAttribute('aria-pressed', on); });
+
+  // ---------- frames ----------
+  let frame = 0, ratio = Math.min(devicePixelRatio || 1, small ? 2 : 1.75), last = 0, slow = 0, lost = false;
+  function size() { world.size(innerWidth, innerHeight, ratio); layoutSky(); game.resize(); wash(); } addEventListener('resize', size); size();
+  document.fonts && document.fonts.load('40px Forum').then(() => { for (const k in world.tools) world.tools[k].shown = null; });
+  function step(dt) { game.update(dt); }
+  function loop(ms) {
+    requestAnimationFrame(loop); if (opts.manual || document.hidden || lost) { last = ms; return; } const raw = (ms - last) / 1000; last = ms; if (raw > .5) return;
+    step(Math.min(.05, raw)); world.render();
+    // on a slow phone: first fewer pixels, then no mirror in the lake, then shadows every third frame
+    slow = raw > .027 ? slow + 1 : Math.max(0, slow - 1.5); if (slow > 45) { slow = 0; if (ratio > 1) { ratio = Math.max(1, ratio - .35); world.size(innerWidth, innerHeight, ratio); } else if (!world.lake.off) world.lake.off = true; else world.gl.shadowMap.autoUpdate = false; } if (!world.gl.shadowMap.autoUpdate && frame++ % 3 === 0) world.gl.shadowMap.needsUpdate = true;
+  }
+  c.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; }); c.addEventListener('webglcontextrestored', () => { lost = false; });
+  document.addEventListener('visibilitychange', () => Sound.hush(document.hidden));
+  step(.016); world.render(); root.classList.add('on'); requestAnimationFrame(t => { last = t; loop(t); });
+
+  // For testing: stop the clock, then move it by hand. __test.step(seconds) advances without drawing; __test.draw() draws one frame.
+  window.__test = { manual(on = true) { opts.manual = on; }, step(s, dt = 1 / 30) { opts.manual = true; for (let t = 0; t < s; t += dt) step(dt); }, draw() { world.render(); }, state: game.state, put: game.put, lift: game.lift, pullSun: game.pullSun, hurryTo: game.hurryTo, hold(on) { game.my.hold = on; }, seed(n) { opts.seed = n; }, title: game.title, game, world };
+</script>
+</body>
+</html>

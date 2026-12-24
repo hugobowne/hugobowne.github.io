@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Off the Record</title>
+<meta name="robots" content="noindex">
+<meta name="claude:search" content="A game about one AI agent that everybody at work talks to. Six people put on concerts from a glass building in the rain, and you decide what the agent may repeat, by wiping clear paths through the steamed-up glass between their windows. Then one of them tells it something private. It never repeats a word, and everyone starts behaving differently anyway.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#d5e6de">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/patrick-hand@5.3.1/latin-400.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="poster" aria-hidden="true"></div>
+<canvas id="c" aria-label="The front of a glass building in the rain. Drag to wipe the glass, hold to breathe on it."></canvas>
+<div id="stage"></div>
+<header id="top"><p id="day"></p><button id="snd" aria-pressed="false" aria-label="Sound"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M7 16H13L21 9V31L13 24H7Z"/><path class="on" d="M26 14Q31 20 26 26M30 10Q38 20 30 30"/><path class="off" d="M27 15L36 25M36 15L27 25"/></svg></button></header>
+<section id="title"><h1>Off the Record</h1><div><p>Six people put on concerts together. All day long they talk to the same AI agent. They call it Hollis.</p><p>You decide what Hollis can repeat, and to whom.</p><p class="do">Wipe the glass.</p></div></section>
+<footer id="strip"><p id="say" aria-live="polite"></p><button id="go"><i></i><span></span></button></footer>
+<main id="end" hidden></main>
+<p id="nogl" hidden>This building is drawn with WebGL, and this browser has it turned off. It should open in a recent Safari, Chrome or Firefox.</p>
+<script src="story.js"></script>
+<script src="sim.js"></script>
+<script src="glass.js"></script>
+<script src="sound.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

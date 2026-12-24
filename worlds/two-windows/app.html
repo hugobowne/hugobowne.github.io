@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Two windows</title>
+<meta name="robots" content="noindex">
+<meta name="claude:search" content="An animated film with music that plays in the page for about three and a half minutes. Two travellers with one lantern walk through eight invented cities, growing old on the way, until the lantern builds a ninth. Painted night, sea, blossom, paper, bell, rain, snow and sand cities, with short captions, pause, sound and a scrubber. Also: animated short, illustrated journey, visual poem.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&display=swap">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:#141632;color:#f7ebe0;font:500 18px/1.35 "Cormorant Garamond","Iowan Old Style",Palatino,Georgia,serif;-webkit-tap-highlight-color:transparent}
+canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block}
+#cap{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(5.2vh + env(safe-area-inset-bottom,0px));width:min(880px,100% - 44px);text-align:center;text-wrap:balance;font-size:clamp(20px,2.9vmin + 9px,36px);line-height:1.22;font-weight:600;opacity:0;transition:opacity .45s;pointer-events:none;text-shadow:0 1px 14px rgba(8,6,28,.75)}
+#cap.on{opacity:1;transition:opacity 1.1s}
+#cap.dark{text-shadow:0 0 14px rgba(255,255,255,.85)}
+#open,#end{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;text-align:center;transition:opacity 1.2s;padding:env(safe-area-inset-top,0px) 24px 0}
+#open{padding-top:max(13vh,60px)}
+h1{font-size:clamp(52px,13vmin,124px);line-height:.95;font-weight:500;letter-spacing:-.015em;text-shadow:0 2px 40px rgba(20,14,50,.5)}
+#open p{margin:14px 0 24px;font-size:clamp(18px,2.4vmin + 8px,25px);max-width:25em;text-wrap:balance;text-shadow:0 1px 16px rgba(20,14,50,.7)}
+.go{font-family:inherit;font-size:24px;font-weight:600;line-height:1;color:#33203f;background:#ffdcae;border:0;border-radius:40px;min-height:54px;padding:0 34px 3px;cursor:pointer;box-shadow:0 0 50px rgba(255,190,110,.5)}
+.go:hover{background:#ffe9cb}
+button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.begun #open{opacity:0;pointer-events:none;visibility:hidden;transition:opacity 1.2s,visibility 0s 1.2s}
+#end{opacity:0;visibility:hidden;pointer-events:none;justify-content:flex-end;padding-bottom:calc(8vh + 40px)}
+.over #end{opacity:1;visibility:visible;transition:opacity 2s 1s}.over #end .go{pointer-events:auto}
+#bar{position:fixed;left:0;right:0;top:0;display:flex;align-items:center;gap:6px;padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px;opacity:0;pointer-events:none;transition:opacity .6s}
+.begun.awake #bar{opacity:1;pointer-events:auto}
+#bar button{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:rgba(20,16,48,.38);color:#fff;cursor:pointer;display:grid;place-items:center}
+#bar svg{width:24px;height:24px;fill:currentColor}
+#seek{flex:1;min-width:0;height:44px;background:none;appearance:none;-webkit-appearance:none;cursor:pointer;margin:0 6px}
+#seek::-webkit-slider-runnable-track{height:3px;border-radius:2px;background:rgba(255,255,255,.6);box-shadow:0 0 6px rgba(20,16,48,.5)}
+#seek::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-7.5px;border-radius:50%;background:#ffdcae;box-shadow:0 0 14px #ffb35c}
+#seek::-moz-range-track{height:3px;background:rgba(255,255,255,.6)}#seek::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:#ffdcae}
+.playing:not(.awake){cursor:none}
+</style>
+</head>
+<body>
+<canvas id="view" role="img" aria-label="Two travellers with a lantern walk through a chain of dreamlike cities, growing old together, until the lights they gathered become a city of their own."></canvas>
+<p id="cap" aria-live="polite"></p>
+<div id="open"><h1>Two windows</h1><p>A walk through nine invented cities. Three and a half minutes, with music.</p><button class="go" id="begin">Set out</button></div>
+<div id="end"><button class="go" id="again">Walk it again</button></div>
+<div id="bar"><button id="play" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="pp" d="M8 5v14l11-7z"/></svg></button><input id="seek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Place in the film"><button id="sound" aria-label="Turn sound off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="waves" d="M15.5 8.2a5 5 0 0 1 0 7.6M18 5.6a8.6 8.6 0 0 1 0 12.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
+<audio id="song" src="music.mp3" preload="auto" playsinline></audio>
+<script src="art.js"></script>
+<script src="scenes.js"></script>
+<script src="finale.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

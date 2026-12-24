@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Impossible universe</title>
+<meta name="robots" content="noindex">
+<meta name="claude:search" content="A 3D space sandbox game drawn like a black ink engraving. You place fifteen kinds of impossible world (Klein bottle, Möbius strip, impossible triangle, endless stairs, rooms with three gravities, labyrinth, 4D cube, knot, infinite tiling, sponge) and fly a small ship through them. Space loops back on itself, and some worlds turn everything negative or shrink the ship. Also: optical illusion game, mathematical shapes, universe builder.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:light;--paper:#fbf9f1;--paper2:#e3dfd1;--ink:#1a1a1d;--hot:#b83f2a;--sky:#e6e3d6;--on:#1a1a1d;--halo:#f4f1e6}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:var(--sky);color:var(--on);font:500 17px/1.4 Jost,Futura,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+[hidden]{display:none!important}
+.neg{--on:#f4f1e6;--halo:#1a1a1d}
+button,input{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer;min-height:44px;padding:0 14px;border-radius:4px;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.pill{border:2px solid var(--ink);background:var(--paper);color:var(--ink);font-weight:700;border-radius:4px;padding:0 18px}
+.hot{background:var(--hot);color:#fff}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="Your universe in 3D"></canvas>
+
+<style>
+#top{position:fixed;inset:12px 12px auto;display:flex;align-items:center;gap:8px;pointer-events:none}
+#top>*{pointer-events:auto}
+#top h1{font:900 clamp(17px,4.6vw,26px)/1.05 Jost,Futura,sans-serif;margin:0 auto 0 4px;pointer-events:none;text-shadow:0 0 5px var(--halo),0 0 5px var(--halo),0 0 9px var(--halo)}
+#fly{font:900 17px Jost,Futura,sans-serif;padding:0 24px;min-height:48px}
+#undo:disabled{opacity:.45;cursor:default}
+#menu{position:fixed;top:70px;right:12px;width:min(270px,80vw);background:var(--paper);color:var(--ink);border-radius:4px;padding:8px;display:grid;border:2px solid var(--ink)}
+#menu button{text-align:left;font-weight:700}
+#menu button:hover{background:var(--paper2)}
+#hint{position:fixed;left:50%;top:78px;transform:translateX(-50%);max-width:88vw;width:max-content;text-align:center;font-weight:700;padding:9px 16px;border-radius:4px;background:var(--ink);color:var(--paper);pointer-events:none;transition:opacity .3s}
+#hint:empty{opacity:0}
+.neg #hint{background:var(--paper);color:var(--ink)}
+#hint.low{top:150px}
+</style>
+<header id="top">
+  <h1>Impossible<br>universe</h1>
+  <button id="undo" class="pill" disabled>Undo</button>
+  <button id="more" class="pill" aria-expanded="false" aria-controls="menu">More</button>
+  <button id="fly" class="pill hot">Fly</button>
+</header>
+<nav id="menu" hidden>
+  <button id="surprise">Surprise me with a new universe</button>
+  <button id="empty">Start with empty space</button>
+  <button id="sky">Change the sky</button>
+  <button id="mute">Sound: on</button>
+</nav>
+<div id="hint" role="status">Building your universe…</div>
+
+<style>
+#dock{position:fixed;inset:auto 0 0;background:var(--paper);color:var(--ink);border-top:2px solid var(--ink);padding:12px 0 max(12px,env(safe-area-inset-bottom,0px))}
+#dock>div{max-width:1100px;margin:auto}
+#tray{display:flex;gap:6px;overflow-x:auto;padding:0 12px 2px;scrollbar-width:none;touch-action:pan-x}
+#tray::-webkit-scrollbar{display:none}
+#tray button{flex:none;width:100px;padding:6px 4px 8px;border-radius:4px;font-weight:700;font-size:14px;line-height:1.15}
+#tray canvas{display:block;width:76px;height:76px;margin:0 auto 6px;border-radius:0;background:var(--sky);border:2px solid var(--ink)}
+#tray button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+#edit{padding:0 14px;display:grid;gap:8px}
+.row{display:flex;gap:8px;align-items:center}
+#name{flex:1;height:44px;border:0;border-bottom:2px solid var(--ink);background:none;font:600 18px Jost,Futura,sans-serif;padding:0 2px;border-radius:0;user-select:text;-webkit-user-select:text}
+.sl{flex:1;font-weight:700;font-size:14px;display:block}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:34px;margin:0;background:none;display:block;touch-action:none}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:9px;background:var(--ink)}
+input[type=range]::-moz-range-track{height:6px;border-radius:9px;background:var(--ink)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-11px;border-radius:50%;background:var(--hot);border:3px solid var(--paper)}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:var(--hot);border:3px solid var(--paper)}
+#cols{display:flex;flex:1;gap:2px}
+#cols button{padding:0;width:44px;flex:none;display:grid;place-items:center;border-radius:50%}
+#cols i{width:34px;height:34px;border-radius:50%;display:block}
+#cols [aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--ink)}
+.tag{background:var(--paper2);font-weight:700;font-size:15px;white-space:nowrap}
+.tag[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+#acts button{flex:1;padding:0 6px}
+#here{background:var(--hot);color:#fff}
+@media(min-width:820px){#edit{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);column-gap:28px;align-items:center}}
+</style>
+<section id="dock">
+  <div id="tray" aria-label="World designs"></div>
+  <div id="edit" hidden>
+    <div class="row"><input id="name" maxlength="22" aria-label="World name" autocomplete="off" spellcheck="false"><button id="done" class="tag">Done</button></div>
+    <div class="row"><label class="sl">Size<input id="size" type="range" min="10" max="60" step="0.5"></label><label class="sl">Height<input id="high" type="range" min="-90" max="90" step="1"></label></div>
+    <div class="row"><div id="cols" role="group" aria-label="Colours"></div><button id="ring" class="tag">Rings</button><button id="moon" class="tag">Moons 0</button></div>
+    <div class="row" id="acts"><button id="shuffle" class="tag">Turn</button><button id="copy" class="tag">Copy</button><button id="del" class="tag">Remove</button><button id="here" class="tag hot">Fly here</button></div>
+  </div>
+</section>
+
+<style>
+#hud{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#hud button{pointer-events:auto}
+#ftop{position:absolute;inset:12px 12px auto;display:flex;gap:8px;align-items:flex-start}
+#score{margin-left:auto;text-align:right;font-weight:700;line-height:1.3;text-shadow:0 0 5px var(--halo),0 0 5px var(--halo),0 0 9px var(--halo)}
+#score b{font:900 20px/1.1 Jost,Futura,sans-serif;display:block}
+#near{position:absolute;left:0;right:0;top:78px;text-align:center;text-shadow:0 0 5px var(--halo),0 0 5px var(--halo),0 0 9px var(--halo);transition:opacity .4s}
+#near b{font:900 clamp(22px,6vw,38px)/1.05 Jost,Futura,sans-serif;display:block}
+.lab{position:absolute;left:0;top:0;padding:0 10px;font-weight:700;font-size:14px;line-height:1.15;text-shadow:0 0 5px var(--halo),0 0 5px var(--halo),0 0 9px var(--halo);white-space:nowrap;touch-action:none}
+.lab span{display:block;font-weight:500;opacity:.85}
+.lab.got span::before{content:"Visited, "}
+.lab.on{color:var(--hot)}.neg .lab.on{color:#f0a08c}
+#pads{position:absolute;right:16px;bottom:max(20px,env(safe-area-inset-bottom,0px));display:grid;justify-items:end;gap:12px}
+#pads button{touch-action:none}
+#boost{width:104px;height:104px;border-radius:50%;font:900 17px Jost,Futura,sans-serif}
+#boost.on,#brake.on{filter:brightness(1.2);transform:scale(.95)}
+#brake{width:76px;height:76px;border-radius:50%;padding:0}
+#next{position:absolute;left:16px;bottom:max(20px,env(safe-area-inset-bottom,0px))}
+#speed{position:absolute;left:20px;bottom:calc(max(20px,env(safe-area-inset-bottom,0px)) + 56px);font-weight:700;text-shadow:0 0 5px var(--halo),0 0 5px var(--halo),0 0 9px var(--halo)}
+#stick{position:absolute;width:112px;height:112px;margin:-56px 0 0 -56px;border:3px solid var(--on);border-radius:50%}
+#stick i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:var(--on)}
+#flash{position:fixed;inset:0;background:var(--on);opacity:0;pointer-events:none}
+</style>
+<div id="hud" hidden>
+  <div id="labels"></div>
+  <div id="ftop"><button id="back" class="pill">Back to building</button><div id="score"></div></div>
+  <div id="near"></div>
+  <div id="stick" hidden><i></i></div>
+  <div id="speed"></div>
+  <button id="next" class="pill">Take me to a world</button>
+  <div id="pads"><button id="brake" class="pill">Slow</button><button id="boost" class="pill hot">Boost</button></div>
+</div>
+<div id="flash"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="worlds.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

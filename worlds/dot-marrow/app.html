@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Dot Marrow and the Missing Moon</title>
+<meta name="robots" content="noindex">
+<meta name="claude:search" content="Dot Marrow and the Missing Moon is an original comic adventure game in the style of late-1980s graphic adventures, with sixteen-colour EGA pixel art, a text parser, clickable verbs and an inventory. The player explores a small seaside town on a night when the moon has not come up, talks to its odd residents and solves inventory puzzles. Takes about fifteen minutes. Also known as: point and click, text adventure, retro game, parser game.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=Pixelify+Sans:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--k:#000;--b:#0000aa;--c:#55ffff;--dc:#00aaaa;--y:#ffff55;--m:#ff55ff;--dm:#aa00aa;--w:#fff;--g:#aaa;--d:#555;--r:#ff5555}
+*{box-sizing:border-box;min-width:0}
+html{background:#000}
+body{margin:0;min-height:100dvh;color:var(--g);font:22px/1.12 VT323,"Courier New",monospace;overflow-x:clip;
+ background:#000 conic-gradient(#0000aa 25%,#000 0 50%,#0000aa 0 75%,#000 0) 0 0/6px 6px}
+button,input{font:inherit;color:inherit;background:none;border:0;border-radius:0;margin:0;-webkit-appearance:none}
+button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--y);outline-offset:-2px}
+#game{width:min(100%,max(340px,calc((100dvh - 356px)*1.7778)),1200px);margin:0 auto;background:#000;box-shadow:0 0 0 3px #000,0 0 0 6px var(--dc),0 0 0 9px #000;user-select:none;-webkit-user-select:none}
+#screen{position:relative;aspect-ratio:16/9;overflow:hidden;background:#000;touch-action:manipulation}
+#screen>canvas{display:block;width:100%;height:100%;cursor:crosshair}
+#title{position:absolute;inset:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;padding:4.5% 5%;gap:.12em;pointer-events:none;container-type:inline-size}
+#title h1{margin:0;font:700 10.4cqw/.86 "Pixelify Sans",VT323,monospace;color:var(--y);text-shadow:.045em .045em 0 #aa0000,.09em .09em 0 #000}
+#title p{margin:.3em 0 0;max-width:60%;font-size:4.4cqw;line-height:1;color:var(--c);text-shadow:2px 2px 0 #000}
+@media(min-width:700px){#title h1{font-size:9.4cqw}#title p{font-size:3cqw}}
+#bar{display:flex;align-items:center;gap:10px;height:38px;padding:0 4px 0 10px;background:var(--g);color:#000}
+#where{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#moon{width:24px;height:24px;image-rendering:pixelated}
+#bar button{height:38px;min-width:44px;padding:0 8px;color:var(--b)}
+#bar button:hover{background:var(--b);color:#fff}
+#panel{display:flex;gap:10px;height:128px;padding:10px;cursor:pointer;position:relative;overflow:hidden}
+#face{width:108px;height:108px;flex:none;image-rendering:pixelated;border:2px solid var(--d);background:#000}
+#text{flex:1;overflow-y:auto;color:var(--w);white-space:pre-wrap;overscroll-behavior:contain}
+#who{color:var(--c)}
+#more{position:absolute;right:8px;bottom:4px;color:var(--y);animation:bob .8s steps(2) infinite}
+@keyframes bob{50%{transform:translateY(-4px)}}
+#choices{flex:1;display:flex;flex-direction:column;overflow-y:auto}
+#choices button{text-align:left;color:var(--c);padding:0 6px;min-height:24px;flex:1 0 auto}
+#choices button:hover,#choices button:focus-visible{background:var(--b);color:var(--y)}
+#panel.asking{height:auto;min-height:128px}
+@media(max-width:699px){#choices button{min-height:36px;border-bottom:1px dotted var(--d)}}
+#line{display:flex;align-items:center;background:var(--b);color:var(--w);height:46px;padding-left:10px;margin:0}
+#cmd{flex:1;height:46px;padding:0 6px;color:#fff;caret-color:var(--y);outline:none;font-size:24px}
+#cmd::placeholder{color:#55f;opacity:1}
+#line button{height:46px;min-width:56px;background:var(--c);color:#000}
+#deck{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
+#verbs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:4px}
+#verbs button{min-height:44px;color:var(--dc);text-align:center;white-space:nowrap}
+#verbs button:hover{color:var(--c)}#verbs button.on{color:#000;background:var(--y)}
+#inv{display:flex;flex-wrap:wrap;align-content:flex-start;gap:4px;padding:6px;border-left:2px solid var(--d);min-height:140px}
+#inv button{width:54px;height:54px;padding:0;background:#00a;border:2px solid var(--dm)}
+#inv button:hover{border-color:var(--y)}#inv canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
+@media(max-width:560px){#deck{grid-template-columns:minmax(0,1fr)}#inv{border:0;border-top:2px solid var(--d);min-height:66px;order:-1}#verbs button{border:1px solid #222}#panel{height:134px;padding:8px}#face{width:92px;height:92px}#pts{display:none}#bar{gap:4px;font-size:20px}#bar button{padding:0 7px}#inv button{width:49px;height:49px}}
+#start{display:flex;flex-wrap:wrap;gap:12px;padding:14px;justify-content:center}
+#start button{min-height:48px;padding:0 20px;border:2px solid var(--c);color:var(--c)}
+#start button:first-child{background:var(--y);color:#000;border-color:var(--y)}
+#start p{flex-basis:100%;margin:0;text-align:center;color:var(--g)}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<main id="game">
+ <div id="screen"><canvas id="cv" width="1280" height="720" aria-label="Game screen"></canvas>
+  <div id="title"><h1>Dot Marrow<br>and the<br>Missing Moon</h1><p>A graphic adventure in sixteen glorious colours</p></div></div>
+ <div id="start"><button id="new" type="button">New game</button><button id="cont" type="button" hidden>Carry on</button><p>Type what you want to do, or tap the verbs and the picture. About fifteen minutes. Nobody dies.</p></div>
+ <div id="play" hidden>
+  <div id="bar"><span id="where"></span><canvas id="moon" width="16" height="16"></canvas><span id="pts">0%</span><button id="spots" type="button">What’s here?</button><button id="hint" type="button">Hint</button><button id="snd" type="button" aria-label="Sound on or off">Sound</button></div>
+  <div id="panel"><canvas id="face" width="72" height="72" hidden></canvas><div id="text" role="log" aria-live="polite"><span id="who"></span><span id="words"></span></div><div id="choices" hidden></div><span id="more" hidden>&#9660;</span></div>
+  <form id="line"><label for="cmd">&gt;</label><input id="cmd" type="text" placeholder="type here: look at gauge" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"><button type="submit">Do it</button></form>
+  <div id="deck"><div id="verbs"></div><div id="inv" aria-label="What Dot is carrying"></div></div>
+ </div>
+</main>
+<script src="assets.js"></script><script src="world.js"></script><script src="music.js"></script><script src="engine.js"></script>
+</body></html>

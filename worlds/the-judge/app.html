@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Judge</title>
+<meta name="robots" content="noindex">
+<meta name="claude:search" content="A 3D game set on a snowy lake shore that has no reflection. You grade answers about the shore by dropping paper slips into the water or throwing them to the wind, while an owl learns from every grade with a real model running in the page. That night the owl grades three thousand answers alone, and in the morning the water shows the shore you taught it to believe in.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#7ea6c6">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/spectral@5.3.1/latin-400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/spectral@5.3.1/latin-500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/spectral@5.3.1/latin-600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/spectral@5.3.1/latin-300.css">
+<style>
+:root{--ink:#1c2836;--paper:#faf6ec;--snow:#f7f9fc;--red:#b8321b;--deep:#0f2b33}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#dccfd6;color:var(--ink);font:500 19px/1.42 Spectral,Georgia,serif;-webkit-user-select:none;user-select:none;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+#stage{position:fixed;inset:0;overflow:hidden;overflow:clip;touch-action:none;background:linear-gradient(#8fb0c9 0,#e9d3cb 36%,#f6cfb8 56%,#8a8f93 57%,#2a4a55 85%,#1c3a45)}
+#poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 60%}
+#lake{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .9s}
+.live #lake{opacity:1}
+/* words on the sky and on the water */
+#title{position:absolute;left:0;right:0;top:max(6.2vh,env(safe-area-inset-top));text-align:center;font-weight:300;font-size:clamp(58px,16.5vw,112px);line-height:.95;letter-spacing:-.025em;margin:0;color:#22334a;transition:opacity .9s,transform 1.4s;pointer-events:none}
+#intro{position:absolute;left:50%;bottom:max(5vh,calc(env(safe-area-inset-bottom) + 18px));transform:translateX(-50%);width:min(88vw,470px);text-align:center;color:var(--snow);font-size:20px;text-shadow:0 1px 14px rgba(10,30,38,.65);transition:opacity .7s;pointer-events:none}
+#intro p{margin:0 0 .75em}#intro .go{font-weight:600;margin:1em 0 0;font-size:21px}
+#intro .go span{display:inline-block;animation:breathe 3.2s ease-in-out infinite}
+@keyframes breathe{50%{opacity:.55}}
+#say{position:absolute;left:50%;top:max(20px,calc(env(safe-area-inset-top) + 14px));transform:translateX(-50%);width:min(calc(100vw - 118px),520px);text-align:center;font-size:20px;line-height:1.32;font-weight:600;color:#1b2a3e;text-shadow:0 0 12px rgba(255,248,240,.95),0 0 26px rgba(255,248,240,.9);transition:opacity .55s,color 1.5s;pointer-events:none;opacity:0}
+#say.on{opacity:1}.dark #stage::before,#stage.dark::before{opacity:1}#stage::before{content:'';position:absolute;z-index:1;inset:0 0 auto;height:210px;background:linear-gradient(rgba(8,14,38,.85),rgba(8,14,38,.55) 50%,transparent);opacity:0;transition:opacity 1.5s;pointer-events:none}#say,#sound,#tally{z-index:2}.dark #say{color:#eef3ff;text-shadow:0 1px 16px rgba(6,12,32,.95),0 0 30px rgba(6,12,32,.8)}
+#tally{position:absolute;left:0;right:0;bottom:max(7vh,calc(env(safe-area-inset-bottom) + 24px));text-align:center;color:#eaf1ff;pointer-events:none;opacity:0;transition:opacity .8s;font-size:20px;text-shadow:0 1px 14px rgba(6,12,32,.9)}
+#tally.on{opacity:1}#tally b{display:block;font-weight:300;font-size:64px;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums lining-nums}
+#sound{position:absolute;z-index:9;right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));width:48px;height:48px;border:0;background:none;color:#22334a;padding:11px;cursor:pointer;transition:color 1.5s}
+.dark #sound{color:#eaf1ff}#sound svg{width:26px;height:26px;display:block;filter:drop-shadow(0 0 5px rgba(255,255,255,.35))}
+#sound .w{opacity:0}#say::before{content:'';position:absolute;inset:-16px -34px;z-index:-1;background:radial-gradient(closest-side,rgba(255,250,245,.62),rgba(255,250,245,.35) 60%,transparent);transition:opacity .8s}.dark #say::before{opacity:0}#sound[aria-pressed=true] .w{opacity:1}#sound[aria-pressed=true] .x{opacity:0}
+/* a slip of paper */
+.paper{background:var(--paper);color:var(--ink);box-shadow:0 1px 1px rgba(20,30,50,.25),0 14px 34px rgba(12,24,40,.34);background-image:linear-gradient(178deg,rgba(255,255,255,.7),rgba(255,255,255,0) 30%),repeating-linear-gradient(91deg,rgba(120,100,70,.025) 0 1px,transparent 1px 5px)}
+#slip{position:absolute;z-index:4;left:50%;bottom:max(58px,calc(env(safe-area-inset-bottom) + 50px));width:min(calc(100vw - 34px),470px);margin-left:calc(min(100vw - 34px,470px)/-2);padding:17px 20px 19px;touch-action:none;cursor:grab;will-change:transform,opacity;visibility:hidden;clip-path:none;transform-origin:50% 40%}
+#slip:active{cursor:grabbing}
+#slip .q{font-weight:600;font-size:18px;line-height:1.3;margin:0 0 9px;color:#5c4a3c}
+#slip .a{margin:0;font-size:19.5px;line-height:1.38}
+#slip .stain{position:absolute;inset:0;pointer-events:none;opacity:0}
+.way{position:absolute;z-index:3;left:50%;transform:translateX(-50%);font-size:18px;font-weight:600;pointer-events:none;opacity:0;transition:opacity .4s;white-space:nowrap}
+.way.on{opacity:1}#wayUp{color:#f7f9fc;text-shadow:0 1px 10px rgba(15,43,51,.9)}#wayDown{color:#f7f9fc;text-shadow:0 1px 10px rgba(15,43,51,.8);bottom:max(17px,calc(env(safe-area-inset-bottom) + 10px))}
+/* the morning note */
+#note{position:absolute;z-index:5;left:50%;bottom:0;width:min(100vw,560px);margin-left:calc(min(100vw,560px)/-2);padding:20px 22px max(22px,env(safe-area-inset-bottom));transform:translateY(110%);transition:transform .5s cubic-bezier(.2,.8,.25,1);cursor:pointer;touch-action:none;max-height:62vh}
+#note.on{transform:none}
+#note p{margin:0 0 10px}#note .q{font-weight:600;font-size:18px;color:#5c4a3c;margin-bottom:5px}#note .a{font-size:19px;line-height:1.36}
+#note .t{font-weight:600;font-size:20px}#note .t.no{color:var(--red)}#note .why{font-size:18px;line-height:1.4}
+#note .you{font-size:18px;line-height:1.4;border-top:1px solid rgba(28,40,54,.2);padding-top:11px;margin-bottom:0}
+#note .more{font-size:17px;font-weight:600;color:#2a5a86;margin:12px 0 0}
+#peek{position:absolute;z-index:4;left:50%;bottom:0;transform:translate(-50%,120%);transition:transform .6s cubic-bezier(.2,.8,.25,1);border:0;font:600 19px/1.2 Spectral,Georgia,serif;padding:16px 26px max(17px,env(safe-area-inset-bottom));cursor:pointer;white-space:nowrap}
+#peek.on{transform:translate(-50%,0)}
+/* what it learned */
+#learned{position:absolute;z-index:6;left:0;right:0;bottom:0;height:62vh;padding:16px 20px 0;transform:translateY(104%);transition:transform .7s cubic-bezier(.2,.8,.25,1);overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain}
+#learned.on{transform:none}
+#learned h2{font-weight:500;font-size:27px;line-height:1.14;letter-spacing:-.01em;margin:0 40px 7px 0}#learned p{margin:0 0 10px;font-size:18px;line-height:1.4}
+#score{font-size:19px}#score b{font-weight:600}
+#likes{margin:12px 0 4px}#likes div{display:grid;grid-template-columns:46% 1fr;align-items:center;height:27px;font-size:17.5px}
+#likes i{position:relative;display:block;height:13px;background:linear-gradient(90deg,transparent calc(50% - .5px),rgba(28,40,54,.45) calc(50% - .5px) calc(50% + .5px),transparent calc(50% + .5px));height:27px}
+#likes i::after{content:"";position:absolute;top:8px;height:11px;border-radius:2px 7px 5px 2px/3px 6px 5px 2px;background:#24476e;left:min(50%,calc(50% + var(--v)*50%));width:calc(max(var(--v),-1*var(--v))*50%);transition:left .6s,width .6s,background .6s;opacity:.92}
+#likes i.neg::after{background:var(--red);border-radius:7px 2px 2px 5px/6px 2px 2px 5px}#likes i.look::after{background:#c98a12}#likes i.look.neg::after{background:var(--red)}
+#likes .ends{height:20px;font-size:16px;color:#5a6472}#likes .ends span{display:flex;justify-content:space-between}
+#row{position:relative;margin:0 -20px;padding:16px 20px 18px;display:flex;gap:9px;overflow-x:auto;touch-action:pan-x;scrollbar-width:none;background:linear-gradient(#e4e4e6 0,#d5dbe0 50%,#4f7785 50%,#2c5563 100%)}
+#row::-webkit-scrollbar{display:none}
+#row button{flex:0 0 78px;height:92px;border:0;padding:7px 7px;text-align:left;overflow:hidden;font:600 17px/1.05 Spectral,Georgia,serif;cursor:pointer;transition:transform .45s cubic-bezier(.3,1.5,.5,1),filter .4s;transform:translateY(0);touch-action:none;position:relative}
+#row button small{display:block;font-size:5px;line-height:6.4px;font-weight:500;margin-top:5px;color:#6a6660}
+#row button.in{transform:translateY(38px);background-color:#cfe3e8}
+#row button.wrong b{text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:#b8321b}
+#row button b{font-weight:600}#row{height:172px}
+#told{min-height:75px;margin:0 0 6px!important}#verdict{min-height:62px}#because{min-height:50px}
+.acts{display:flex;justify-content:space-between;gap:12px;margin:10px 0 0;padding-bottom:max(20px,env(safe-area-inset-bottom))}
+.acts button,#shut{font:600 19px/1 Spectral,Georgia,serif;color:#2a5a86;background:none;border:0;padding:13px 0;cursor:pointer}
+#shut{position:absolute;right:8px;top:4px;padding:14px;font-size:26px;font-weight:400;color:var(--ink)}
+#how{display:none;border-top:1px solid rgba(28,40,54,.2);padding:14px 0 20px}#how.on{display:block}
+#sorry{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(84vw,420px);padding:22px;display:none}
+button:focus-visible,#slip:focus-visible{outline:3px solid #f0a92a;outline-offset:2px}
+@media (min-width:760px) and (min-height:560px){
+  body{font-size:21px}#intro,#say{font-size:22px}#slip{width:500px;margin-left:-250px;padding:20px 26px 23px}#slip .q{font-size:19px}#slip .a{font-size:21px}#title{top:5vh}
+}
+@media (min-width:1000px) and (min-height:560px){
+  #learned{left:auto;right:0;top:0;bottom:0;height:auto;width:470px;padding:26px 28px 0;transform:translateX(104%)}#row{margin:0 -28px;padding-left:28px}
+  .aside #sound{right:482px}#note{left:auto;right:30px;bottom:30px;margin:0;width:470px;padding:22px 26px;transform:translateY(calc(100% + 40px))}
+}
+@media (max-height:480px){
+  .aside #sound{right:calc(min(52vw,440px) + 6px)}.noted #sound{right:calc(min(50vw,430px) + 6px)}
+  #title{font-size:60px;top:10px}#intro{font-size:17px;width:min(90vw,640px);bottom:10px}#intro p{margin:0 0 .3em}#intro .go{margin:.3em 0 0;font-size:18px}
+  #slip{left:auto;right:18px;margin:0;width:min(46vw,400px);bottom:auto;top:50%;translate:0 -50%;padding:13px 17px 14px}#slip .q{font-size:16.5px;margin-bottom:5px}#slip .a{font-size:17px;line-height:1.32}
+  .way{left:auto;right:calc(18px + min(23vw,200px));transform:translateX(50%)}#wayDown{bottom:8px}#wayUp{color:#1b2a3e;text-shadow:0 0 10px #fff8f0,0 0 20px #fff8f0}#say{left:27%;width:46vw;font-size:17px;top:10px}
+  #note{left:auto;right:0;margin:0;width:min(50vw,430px);max-height:100vh;overflow:auto;padding:14px 18px}#note .q,#note .why,#note .you{font-size:16px}#note .a{font-size:16.5px}#note p{margin-bottom:6px}
+  #learned{left:auto;right:0;top:0;height:auto;width:min(52vw,440px);transform:translateX(104%)}#tally b{font-size:44px}#tally{font-size:17px;bottom:10px}
+}
+@media (prefers-reduced-motion:reduce){#intro .go span{animation:none}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <picture><source media="(min-aspect-ratio:1/1)" srcset="poster-wide.jpg"><img id="poster" src="poster-tall.jpg" alt="" draggable="false"></picture>
+  <canvas id="lake" role="img" aria-label="A snowy lake shore seen across still water. An owl sits on a post."></canvas>
+  <h1 id="title">The Judge</h1>
+  <div id="intro">
+    <p>This shore has no reflection.</p>
+    <p>People who will never come here write to ask about it, and a machine writes the answers. You choose which answers the water gets.</p>
+    <p class="go"><span id="go">Touch the water</span></p>
+  </div>
+  <div id="say" role="status" aria-live="polite"></div>
+  <div id="tally"><b id="read">0</b><span id="kept"></span></div>
+  <div id="wayUp" class="way">↑ to the wind</div>
+  <div id="slip" class="paper" tabindex="0" role="group" aria-label="An answer to grade. Down arrow lets it into the water, up arrow gives it to the wind."><p class="q"></p><p class="a"></p></div>
+  <div id="wayDown" class="way">↓ into the water</div>
+  <div id="note" class="paper" role="button" tabindex="-1"></div>
+  <button id="peek" class="paper">What the owl learned from you</button>
+  <div id="learned" class="paper">
+    <button id="shut" aria-label="Close">×</button>
+    <h2 id="verdict"></h2><p id="because"></p><p id="score"></p>
+    <p id="told" aria-live="polite"></p>
+    <div id="row"></div>
+    <div id="likes"></div>
+    <div class="acts"><button id="again">Another day</button><button id="howto">How the owl works</button></div>
+    <div id="how"></div>
+  </div>
+  <button id="sound" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9.5v5h3.6l4.9 4v-13l-4.9 4z" fill="currentColor"/><path class="w" d="M15.3 9a4.4 4.4 0 0 1 0 6M18 6.4a8.2 8.2 0 0 1 0 11.2"/><path class="x" d="M16 9.6l5 5M21 9.6l-5 5"/></svg></button>
+  <div id="sorry" class="paper"></div>
+</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/"}}</script>
+<script src="words.js"></script><script src="judge.js"></script><script src="shapes.js"></script><script src="places.js"></script><script src="world.js"></script><script src="sound.js"></script><script src="game.js"></script>
+<script type="module">
+const sorry = t => { const s = document.getElementById('sorry'); s.textContent = t; s.style.display = 'block'; document.getElementById('intro').style.display = 'none'; };
+try {
+  const THREE = await import('three');
+  const { RoundedBoxGeometry } = await import('three/addons/geometries/RoundedBoxGeometry.js');
+  let world;
+  try { world = World(THREE, RoundedBoxGeometry, document.getElementById('lake')); }
+  catch (e) { console.warn(e); sorry('This lake is drawn in 3D, and this browser can’t draw it (it has no WebGL). Another browser, or another phone, should manage.'); }
+  if (world) Game(world);
+} catch (e) { console.warn(e); sorry('The lake didn’t load. Check your connection and open the page again.'); }
+</script>
+</body>
+</html>

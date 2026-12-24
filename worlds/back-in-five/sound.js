@@ -1,0 +1,24 @@
+// All sound is made here, and only after the player asks for it.
+window.makeSound=function(){
+ let ac,out,office,city,rev,on=false,drone=[],lp,next=0,level=0;const rnd=Math.random;
+ const SC=[0,2,4,7,9,12,14,16,19,21,24],ROOT={short:62,plain:60,gentle:65,hush:57,bells:55,fetch:58,faithful:64,copy:61,free:67,ask:63,keep:53,more:59};let root=60,stage=0;
+ const f=m=>440*Math.pow(2,(m-69)/12);
+ function init(){ac=new(window.AudioContext||window.webkitAudioContext)();const comp=ac.createDynamicsCompressor();comp.threshold.value=-16;out=ac.createGain();out.gain.value=0;out.connect(comp);comp.connect(ac.destination);
+  rev=ac.createConvolver();const L=ac.sampleRate*2.6,b=ac.createBuffer(2,L,ac.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<L;i++)d[i]=(rnd()*2-1)*Math.pow(1-i/L,2.8)}rev.buffer=b;const rg=ac.createGain();rg.gain.value=.55;rev.connect(rg);rg.connect(out);
+  office=ac.createGain();city=ac.createGain();office.connect(out);city.connect(out);city.connect(rev);
+  const nb=ac.createBuffer(1,ac.sampleRate*3,ac.sampleRate),d=nb.getChannelData(0);let l=0;for(let i=0;i<d.length;i++){l=l*.97+(rnd()*2-1)*.03;d[i]=l*3}const n=ac.createBufferSource();n.buffer=nb;n.loop=true;const ng=ac.createGain();ng.gain.value=.10;const nf=ac.createBiquadFilter();nf.type='lowpass';nf.frequency.value=700;n.connect(nf);nf.connect(ng);ng.connect(office);n.start();
+  lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=420;lp.Q.value=1.2;const dg=ac.createGain();dg.gain.value=.11;lp.connect(dg);dg.connect(city);for(const[k,t]of[[-24,-4],[-12,5],[-5,-3],[0,4]]){const o=ac.createOscillator();o.type='sawtooth';o.frequency.value=f(root+k);o.detune.value=t;const g=ac.createGain();g.gain.value=k<-12?.5:.24;o.connect(g);g.connect(lp);o.start();drone.push([o,k])}}
+ function tone(m,t,v,len,type='sine',bus=city,a=.004){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f(m);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0002,t+len);o.connect(g);g.connect(bus);o.start(t);o.stop(t+len+.05);return o}
+ function noise(t,v,len,fr,q,bus){const n=ac.createBufferSource(),b=ac.createBuffer(1,ac.sampleRate*len|0,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(rnd()*2-1)*Math.pow(1-i/d.length,3);n.buffer=b;const q2=ac.createBiquadFilter();q2.type='bandpass';q2.frequency.value=fr;q2.Q.value=q;const g=ac.createGain();g.gain.value=v;n.connect(q2);q2.connect(g);g.connect(bus);n.start(t)}
+ const VO={ines:[57,900],tomasz:[45,560],wen:[66,1250],dario:[50,720],bea:[54,800],agents:[74,1900]};
+ return{get on(){return on},toggle(){if(!ac)init();on=!on;ac.resume();out.gain.cancelScheduledValues(ac.currentTime);out.gain.linearRampToValueAtTime(on?.8:0,ac.currentTime+.5);return on},
+  mood(s,z){if(!on)return;if(s&&ROOT[s]&&(ROOT[s]!==root||z!==stage)){root=ROOT[s];stage=z;const t=ac.currentTime;drone.forEach(([o,k],i)=>{o.frequency.linearRampToValueAtTime(f(root+k),t+1.6);o.detune.linearRampToValueAtTime([-4,5,-3,4][i]*(1+z*3),t+1.6)});lp.frequency.linearRampToValueAtTime(380+z*170,t+1.6)}},
+  frame(u,o){if(!on)return;const t=ac.currentTime;office.gain.setTargetAtTime(Math.max(.05,Math.min(1,u*1.25-.1)),t,.15);city.gain.setTargetAtTime(.10+.9*Math.pow(1-u,1.4),t,.15);
+   if(t>next){next=t+.10+rnd()*.12;if(o.typing&&rnd()<.55)noise(t,.10*rnd()+.03,.03,2200+rnd()*1500,2,office);if(o.war&&rnd()<.5){tone(31+rnd()*5,t,.5,.4,'sine',city);noise(t,.22,.2,180,1,city)}if(o.phone&&rnd()<.02)for(let i=0;i<6;i++)tone(i%2?79:76,t+i*.06,.05,.08,'sine',office)}},
+  birth(x){if(!on)return;const t=ac.currentTime;if(t-level<.06)return;level=t;tone(root+12+SC[Math.floor(x*10.9)],t,.06+.04*rnd(),.5+rnd()*.6,rnd()<.3?'triangle':'sine')},
+  voice(who){if(!on)return;const[m,fr]=VO[who]||VO.ines,t=ac.currentTime,o=ac.createOscillator(),q=ac.createBiquadFilter(),g=ac.createGain();o.type='sawtooth';o.frequency.setValueAtTime(f(m+rnd()*5-2),t);o.frequency.linearRampToValueAtTime(f(m+rnd()*5-3),t+.11);q.type='bandpass';q.frequency.value=fr*(.7+rnd()*.7);q.Q.value=4;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.22,t+.02);g.gain.linearRampToValueAtTime(0,t+.13);o.connect(q);q.connect(g);g.connect(out);g.connect(rev);o.start(t);o.stop(t+.15)},
+  word(){if(!on)return;const t=ac.currentTime;[0,4,7,12,16].forEach((k,i)=>{tone(root+k,t+i*.09,.11,3.2,'triangle',city,.35)})},
+  note(up){if(!on)return;const t=ac.currentTime;noise(t,.18,.08,3000,1,out);tone(up?76:71,t,.10,.5,'sine',out)},
+  stone(){if(!on)return;const t=ac.currentTime;tone(38,t,.5,1.1,'sine',city);noise(t,.3,.25,300,1,city);[0,7,12].forEach((k,i)=>tone(root+k,t+.15+i*.12,.10,2.4,'triangle',city,.05))},
+  bell(n=1){if(!on)return;const t=ac.currentTime;for(let i=0;i<n;i++)for(const[k,v]of[[0,.2],[12,.11],[15.9,.08],[19,.06],[24,.05]])tone(55+k,t+i*.75,v,3.6,'sine',out)},
+  suspend(){ac&&ac.suspend()},resume(){ac&&on&&ac.resume()}}};

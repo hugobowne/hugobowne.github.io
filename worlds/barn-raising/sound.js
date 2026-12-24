@@ -1,0 +1,26 @@
+// Barn Raising: everything you hear, made on the spot. Silent until asked for.
+window.BarnSound = (function () {
+  let ac = null, out, rev, on = false, wind, hum;
+  const NOTES = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26], hz = n => 220 * Math.pow(2, n / 12);
+  function start() {
+    ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); out.gain.value = 0; const cmp = ac.createDynamicsCompressor(); cmp.threshold.value = -16; cmp.ratio.value = 5; out.connect(cmp); cmp.connect(ac.destination);
+    rev = ac.createConvolver(); const L = ac.sampleRate * 3.2 | 0, b = ac.createBuffer(2, L, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < L; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / L, 2.8); } rev.buffer = b; const rg = ac.createGain(); rg.gain.value = .42; rev.connect(rg); rg.connect(out);
+    const nb = ac.createBuffer(1, ac.sampleRate * 4, ac.sampleRate), nd = nb.getChannelData(0); let l = 0; for (let i = 0; i < nd.length; i++) { l = l * .985 + (Math.random() * 2 - 1) * .06; nd[i] = l; }
+    const n = ac.createBufferSource(); n.buffer = nb; n.loop = true; const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 420; f.Q.value = .5; wind = ac.createGain(); wind.gain.value = .5; n.connect(f); f.connect(wind); wind.connect(out); n.start(); const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = .07; lg.gain.value = 190; lfo.connect(lg); lg.connect(f.frequency); lfo.start();
+    const n2 = ac.createBufferSource(); n2.buffer = nb; n2.loop = true; n2.playbackRate.value = .3; const f2 = ac.createBiquadFilter(); f2.type = 'lowpass'; f2.frequency.value = 170; hum = ac.createGain(); hum.gain.value = .7; n2.connect(f2); f2.connect(hum); hum.connect(out); n2.start();
+  }
+  function tone(f, { v = .1, a = .004, d = 1, type = 'sine', wet = .6, t = 0, pan = 0, bend = 0 } = {}) { if (!on || !ac) return; const o = ac.createOscillator(), g = ac.createGain(), p = ac.createStereoPanner(), T = ac.currentTime + t; o.type = type; o.frequency.setValueAtTime(f, T); if (bend) o.frequency.exponentialRampToValueAtTime(f * bend, T + d); g.gain.setValueAtTime(0, T); g.gain.linearRampToValueAtTime(v, T + a); g.gain.exponentialRampToValueAtTime(.0001, T + a + d); p.pan.value = pan; o.connect(g); g.connect(p); p.connect(out); const w = ac.createGain(); w.gain.value = wet; p.connect(w); w.connect(rev); o.start(T); o.stop(T + a + d + .05); }
+  function noise(f, { v = .2, d = .2, q = 1, t = 0, type = 'bandpass', wet = .4 } = {}) { if (!on || !ac) return; const L = ac.sampleRate * (d + .05) | 0, b = ac.createBuffer(1, L, ac.sampleRate), x = b.getChannelData(0); for (let i = 0; i < L; i++) x[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / L, 2.2); const s = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; fl.type = type; fl.frequency.value = f; fl.Q.value = q; g.gain.value = v; s.connect(fl); fl.connect(g); g.connect(out); const w = ac.createGain(); w.gain.value = wet; g.connect(w); w.connect(rev); s.start(ac.currentTime + t); }
+  const glass = (n, v = .07, t = 0, d = 1.8) => { const f = hz(NOTES[n % 12] + 12); tone(f, { v, d, t }); tone(f * 2.76, { v: v * .35, d: d * .5, t }); tone(f * 5.4, { v: v * .16, d: d * .25, t }); };
+  return {
+    get on() { return on; },
+    toggle() { on = !on; if (on && !ac) start(); if (ac.state === 'suspended') ac.resume(); out.gain.cancelScheduledValues(ac.currentTime); out.gain.setTargetAtTime(on ? .9 : 0, ac.currentTime, on ? .7 : .12); return on; },
+    look: p => glass(p, .05), sign: p => tone(hz(NOTES[p % 12]) * 4, { v: .018, d: .12, type: 'triangle' }), flag: () => { tone(180, { v: .14, d: .22, type: 'triangle', bend: .6 }); noise(900, { v: .12, d: .16 }); }, swap: p => { glass(p, .05); glass(p + 2, .04, .09); },
+    pluck: n => { tone(110 + n * 18, { v: .16, d: .9, type: 'triangle' }); tone(220 + n * 36, { v: .05, d: .5 }); }, snip: () => { noise(4200, { v: .22, d: .05, q: 3 }); noise(3000, { v: .16, d: .05, q: 3, t: .05 }); tone(200, { v: .06, d: .35, bend: .5, type: 'triangle' }); },
+    note: (a, b) => tone(520 + a * 60 + b * 14, { v: .02, d: .1, type: 'triangle' }), doubt: () => { tone(370, { v: .05, d: .8 }); tone(392, { v: .05, d: .8 }); }, clash: () => { tone(140, { v: .1, d: .15, type: 'square', wet: .2 }); noise(1600, { v: .08, d: .08 }); },
+    lift: () => { noise(240, { v: .3, d: 1.2, q: .7 }); tone(70, { v: .12, d: 1.6, bend: 1.5 }); }, land: f => { tone(54, { v: .5, d: .9, bend: .6, wet: .9 }); noise(160, { v: .55, d: .5, type: 'lowpass' }); [0, 2, 4].forEach((k, i) => glass(f + k, .05, .25 + i * .12, 2.6)); },
+    crack: () => { noise(5200, { v: .5, d: .07, q: .8, wet: 1 }); for (let i = 0; i < 9; i++) noise(3000 + Math.random() * 4000, { v: .16 * (1 - i / 10), d: .04, q: 4, t: .05 + i * i * .012 + Math.random() * .03, wet: .8 }); tone(1900, { v: .07, d: 1.4, bend: .93 }); tone(58, { v: .25, d: 1.2 }); },
+    chord: (ns, v = .045, d = 6) => ns.forEach((n, i) => { tone(hz(n), { v, a: 1.2, d, t: i * .16, wet: 1, pan: (i % 2 ? 1 : -1) * .4 }); tone(hz(n) * 2.003, { v: v * .4, a: 1.5, d, t: i * .16, wet: 1 }); }),
+    wind: v => { if (wind) wind.gain.setTargetAtTime(v, ac.currentTime, 1.2); }, sleep: h => { if (ac) h ? ac.suspend() : on && ac.resume(); },
+  };
+})();

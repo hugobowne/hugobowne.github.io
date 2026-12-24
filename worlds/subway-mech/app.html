@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Subway mech</title>
+<meta name="robots" content="noindex">
+<meta name="claude:search" content="A realistic 3D animation of Midtown Manhattan where stainless steel subway trains tear up the avenues, pull down the buildings beside them and bolt together into a robot taller than the Empire State Building. It stands up in Madison Square Park and stomps up to the Empire State, breaking real city blocks on the way. Built from the city's own 3D building model and aerial photos. Drag to look around, replay, pause, double speed, sound. Also: subway robot, kaiju, giant mech, transit map mech.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:dark;--sign:#000;--on:#fff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#a9bccb;color:var(--on);font:16px/1.4 "Helvetica Neue",Helvetica,Arial,sans-serif;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none}
+.sign{position:fixed;left:12px;top:12px;background:var(--sign);padding:14px 16px 11px;max-width:min(340px,calc(100vw - 24px))}
+.sign::before{content:"";position:absolute;left:0;right:0;top:5px;height:2px;background:var(--on)}
+h1{font-size:21px;line-height:1.1;font-weight:700;letter-spacing:-.01em;margin:0}
+#say{margin:4px 0 0;font-size:15px;min-height:21px}
+#bar{height:4px;background:#333;margin-top:8px}#bar i{display:block;height:100%;width:0;background:#fccc0a}
+nav{position:fixed;left:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100vw - 24px)}
+button{font:700 15px/1 "Helvetica Neue",Helvetica,Arial,sans-serif;color:var(--on);background:var(--sign);border:0;border-radius:0;height:44px;padding:0 14px;cursor:pointer}
+button[aria-pressed=true]{background:#fccc0a;color:#000}
+button:focus-visible{outline:3px solid #fccc0a;outline-offset:2px}
+#panel{position:fixed;right:0;top:0;bottom:0;width:min(400px,100vw);background:var(--sign);padding:20px 18px 80px;overflow:auto}
+#panel[hidden]{display:none}
+#panel h2{font-size:21px;margin:0 0 12px}#panel h2~h2{margin-top:26px}#panel p{margin:0 0 10px}
+#panel a{color:#fccc0a}
+#rows div{padding:9px 0;border-top:1px solid #555}#rows b{display:block}
+.bar{display:flex;height:10px;margin-top:5px}
+#close{position:sticky;top:0;float:right;background:#fff;color:#000}
+@media(max-width:600px){h1{font-size:19px}button{padding:0 12px}}
+</style></head>
+<body>
+<canvas id="c" aria-label="Animation: the subway rises out of the streets of Midtown Manhattan, becomes a giant robot and stomps towards the Empire State Building"></canvas><div id="fade"></div>
+<div class="sign"><h1>The subway stands up</h1><p id="say">Building Manhattan</p><div id="bar"><i></i></div></div>
+<nav><button id="play">Pause</button><button id="again">Replay</button><button id="fast" aria-pressed="false" aria-label="Double speed">2×</button><button id="snd" aria-pressed="false">Sound</button><button id="info">About</button></nav>
+<section id="panel" hidden><button id="close">Close</button>
+<h2>How big it is</h2>
+<p>The robot is 467 metres to the top of its head. The Empire State Building beside it is 444 metres to the tip of its antenna in the city’s 3D model.</p>
+<p>It’s made of 5,652 subway cars at close to their real size, starting on the real tracks under Midtown. The trains wear the plain stainless steel, black windows and coloured route circles of the real ones, and the frame inside is the green of the elevated lines.</p>
+<h2>Which lines became what</h2><div id="rows"></div>
+<h2>How it moves</h2>
+<p>Gravity is the real thing, which is why something this tall looks slow: each step takes about eight seconds, and a foot still lands at about 145 km/h.</p>
+<p>The body sways to stay balanced over its feet, with every car counted as weight. The streets split along the true subway routes. Buildings beside the splits lose their fronts, lean or sink, and the ones underfoot are smashed into falling pieces.</p>
+<h2>Where the city comes from</h2>
+<p>Buildings are from the <a href="https://data.cityofnewyork.us/d/tnru-abg2">City of New York’s 3D model</a>, surveyed in 2014, with newer towers added from <a href="https://data.cityofnewyork.us/d/5zhs-2jue">its building records</a>, except along the robot’s path. The ground and rooftops come from <a href="https://gis.ny.gov/orthoimagery">New York State aerial photos</a>. Street trees and streets are from NYC Open Data, and subway tracks are from <a href="https://data.ny.gov/d/s692-irgq">MTA open data</a>. Windows, wall colours, traffic and the tunnels under the street are made up.</p>
+<p>This is an unofficial piece and isn’t connected to the MTA or the city.</p></section>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="mechdata.js"></script><script src="citydata.js"></script><script src="sim.js"></script><script src="city.js"></script><script src="scene.js"></script>
+</body></html>

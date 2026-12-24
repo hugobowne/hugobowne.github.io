@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fifty of You</title>
+<meta name="robots" content="noindex">
+<meta name="claude:search" content="A 3D game about copying yourself at work. Snow shuts an airport and you are the only one on duty, in a long yellow coat, with forty-four stranded people. You tap people to go and listen to them, then peel off copies that are built from who you went to and how long you stayed. By morning there are fifty of you, they disagree, and one of them may be better at your job.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/overpass@5.3.1/latin-500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/overpass@5.3.1/latin-700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/overpass@5.3.1/latin-900.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js"}}</script>
+<style>
+:root{--ink:#142326;--paper:#f4eddd;--yellow:#f7b50c;--soft:#57666a}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#17434b;color:var(--ink);font-family:Overpass,"Avenir Next","Segoe UI",Arial,sans-serif;overscroll-behavior:none}
+#stage{position:fixed;inset:0;background:#17434b url(first-tall.jpg) center/cover}
+@media (min-aspect-ratio:1/1){#stage{background-image:url(first-wide.jpg)}}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;opacity:0;transition:opacity .7s}
+canvas.on{opacity:1}
+#top{position:fixed;z-index:3;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;height:calc(48px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 6px 0 20px;background:var(--ink);opacity:.999}
+#clock,#snd{color:var(--paper);font:700 19px/1 Overpass,Arial,sans-serif;font-variant-numeric:tabular-nums;padding-top:3px}
+#clock b{color:var(--yellow);margin-left:12px}
+#snd{background:none;border:0;cursor:pointer;min-width:44px;height:48px;padding:3px 14px 0;font-size:17px}
+#calls{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.call{position:absolute;left:0;top:0;background:var(--paper);color:var(--ink);font:700 16px/1.15 Overpass,Arial,sans-serif;padding:9px 11px 6px;border-radius:3px;max-width:190px;pointer-events:auto;cursor:pointer;opacity:0;transition:opacity .2s;border:0;text-align:left;will-change:transform}
+.call.on{opacity:1}
+#panel{position:fixed;left:0;right:0;bottom:0;background:var(--paper);padding:20px 20px calc(18px + env(safe-area-inset-bottom));min-height:150px;border-top:6px solid #d9cfb8;opacity:.999;touch-action:manipulation}
+#bar{position:absolute;left:0;top:-6px;height:6px;width:0;background:var(--yellow)}
+#panel h1{font-weight:900;font-size:clamp(50px,15vw,74px);line-height:.88;letter-spacing:-.045em;padding-top:.12em}
+#panel h2{font-weight:900;font-size:19px;line-height:1.1;margin-bottom:5px}
+#panel p{font-weight:500;font-size:21px;line-height:1.27;text-wrap:pretty}
+#panel p+p,#panel h1+p,#panel ul+p{margin-top:9px}
+#panel p.small{font-size:17px;line-height:1.3;color:var(--soft)}
+#panel ul{list-style:none;padding:0;margin:8px 0 0;font-size:17px;line-height:1.38;font-weight:500}
+#panel li b{font-weight:700;font-variant-numeric:tabular-nums;margin-right:7px}
+#go{display:none;margin-top:14px;background:var(--yellow);color:var(--ink);border:0;border-radius:3px;font:900 21px/1 Overpass,Arial,sans-serif;padding:17px 20px 13px;width:100%;cursor:pointer}
+#go.on{display:block}
+button:focus-visible{outline:3px solid #2c8084;outline-offset:2px}
+@media (min-aspect-ratio:1/1){
+ #panel{right:auto;left:22px;bottom:22px;width:min(430px,44vw);border-radius:3px;padding:22px 24px 20px;min-height:0}
+ #go{width:auto;min-width:190px}
+}
+@media (min-aspect-ratio:1/1) and (max-height:480px){
+ #panel{left:0;bottom:0;top:0;width:40vw;border-radius:0;padding:64px 18px 14px calc(16px + env(safe-area-inset-left));border-top:0;overflow:auto}
+ #bar{top:0}#panel h1{font-size:50px}#panel p{font-size:18px}#panel p.small,#panel ul{font-size:15.5px}#go{padding:13px 16px 10px;font-size:19px;margin-top:10px;width:100%}#top{right:auto;width:40vw;padding-left:calc(16px + env(safe-area-inset-left))}
+}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="calls"></div>
+<div id="top"><div id="clock">18:00<b></b></div><button id="snd">Sound off</button></div>
+<section id="panel" aria-live="polite"><div id="bar"></div><div id="words"><h1>Fifty of You</h1><p>Snow has shut the airport. Twelve people are stranded in the hall, more are coming, and you&rsquo;re the only one working tonight.</p></div><button id="go">Start</button></section>
+<script src="people.js"></script><script src="sim.js"></script><script src="faces.js"></script><script src="figures.js"></script><script src="paint.js"></script><script src="near.js"></script><script src="hall.js"></script><script src="sound.js"></script>
+<script type="module">
+const $ = s => document.querySelector(s), words = $('#words'), bar = $('#bar'), goB = $('#go'), clockEl = $('#clock');
+let THREE;
+try { THREE = await import('three'); } catch (e) { words.innerHTML = '<h1>Fifty of You</h1><p>The 3D part of this game couldn\u2019t load. Check your connection and open it again.</p>'; throw e; }
+const S = window.SIM, F = window.FIGURES, PEOPLE = window.PEOPLE, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const TAP = matchMedia('(pointer:coarse)').matches ? 'Tap' : 'Click';
+let gl;
+try { gl = new THREE.WebGLRenderer({ antialias: true, stencil: true, powerPreference: 'high-performance' }); } catch (e) { words.innerHTML = '<h1>Fifty of You</h1><p>This game is a 3D place, and this browser can\u2019t draw one. It should work in an up-to-date Chrome, Safari or Firefox.</p>'; throw e; }
+gl.outputColorSpace = THREE.LinearSRGBColorSpace; $('#stage').append(gl.domElement);
+const canvas = gl.domElement, scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(50, 1, .08, 400), paint = window.makePaint(THREE), hall = window.makeHall(THREE, paint, scene), snd = window.makeSound();
+
+// ------------------------------------------------------------------ figures in the scene
+const YROW = 46, TRAIL = 98, MAXY = 52;                 // rows of the pose picture: people, one child, all of you, after-images
+const lookOf = p => p.look, folk = PEOPLE.map(p => { const s = { ...p.look, id: p.id, name: p.name }; return { p, s, rig: F.rigOf(s), pose: F.restPose(), scale: s.h || 1, x: 0, z: 0, dir: 0, walk: 0, phase: 0, ask: 0, gaze: 0, asleep: 0, mesh: null, prop: null, sh: null, pitch: s.child ? 420 : s.female ? 290 - s.age * 60 : 170 - s.w * 25 }; });
+const kidOf = folk.find(f => f.s.kid), kid = { s: { child: 1, w: 1, h: .60, age: 0, id: 77, name: 'kid', style: 'puffer', nose: .6, pose: 'stand', ...kidOf.s.kid } }; kid.rig = F.rigOf(kid.s); kid.pose = F.restPose();
+const flat = (geo, mat, order = 0) => { const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.renderOrder = order; scene.add(m); return m; };
+function buildPerson(f) {
+  if (f.mesh) return;
+  const g = paint.geometry(F.figure(f.s, false)); f.mesh = flat(g, paint.skinned()); f.mesh.material.uniforms.uRow.value = f.p.id; f.sh = flat(paint.geometry(F.figure(f.s, false, .5)), paint.shadow(), 1); f.sh.material.uniforms.uRow.value = f.p.id;
+  const q = F.prop(f.s); if (q) f.prop = flat(paint.geometry(q, true), hall.mat);
+  if (f === kidOf) { const k = paint.geometry(F.figure(kid.s, false)); kid.mesh = flat(k, paint.skinned()); kid.mesh.material.uniforms.uRow.value = 44; kid.sh = flat(paint.geometry(F.figure(kid.s, false, .5)), paint.shadow(), 1); kid.sh.material.uniforms.uRow.value = 44; }
+}
+const dropPerson = f => { for (const k of ['mesh', 'sh', 'prop']) if (f[k]) f[k].visible = false; };
+const inst = (geo, mat, n, order = 0) => { const g = new THREE.InstancedBufferGeometry(); g.index = geo.index; for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); const a = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute('who', a); g.instanceCount = 0; const m = flat(g, mat, order); m.who = a; return m; };
+const yRig = F.rigOf(F.YOU), yLow = paint.geometry(F.figure(F.YOU, false)), near = window.makeNear(THREE, paint, scene, gl); near.ask('you', F.YOU);
+const youMesh = inst(yLow, paint.skinned(true), 90), youShadow = inst(paint.geometry(F.figure(F.YOU, false, .5)), paint.shadow(true), 90, 1);
+const blankets = inst(paint.geometry(F.blanket()), Object.assign(paint.skinned(true), { defines: { MANY: 1, WIDE: 1 } }), 46);
+// the numbers on the coats
+const digits = document.createElement('canvas'); digits.width = 1280; digits.height = 256; const dTex = new THREE.CanvasTexture(digits); dTex.anisotropy = 8;
+function drawDigits() { const g = digits.getContext('2d'); g.clearRect(0, 0, 1280, 256); g.fillStyle = '#fff'; g.font = '900 262px Overpass,Arial,sans-serif'; g.textAlign = 'center'; for (let k = 0; k < 10; k++) { g.save(); g.translate(k * 128 + 64, 226); const w = g.measureText(k).width; g.scale(Math.min(1, 122 / w), 1.16); g.fillText(k, 0, 0); g.restore(); } dTex.needsUpdate = true; }
+const numMat = new THREE.ShaderMaterial({ defines: { MANY: 1 }, uniforms: { ...paint.u, uDigits: { value: dTex }, uRow: { value: 0 } }, transparent: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -12,
+  vertexShader: paint.skinV + `attribute float slot; varying vec2 vU; varying float vD; void main(){ float n=floor(who.y+.5); float tens=floor(n/10.),ones=n-tens*10.; float show=n<.5?0.:(n<9.5?step(1.5,slot):step(slot,1.5)); float d=slot<.5?tens:ones; vU=vec2((uv.x+d)/10.,uv.y); vD=who.w; mat4 A=bone(who.x,joints.x); vec4 p=A*vec4((position+vec3(0.,0.,position.z<0.?-.006:.004))*show,1.); vP=p.xyz; vC=color; vN=normal; gl_Position=show>.5?projectionMatrix*viewMatrix*p:vec4(2.,2.,2.,1.); }`,
+  fragmentShader: `precision highp float; varying vec2 vU; varying float vD; varying vec3 vC,vN,vP; uniform sampler2D uDigits; ${paint.light} void main(){ float a=texture2D(uDigits,vU).a; if(a<.35) discard; gl_FragColor=vec4(finish(vec3(.012,.018,.022),vP),smoothstep(.35,.6,a)); }` });
+const numbers = inst(paint.geometry(F.numberPatch(F.YOU)), numMat, 60, 2);
+document.fonts?.load('900 40px Overpass').then(() => { drawDigits(); hall.setBoard(hhmm(G.min)); }).catch(() => {}); drawDigits();
+// a ring on the carpet under whoever is picked out
+const ring = flat(new THREE.RingGeometry(.42, .52, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffcf3a', transparent: true, depthWrite: false, toneMapped: false }), 1); ring.visible = false;
+// numbers painted on the carpet for the line-up
+const floorNums = []; function floorNumber(text, x, z, size = .8) { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#f4eddd'; g.font = '900 100px Overpass,Arial,sans-serif'; g.textAlign = 'center'; g.fillText(text, 64, 98); const m = flat(new THREE.PlaneGeometry(size, size).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, toneMapped: false }), 1); m.position.set(x, .02, z); floorNums.push(m); }
+
+// ------------------------------------------------------------------ the state of play
+const G = { mode: 'title', t: 0, min: 18 * 60, night: null, me: null, v: new Map(), first: 0, sat: new Set(), pan: [0, 0], pull: 0, close: 0, focus: null, note: '', noteT: 0, light: 0, lightTo: 0, quota: 0, hold: null, picked: null, trails: [], shown: '' };
+const hhmm = m => { m = ((m % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(Math.floor(m % 60)).padStart(2, '0'); };
+const NUM = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'], num = n => n < 13 ? NUM[n] : String(n), Cap = s => s[0].toUpperCase() + s.slice(1), esc = s => s;
+const nameOf = id => PEOPLE[id].name, person = id => S.byId(G.night, id), listNames = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+const no = a => a.id === 1 ? 'you' : 'No. ' + a.id;
+function say(html, btn, act) { if (html !== G.shown) { words.innerHTML = html; G.shown = html; } goB.classList.toggle('on', !!btn); if (btn) goB.textContent = btn; G.act = act || null; layout(); }
+goB.onclick = () => { const a = G.act; if (a) { G.act = null; a(); } };
+$('#snd').onclick = () => { $('#snd').textContent = snd.toggle() ? 'Sound on' : 'Sound off'; };
+
+function newNight(seed) {
+  for (const f of folk) { dropPerson(f); Object.assign(f, { on: false, pin: null, asleep: 0, ask: 0, walk: 0, stand: false }); } if (kid.mesh) kid.mesh.visible = kid.sh.visible = false;
+  G.night = S.createNight(seed); G.v.clear(); G.sat.clear(); G.me = S.addYou(G.night, null, S.START[0], S.START[1]); see(G.me); G.first = 0; G.min = 18 * 60; G.light = G.lightTo = 0; G.pan = [0, 0]; G.close = 0; G.focus = null; G.picked = null; G.tested = null; G.kept = null; G.taxiGone = 0; G.planeGone = 0; G.hidden = new Set(); hall.taxi.visible = true; hall.taxi.position.set(4.7, 0, -25.4); hall.planes[0].position.set(17, 0, -78); hall.planes[0].rotation.set(0, -.9, 0);
+  floorNums.splice(0).forEach(m => { scene.remove(m); m.geometry.dispose(); m.material.dispose(); });
+  hall.setBoard('18:00'); G.mode = 'title'; hall.sign(true);
+  for (const q of PEOPLE) if (q.wave === 0) { const f = folk[q.id], s = S.SPOTS[q.name]; buildPerson(f); show(f, s[0], s[1], s[2]); }
+}
+function show(f, x, z, dir) { Object.assign(f, { on: true, x, z, dir, hx: x, hz: z, hdir: dir }); for (const k of ['mesh', 'sh', 'prop']) if (f[k]) f[k].visible = true; if (f === kidOf) kid.mesh.visible = kid.sh.visible = true; }
+function see(a) { let v = G.v.get(a.id); if (!v) G.v.set(a.id, v = { x: a.x, z: a.z, dir: Math.PI, face: Math.PI, gx: a.x, gz: a.z, walk: 0, phase: Math.random() * 6, attend: 0, low: 0, num: a.id, pose: F.restPose(), stepT: 0 }); return v; }
+
+// ------------------------------------------------------------------ an hour of the night
+function startHour(h) {
+  if (h) G.past.push(...G.me.done);
+  G.mode = 'hour'; G.lastSettled = 0; G.pan = [0, 0]; G.pull = 0; G.close = 0; G.focus = null; G.picked = null; ring.visible = false; G.acc = 0; G.told = {};
+  for (const a of G.night.yous) { const v = see(a); a.x = v.gx; a.z = v.gz; }
+  S.startHour(G.night, h); G.lightTo = [0, 1, 2, 3, 3.9][h]; snd.chime(); snd.storm([.3, .5, .8, 1, .4][h]);
+  for (const p of G.night.people) { const f = folk[p.id]; if (!f.on && !p.gone) { buildPerson(f); show(f, p.x, p.z, p.sdir); } f.pin = null; }
+  G.note = h ? `<h2>${hhmm(S.CLOCK[h] * 60)}</h2><p>${Cap(num(PEOPLE.filter(q => q.wave === h).length))} more people. ${h === 1 ? 'You each choose who to go to.' : h === 4 ? 'There are fifty of you now.' : `There are ${num(G.night.yous.length)} of you.`}</p>` : `<p>${TAP} somebody to go to them.</p><p class="small">Drag to look down the hall.</p>`; G.noteT = 6;
+  say(G.note);
+}
+function sendMe(id) {
+  if (G.mode !== 'hour' || !G.night.running) return; const p = person(id); if (!S.open(p) || G.me.target === id) return;
+  S.go(G.night, G.me, id); G.focus = id; G.pan = [0, 0]; G.pull = 0; G.close = Math.min(G.close, .25); G.noteT = 0; G.line = -1; buildHi(folk[id]);
+}
+function events() {
+  for (const e of G.night.events.splice(0)) {
+    const n = nameOf(e.who), mine = e.by === 1, f = folk[e.who];
+    if (e.k === 'meet' && mine) { G.sat.add(e.who); f.busy = 1; buildHi(f); }
+    if (e.k === 'settled') { G.lastSettled = G.night.t;
+      snd.settled(mine); f.thanks = 5;
+      if (mine) { G.note = `<h2>${n}</h2><p>${PEOPLE[e.who].thanks}</p>` + (G.me.settled === 1 ? `<p class="small">A yellow blanket means they\u2019re looked after for the night.</p>` : ''); G.noteT = 7; }
+      else if (G.focus === e.who) { G.note = `<h2>${n}</h2><p class="small">No. ${e.by} got there first.</p>`; G.noteT = 3.5; }
+      if (G.focus === e.who) { G.leaveClose = mine ? 2.2 : .3; }
+    }
+    if (e.k === 'leaves') { snd.leave(); if (G.me.state !== 'listen') { G.note = `<p>${n} has given up waiting and gone out into the snow.</p>`; G.noteT = 4; } else G.told.left = n; }
+  }
+}
+function hourPanel() {
+  const me = G.me; let w = 0;
+  if (me.state === 'listen') {
+    const p = person(me.target), q = PEOPLE[p.id], f = p.heard[1] / p.need, k = Math.min(2, Math.floor(f * 3)), others = Object.keys(p.heard).some(i => i !== '1' && p.heard[i] > 2); w = f;
+    if (G.line !== k) { G.line = k; snd.say(folk[p.id].pitch, 5 + k); }
+    const extra = p.with > 2 ? `${Cap(num(p.with))} of you are standing round ${q.name}, all asking at once.` : p.with === 2 ? `Two of you are here. It takes longer.` : k === 0 && others && !q.narrates ? `${q.name} was telling another one of you this. It has to start again.` : k > 0 && G.night.hour === 0 && G.me.done.length < 3 ? `Stay for the rest, or drag to look round for somebody else.` : '';
+    say(`<h2>${q.name}</h2><p>${q.say[k]}</p>` + (extra ? `<p class="small">${extra}</p>` : ''));
+  } else if (G.noteT > 0) { say(G.note); w = 0; }
+  else if (me.state === 'walk') say(`<h2>${nameOf(me.target)}</h2><p class="small">You\u2019re on your way over.</p>`);
+  else { const c = G.night.people.filter(S.open), inn = c.filter(p => !p.out).length, o = c.length - inn; say(`<p>${inn ? `${Cap(num(inn))} ${inn === 1 ? 'person' : 'people'} still waiting${o ? `, and ${num(o)} outside at the bus stop` : ''}.` : o ? `Only the ${num(o)} at the bus stop, out in the snow.` : 'Everybody\u2019s asleep.'}</p><p class="small">${TAP} somebody to go to them.</p>`); }
+  bar.style.width = (w * 100).toFixed(1) + '%';
+}
+function hourOver() {
+  const N = G.night, h = N.hour, mine = G.me.settledHour, others = N.yous.filter(a => a.id > 1), theirs = others.reduce((s, a) => s + a.settledHour, 0), best = others.slice().sort((a, b) => b.settledHour - a.settledHour)[0], out = N.people.filter(p => p.out && !p.settled && !p.gone), here = N.people.filter(p => S.open(p) && !p.out);
+  if (h === 0) G.first = G.me.settled;
+  bar.style.width = 0; G.close = 0; G.focus = null; G.mode = 'between'; G.calls = [];
+  let t = `<h2>${hhmm(S.CLOCK[h] * 60 + N.t)}</h2><p>`;
+  if (h === 0) t += mine ? `You looked after ${num(mine)} of the twelve.` : `You didn\u2019t get to the end with anybody.`;
+  else { t += mine ? `You looked after ${num(mine)}.` : `You didn\u2019t look after anybody this hour.`; t += h === 1 ? ` Your copy looked after ${num(theirs)}.` : ` The rest of you looked after ${num(theirs)}${best.settledHour > 1 && best.settledHour > mine ? `, and No. ${best.id} did ${num(best.settledHour)} of them` : ''}.`; }
+  t += '</p>';
+  if (G.jamWith) t += `<p>There were ${num(G.jamWith.n)} of you round ${nameOf(G.jamWith.id)}, who never got to the end of a sentence.</p>`;
+  const tail = []; if (here.length) tail.push(`${Cap(num(here.length))} still waiting`); if (out.length) tail.push(`${tail.length ? '' : 'No one waiting inside, '}${num(out.length)} gone out to the bus stop in the snow`); if (tail.length) t += `<p class="small">${tail.join(', ')}.</p>`;
+  G.jamWith = null; gather(); G.lightTo += .3;
+  say(t, 'Next', () => h === 2 ? vote('taxi') : h === 4 ? vote('plane') : copying());
+}
+
+// ------------------------------------------------------------------ copying: hold any of you
+const QUOTA = [1, 3, 10, 35];
+const cols = () => wide() ? 9 : 7;
+function spot(k, n) { if (k === 0) return [0, 6.6]; k--; if (n < 7) return [[.98, 5.9], [-.98, 5.9], [.52, 4.7], [-.52, 4.7], [1.4, 4.2], [-1.4, 4.2]][k]; const c = n < 17 ? 5 : cols(), r = Math.floor(k / c), inRow = Math.min(c, n - 1 - r * c), i = k % c; return [(i - (inRow - 1) / 2) * .90 + (r % 2 ? .22 : -.22) * (inRow === c ? 1 : 0), 5.35 - r * .95]; }
+function gather() { const n = G.night.yous.length; G.night.yous.forEach((a, k) => { const v = see(a); [v.gx, v.gz] = spot(k, Math.max(n, G.plan || 0)); v.face = 0; }); }
+function copying() {
+  G.mode = 'copy'; G.quota = QUOTA[G.night.hour]; G.made = 0; G.picked = null; G.plan = G.night.yous.length + G.quota; for (const a of G.night.yous) a.pool = a === G.me ? S.useful([...G.past, ...a.done]) : S.poolOf(a); gather();
+  copyPanel();
+}
+function copyPanel() {
+  const n = G.night.yous.length, h = G.night.hour, a = G.picked;
+  if (a) return say(card(a) + (G.quota ? `<p class="small">Hold to copy ${a.id === 1 ? 'yourself' : 'this one'}. ${Cap(num(G.quota))} left to make.</p>` : ''), G.quota ? '' : hhmm(S.CLOCK[h + 1] * 60), () => startHour(h + 1));
+  if (!G.quota) return say(`<p>${Cap(num(n))} of you.</p>` + (h ? `<p class="small">${TAP} any of you to see what it was given.</p>` : `<p class="small">${(k => k ? `No. 2 was given ${num(k)} of the things you did this evening, picked at random. It has worked the rest out from ${k > 1 ? 'those' : 'that'}.` : 'You didn\u2019t go to anybody, so there was nothing to give No. 2.')(G.night.yous[1].policy.from.length)}</p>`), hhmm(S.CLOCK[h + 1] * 60), () => startHour(h + 1));
+  if (h === 0) return say(`<p>The airline lets you copy yourself.</p><p>Hold ${TAP === 'Tap' ? 'your thumb' : 'the mouse'} down on yourself.</p>`);
+  say(`<p>You can make ${num(G.quota)} more. Hold any of you to copy that one.</p><p class="small">${TAP} one first to see how it works.</p>`);
+}
+const LEAN = { far: ['walks to the far end', 'goes to whoever\u2019s nearest'], asking: ['goes to whoever\u2019s calling out', 'goes to the ones who don\u2019t ask'], waited: ['goes to whoever\u2019s waited longest', 'passes the ones who\u2019ve waited longest'], gold: ['goes to gold cards first', 'leaves the gold cards till last'], frail: ['goes to the old and the ones with children', 'leaves the old and the ones with children'], again: ['goes back to people it knows', 'doesn\u2019t go back to people'], taken: ['goes where another of you already is', 'keeps clear of the rest of you'], out: ['goes out to the bus stop', 'stays in out of the snow'] };
+function habits(a) {
+  const from = a.policy.from; if (!from.length) return 'Does nothing. You did nothing, so there was nothing to copy.';
+  const l = a.policy.w.map((w, i) => [Math.abs(w) * (i === 7 && w < 0 ? .3 : 1), S.FEATURES[i], w]).sort((x, y) => y[0] - x[0]).filter(x => x[0] > .35).slice(0, 2).map(x => LEAN[x[1]][x[2] > 0 ? 0 : 1]);
+  const v = from.filter(m => !m.seat), fin = v.filter(m => m.finished).length, rest = v.filter(m => !m.finished), av = rest.length ? Math.max(1, Math.round(rest.reduce((s, m) => s + m.stay, 0) / rest.length)) : 0;
+  const stay = !v.length ? '' : fin === v.length ? 'Stays till they\u2019re done.' : !fin ? `Leaves after about ${num(av)} minute${av === 1 ? '' : 's'}.` : `Stays to the end ${num(fin)} time${fin === 1 ? '' : 's'} in ${num(v.length)}.`;
+  return Cap(l.join(', and ') || 'goes to anybody') + '. ' + stay;
+}
+const when = m => hhmm(S.CLOCK[m.hour] * 60 + m.t);
+const deed = (m, a) => `<li><b>${when(m)}</b>${m.by !== 1 ? `No. ${m.by} ` : 'you '}${m.seat ? `gave ${nameOf(m.who)} the seat` : m.finished ? `stayed with ${nameOf(m.who)} to the end` : `left ${nameOf(m.who)} after ${num(Math.max(1, Math.round(m.stay)))} minute${Math.round(m.stay) > 1 ? 's' : ''}`}</li>`;
+function card(a) {
+  if (a.id === 1) return `<h2>You</h2><p>The first one.${G.night.hour ? ` You looked after ${num(a.settledHour)} this hour.` : ''}</p>`;
+  return `<h2>No. ${a.id}, copied from ${a.parent === 1 ? 'you' : 'No. ' + a.parent}</h2><p>${habits(a)}</p><ul>${a.policy.from.map(m => deed(m, a)).join('')}</ul>`;
+}
+function peel(src) {
+  const v = see(src), c = S.copyOf(G.night, src, v.x, v.z), w = see(c); w.x = v.x; w.z = v.z; w.dir = v.dir; w.face = 0; w.born = G.t; w.phase = 0; G.quota--; G.made++; gather(); snd.copy(c.id - 2); navigator.vibrate?.(12); G.trails.push({ a: c.id, t: G.t, x: v.x, z: v.z });
+  if (!G.quota) { G.hold = null; G.picked = null; ring.visible = false; if (c.id === 50) snd.crowd(14); }
+  copyPanel();
+}
+
+// ------------------------------------------------------------------ one seat
+function vote(kind) {
+  const ids = S.SEAT.map(n => PEOPLE.find(p => p.name === n).id), r = S.closestSplit(G.night, ids), next = kind === 'taxi' ? copying : lineUp;
+  if (!r) return next();
+  buildHi(folk[r.p.id]); buildHi(folk[r.q.id]);
+  G.mode = 'vote'; G.vote = { ...r, kind }; G.picked = null; G.plan = 0; G.hidden = new Set(G.night.people.filter(p => p !== r.p && p !== r.q && !p.gone && Math.abs(p.x) < 4.2 && p.z > -4 && p.z < 9).map(p => p.id));
+  [[r.p, -.80], [r.q, .80]].forEach(([p, x]) => { const f = folk[p.id]; f.pin = [x, 5.6, 0]; if (Math.hypot(f.x - x, f.z - 5.6) > 6) { f.x = Math.sign(x) * 4.6; f.z = 3.2; } });
+  const n = G.night.yous.length, put = (list, side) => list.forEach((id, k) => { const v = see(G.night.yous.find(a => a.id === id)), c = n > 12 ? 4 : 2; v.gx = side * (.62 + (k % c) * .80 + (n > 12 ? 0 : .1)); v.gz = 3.9 - Math.floor(k / c) * .92; v.face = 0; });
+  put(r.forP, -1); put(r.forQ, 1); r.none.forEach((id, k) => { const v = see(G.night.yous.find(a => a.id === id)); v.gx = 0; v.gz = 4 - k * .9; v.face = 0; }); const me = see(G.me); me.gx = 0; me.gz = 4.9; me.face = 0;
+  if (kind === 'plane') { G.lightTo = 4.5; G.min = 29 * 60 + 40; hall.setBoard('05:40', hall.FL.map((f, i) => i ? [...f, 'Cancelled'] : ['OSLO', '05:50', 'Boarding'])); }
+  votePanel();
+}
+function votePanel() {
+  const V = G.vote, [a, b] = [V.p, V.q], c = (l, who) => `${Cap(num(l.length))} of you would send ${nameOf(who.id)}`;
+  if (G.picked) { const p = G.picked, q = PEOPLE[p.id], h = p.heard?.[1] || 0, k = Math.min(2, Math.floor(h / p.need * 3)), who = Object.entries(p.heard || {}).filter(([i, t]) => i !== '1' && t >= p.need * .66).map(([i]) => 'No. ' + i);
+    return say(`<h2>${q.name}</h2>` + (h > .5 ? `<p>${h >= p.need * .66 ? q.say[2] : q.say[k]}</p>` + (h < p.need * .66 ? `<p class="small">That\u2019s as far as you got.</p>` : '') : `<p>You never sat with ${q.name}. ${who.length ? listNames(who.slice(0, 2)) + ' did.' : 'None of you heard the whole story.'}</p>`) + `<p class="small">Hold to give ${q.name} the seat.</p>`); }
+  say(`<p>${V.kind === 'taxi' ? 'Samir says his taxi might get through. It has room for one.' : 'One plane is getting out, with one seat left.'} ${c(V.forP, a)}. ${c(V.forQ, b)}.${V.none.length ? ` ${Cap(num(V.none.length))} can\u2019t decide.` : ''}</p><p class="small">${TAP} either of them.</p>`);
+}
+function give(p) {
+  const V = G.vote, other = p === V.p ? V.q : V.p, agree = p === V.p ? V.forP : V.forQ, against = p === V.p ? V.forQ : V.forP; S.board(G.night, V.p, V.q, p); G.mode = 'send'; G.picked = null; G.sendT = 0; G.hidden.clear(); snd.settled(true); snd.chime();
+  folk[p.id].pin = [-.3, -19, Math.PI]; folk[p.id].going = V.kind; folk[other.id].pin = null; p.how = V.kind;
+  say(`<p>${nameOf(p.id)} goes. ${nameOf(other.id)} stays.</p><p class="small">${against.length ? `The ${against.length === 1 ? 'one who' : num(against.length) + ' who'} would have sent ${nameOf(other.id)} ${against.length === 1 ? 'says' : 'say'} that\u2019s fine. You know that voice. It\u2019s yours.` : 'All of you agreed.'}</p>`, 'Next', () => { folk[p.id].on = false; dropPerson(folk[p.id]); if (folk[p.id] === kidOf) kid.mesh.visible = kid.sh.visible = false; G.night.people.forEach(q => { folk[q.id].pin = null; }); V.kind === 'taxi' ? copying() : lineUp(); });
+}
+
+// ------------------------------------------------------------------ the first hour again, for each of you
+function lineUp() {
+  G.mode = 'test'; G.min = 30 * 60 + 10; G.lightTo = 4.75; G.picked = null; G.plan = 0; gather(); G.queue = G.night.yous.filter(a => a.policy); G.hidden = new Set(G.night.people.filter(p => !p.gone && Math.abs(p.x) < 4.3 && p.z > -7 && p.z < 9).map(p => p.id));
+  say(`<p>Ten past six. The day shift only needs one of you.</p><p>So the airline gives all your copies the same test: your own first hour, alone, with the same twelve people.</p>`);
+}
+function testSome() {
+  const t0 = performance.now(); while (G.queue.length && performance.now() - t0 < 9) { const a = G.queue[0]; a.tries = (a.tries || 0) + 1; a.sum = (a.sum || 0) + S.firstHour(a.policy, 500 + a.tries * 101); if (a.tries >= 20) { a.score = a.sum / 20; G.queue.shift(); } }
+  if (!G.queue.length && G.mode === 'test' && G.t - G.testT > 5) standOnScores();
+}
+function standOnScores() {
+  G.mode = 'pick'; G.me.score = G.first; const ys = G.night.yous, copies = ys.slice(1).sort((a, b) => b.score - a.score), lo = Math.floor(Math.min(G.first, copies[copies.length - 1].score) * 2) / 2, hi = Math.max(G.first, copies[0].score), nb = Math.max(4, Math.floor((hi - lo) * 2) + 1), step = Math.min(1.35, 6.4 / nb), X = v => (Math.floor((v - lo) * 2 + 1e-6) - (nb - 1) / 2) * step;
+  const col = {}, across = step > .95 ? 2 : 1; [G.me, ...copies].forEach(a => { const x = X(a.score), k = (col[x] = (col[x] || 0) + 1) - 1, v = see(a); v.gx = x + (across > 1 ? (k % 2 - .5) * .56 : 0); v.gz = 6.4 - Math.floor(k / across) * .72; v.face = 0; });
+  for (let b = 0; b < nb; b++) { const val = lo + b / 2; if (val % 1 === 0) floorNumber(String(val), (b - (nb - 1) / 2) * step, 7.35, Math.min(.95, step * 1.1)); }
+  G.spread = (nb - 1) / 2 * step + .85; G.best = copies[0]; G.tested = copies; G.won = copies[0].score > G.first + 1e-6; G.queue2 = null;
+  const f = n => (Math.round(n * 10) / 10).toFixed(1).replace('.0', '');
+  G.f1 = f; const b = G.best;
+  say(`<p>${G.won ? `No. ${b.id} looked after ${f(b.score)} of the twelve. You looked after ${num(G.first)}.` : Math.abs(b.score - G.first) < 1e-6 ? `No. ${b.id} looked after ${num(G.first)} of the twelve, exactly as many as you.` : `None of them beat you. You looked after ${num(G.first)} of the twelve. No. ${b.id} came closest, with ${f(b.score)}.`}</p><p class="small">Each of you is standing by the number it looked after. The copies had twenty goes each, averaged. You had one.</p>`, `Look at No. ${b.id}`, () => { G.picked = b; pickPanel(); });
+}
+function difference(b) {                                 // which of your moments did this one get, or miss, that the rest didn't?
+  const all = new Map(), cs = G.tested; for (const a of cs) for (const m of a.policy.from) if (m.by === 1 && !m.seat) all.set(m, (all.get(m) || 0) + 1);
+  let best = null, bs = .28; for (const [m, n] of all) { const has = b.policy.from.includes(m), share = (n - (has ? 1 : 0)) / Math.max(1, cs.length - 1), cut = !m.finished; const s = !has && cut ? share : has && !cut ? (1 - share) * .8 : 0; if (s > bs) { bs = s; best = [m, has, n - (has ? 1 : 0)]; } }
+  if (!best) return ''; const [m, has, n] = best, nm = nameOf(m.who);
+  return has ? `It was given ${when(m)}, when you stayed with ${nm} to the end. ${n ? `Only ${num(n)} of the others ${n === 1 ? 'was' : 'were'}.` : 'None of the others were.'}` : `It was never given ${when(m)}, when you left ${nm} after ${num(Math.max(1, Math.round(m.stay)))} minutes. ${Cap(num(n))} of the others were.`;
+}
+function pickPanel() {
+  const a = G.picked, me = a.id === 1;
+  say((me ? `<h2>You</h2><p>${Cap(num(G.first))} of the twelve, on your own, the first time you\u2019d ever done it.</p>` : `<h2>No. ${a.id}, ${G.f1(a.score)} of the twelve</h2><p>${habits(a)}</p>` + (a === G.best && difference(a) ? `<p>${difference(a)}</p>` : `<ul>${a.policy.from.map(m => deed(m, a)).join('')}</ul>`)) + `<p class="small">Hold whichever of you should have the job. ${TAP} any other to look.</p>`);
+}
+
+// ------------------------------------------------------------------ morning
+function keep(a) {
+  G.kept = a; G.mode = 'flip'; G.flipT = 0; G.picked = null; ring.visible = false; snd.crowd(14); G.lightTo = 5; floorNums.forEach(m => { m.visible = false; });
+  G.crowd = { k: 0, mix: 0, same: 0 };
+  say(`<p>${a.id === 1 ? 'You keep the job.' : `No. ${a.id} gets the job.`} So the airline copies ${a.id === 1 ? 'you' : 'it'} over all the others.</p>`);
+}
+function crowdSome() {                                   // fifty alike against fifty different, all forty-four people, six goes each
+  const C = G.crowd; if (!C || C.k >= 12) return; const pols = G.night.yous.filter(a => a.policy).map(a => a.policy), keep = G.kept.policy || C.me || (C.me = S.learn(S.useful([...G.past, ...G.me.done])));
+  const r = S.crowdHour(C.k % 2 ? [keep, ...pols.map(() => keep)] : [pols[0], ...pols], 900 + (C.k >> 1)); if (C.k % 2) C.same += r.settled / 6; else C.mix += r.settled / 6; C.k++;
+}
+function verdict() {
+  const C = G.crowd, s = Math.round(C.same), m = Math.round(C.mix), who = G.kept.id === 1 ? 'fifty exact copies of you' : `fifty of No. ${G.kept.id}`;
+  return `<p>Put ${who} in a hall with all forty-four people at once, and in an hour they look after ${s === 44 ? 'every one' : num(s)}. The fifty of you who disagreed ${Math.abs(s - m) < 2 ? 'did about the same' : `managed ${m === 44 ? 'all of them' : num(m)}`}.</p>` + (m - s > 5 ? `<p class="small">They all go to the same person.</p>` : '');
+}
+function outside() {
+  const mine = G.kept.id === 1, N = G.night; G.mode = 'walkout'; G.outT = 0; G.hidden.clear(); G.min = 30 * 60 + 45;
+  let wait = N.people.filter(p => p.out && !p.gone && !p.settled); G.alone = false;
+  if (!wait.length && !mine) { const id = N.people.filter(p => p.settled === 1 && !p.gone).sort((a, b) => a.settledAt[0] - b.settledAt[0] || a.settledAt[1] - b.settledAt[1])[0]; if (id) { wait = [id]; id.x = S.SHELTER.x; id.z = S.SHELTER.z; Object.assign(folk[id.id], { x: id.x, z: id.z, pin: [id.x, id.z, 0], stand: true }); G.alone = true; } }
+  const cols = Math.min(wait.length, wide() ? 6 : 3), sp = wide() ? .78 : .66; G.busHalf = (cols - 1) / 2 * sp; wait.forEach((p, k) => { const r = Math.floor(k / cols), n = Math.min(cols, wait.length - r * cols), x = (k % cols - (n - 1) / 2) * sp + (r % 2 ? .2 : 0); p.x = x; p.z = S.SHELTER.z + 1.25 - r * .85; p.sdir = -x * .12; if (G.alone) folk[p.id].pin = [x, p.z, 0]; });
+  for (const p of N.people) if (p.out && !p.gone || G.alone && p === wait[0]) { folk[p.id].x = p.x; folk[p.id].z = p.z; }
+  N.people.forEach(p => { if (!p.out && p !== wait[0] && Math.abs(p.x) < 2.2 && p.z < -7) G.hidden.add(p.id); });
+  wait.slice(0, 4).forEach(p => buildHi(folk[p.id])); G.waiters = wait; G.heardOut = {}; G.leaver = mine ? G.best : G.me; if (mine && !G.best) G.leaver = G.night.yous[1];
+  const others = N.yous.filter(a => a !== G.leaver); others.forEach((a, k) => { const v = see(a), c = 13, r = Math.floor(k / c); v.gx = (k % c - 6) * .92 + (r % 2 ? .4 : 0); if (r === 0 && Math.abs(v.gx) < 1.2) v.gx += Math.sign(v.gx || 1) * .4; v.gz = -19.3 + r * 1.0; v.face = Math.PI; v.wait = 1.5 + k * .03; });
+  const v = see(G.leaver); v.x = 0; v.z = -12.5; v.dir = Math.PI; G.snap = true; v.path = [[0, -21.6], [.2, S.SHELTER.z + 2.6]]; v.face = Math.PI; v.gx = .2; v.gz = S.SHELTER.z + 2.6; v.num = 0; v.wait = 0; G.outsideTalk = null; snd.storm(.05); snd.dawn();
+  hall.setBoard('06:45', hall.FL.map((f, i) => [f[0], hhmm(7 * 60 + i * 15), 'On time']));
+  if (mine) say(`<p>You stay in. ${no(G.leaver)} hands in its number and goes out to wait for the bus.</p>`); else say(`<p>You hand in your number. It\u2019s stopped snowing.</p>`);
+}
+function shelterPanel() {
+  const mine = G.kept.id === 1, W = G.waiters;
+  if (mine) {
+    if (G.outT > 11) finalButton(W.length && !G.alone ? `<p>${no(G.leaver)} sits down with ${listNames(W.slice(0, 3).map(p => nameOf(p.id)))}${W.length > 3 ? ' and the others' : ''}. You can see ${W.length === 1 ? `${nameOf(W[0].id)} talking` : 'them talking'}.</p><p>Behind you the doors open. It\u2019s seven o\u2019clock, and somebody\u2019s calling.</p>` : `<p>${no(G.leaver)} stands there with its hands in its pockets.</p><p>Behind you the doors open. It\u2019s seven o\u2019clock, and somebody\u2019s calling.</p>`);
+    return;
+  }
+  const T = G.outsideTalk;
+  if (T) { const q = PEOPLE[T.id], n = q.say.length, k = Math.min(n, Math.floor(T.t / 4.2)); if (T.k !== k) { T.k = k; snd.say(folk[T.id].pitch, 6); if (k === n) { G.heardOut[T.id] = 1; const p = person(T.id); if (!p.settled) { p.settled = 1; p.settledAt = [5, 0]; p.outside = true; snd.settled(true); } } }
+    const left = W.filter(p => !G.heardOut[p.id]);
+    const line = G.alone ? ['You\u2019re the first one, aren\u2019t you? I can tell.', `You found me at ${hhmm(S.CLOCK[person(T.id).settledAt[0]] * 60 + person(T.id).settledAt[1])}. I\u2019ve had a good many of you since.`, 'They were very good. Sit down. There\u2019s no hurry.'][Math.min(2, k)] : k >= n ? q.thanks : q.say[k];
+    const html = `<h2>${q.name}</h2><p>${line}</p>`;
+    if (k >= n && !left.length) return finalButton(html); return say(html + (k >= n ? `<p class="small">${TAP} ${left.length === 1 ? nameOf(left[0].id) : 'somebody else'}. Nobody\u2019s counting.</p>` : '')); }
+  if (!W.length) { if (G.outT > 9) finalButton('<p>There\u2019s nobody at the bus stop. You sit down anyway, and the sun comes up.</p>'); return; }
+  if (G.outT > 8.5) say(`<p>${G.alone ? `${nameOf(W[0].id)} is waiting for the first bus.` : W.length === 1 ? `${nameOf(W[0].id)} is still out here. ${Object.keys(W[0].heard || {}).length ? 'None of you stayed long enough.' : 'None of you ever went over.'}` : `${Cap(num(W.length))} people are still out here. Nobody got to the end with any of them.`}</p><p class="small">${TAP} ${W.length === 1 ? nameOf(W[0].id) : 'one of them'}. You\u2019ve got all morning.</p>`);
+}
+function finalButton(html) { if (G.finalSaid) return say(html, 'The night, added up', finish); G.finalSaid = 1; say(html, 'The night, added up', finish); }
+function finish() {
+  G.mode = 'end'; const N = G.night, taxi = N.people.find(p => p.how === 'taxi'), plane = N.people.find(p => p.how === 'plane'), rest = N.people.filter(p => !p.gone), done = rest.filter(p => p.settled), mine = done.filter(p => p.settled === 1 && !p.outside), late = done.filter(p => p.outside), copies = done.length - mine.length - late.length, never = rest.length - done.length;
+  const bits = [`You looked after ${num(mine.length)}`, `the other forty-nine looked after ${num(copies)}`]; if (late.length) bits.push(`you sat with ${num(late.length)} more at the bus stop`); if (never) bits.push(`nobody got to the end with ${listNames(rest.filter(p => !p.settled).map(p => nameOf(p.id)))}`);
+  const go = [taxi && `${nameOf(taxi.id)} took the taxi`, plane && `${nameOf(plane.id)} took the plane`].filter(Boolean);
+  say(`<h2>Forty-four people, fifty of you</h2><p>${bits.join(', ')}.${go.length ? ' ' + go.join(' and ') + '.' : ''}</p>` + verdict(), 'Another night', () => { G.finalSaid = 0; newNight(Date.now() % 1e9); begin(); });
+}
+
+// ------------------------------------------------------------------ hands
+const wide = () => innerWidth > innerHeight;
+const tmp = new THREE.Vector3(); let W = 1, H = 1, box = { x: 0, y: 0, w: 1, h: 1 };
+function screenOf(x, y, z) { tmp.set(x, y, z).project(cam); return [(tmp.x * .5 + .5) * W, (-tmp.y * .5 + .5) * H, tmp.z < 1 && tmp.z > -1]; }
+const headY = f => (f.pose.y + 1.55) * f.scale;
+function nearest(list, at, X, Y, slack = 34) { let b = null, bs = 1; for (const o of list) { const [x, y, z, h] = at(o), a = screenOf(x, y + h * .5, z), c = screenOf(x, y - h * .1, z); if (!a[2]) continue; const half = Math.abs(a[1] - c[1]) * 1.0, d = Math.hypot((X - a[0]) / (half * .55 + slack), (Y - (a[1] + c[1]) / 2) / (half + slack)); if (d < bs) { bs = d; b = o; } } return b; }
+const atPerson = p => { const f = folk[p.id]; return [f.x, headY(f) - .75 * f.scale, f.z, 1.1 * f.scale]; }, atYou = a => { const v = see(a); return [v.x, .75, v.z, 1.1]; };
+let ptr = null; const touches = new Map();
+canvas.addEventListener('pointerdown', e => { try { canvas.setPointerCapture(e.pointerId); } catch {} ptr = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: G.t, moved: false, px: G.pan[0], pz: G.pan[1] }; hit(ptr); });
+canvas.addEventListener('pointermove', e => { if (!ptr) return; ptr.x = e.clientX; ptr.y = e.clientY; if (!ptr.moved && Math.hypot(ptr.x - ptr.x0, ptr.y - ptr.y0) > 11) { ptr.moved = true; if (!ptr.on || G.mode === 'hour') { ptr.on = null; G.hold = null; } }
+  if (ptr.moved && !ptr.on && G.mode === 'hour') { const k = 17 / H; G.pan[0] = Math.max(-6, Math.min(6, ptr.px - (ptr.x - ptr.x0) * k)); G.pan[1] = Math.max(-26, Math.min(14, ptr.pz - (ptr.y - ptr.y0) * k * 1.5)); G.pull = 2.4; } });
+const up = e => { if (!ptr) return; const p = ptr; ptr = null; G.hold = null; if (!p.moved && !p.did) tap(p); };
+canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', () => { ptr = null; G.hold = null; });
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+function facing(X, Y) { let b = null, bd = 1e9; for (const a of G.night.yous) { const v = see(a), h = screenOf(v.x, 1.56, v.z), t = screenOf(v.x, 1.72, v.z), r = Math.max(16, Math.abs(h[1] - t[1]) * 1.1), d = Math.hypot(v.x - C.p.x, v.z - C.p.z); if (h[2] && Math.hypot(h[0] - X, h[1] - Y) < r && d < bd) { bd = d; b = a; } } return b; }   // whose face is under the finger
+function hit(p) {                                        // things that can be held
+  if (G.mode === 'copy' && G.quota) p.on = nearest(G.night.hour === 0 ? [G.me] : G.night.yous, atYou, p.x, p.y, 16);
+  else if (G.mode === 'vote') p.on = nearest([G.vote.p, G.vote.q], atPerson, p.x, p.y, 30);
+  else if (G.mode === 'pick' && G.sinceScores > 1.5) p.on = G.picked ? facing(p.x, p.y) || G.picked : nearest(G.night.yous, atYou, p.x, p.y, 16);
+  if (p.on) G.hold = { on: p.on, t: 0, made: 0 };
+}
+function tap(p) {
+  if (G.mode === 'hour') { const q = nearest(G.night.people.filter(S.open), atPerson, p.x, p.y); if (q && q.id !== G.me.target) sendMe(q.id); else if (!q && G.close > .3) G.pull = 3; }
+  else if (G.mode === 'copy') { const a = nearest(G.night.yous, atYou, p.x, p.y, 14); if (G.night.hour === 0 && G.quota) return; G.picked = a; copyPanel(); }
+  else if (G.mode === 'vote') { G.picked = p.on || null; votePanel(); }
+  else if (G.mode === 'pick') { if (p.on) { G.picked = p.on; pickPanel(); } }
+  else if (G.mode === 'walkout' && G.kept.id !== 1 && G.outT > 8.5) { const q = nearest(G.waiters, atPerson, p.x, p.y, 44); if (q && (!G.outsideTalk || G.outsideTalk.k >= 3 || G.outsideTalk.id !== q.id) && !G.heardOut[q.id]) { G.outsideTalk = { id: q.id, t: 0, k: -1 }; buildHi(folk[q.id]); } }
+}
+function holding(dt) {
+  const h = G.hold; if (!h) return; h.t += dt; if (h.t < .28) return; if (ptr) ptr.did = true;
+  if (G.mode === 'copy') { if (G.picked && G.picked !== h.on) G.picked = null; const q = QUOTA[G.night.hour], every = q > 20 ? .13 : q > 5 ? .32 : .7; while (G.hold && G.quota && h.t - .28 >= h.made * every) { h.made++; peel(h.on); } }
+  else if (G.mode === 'vote' || G.mode === 'pick') { if (G.picked !== h.on) { G.picked = h.on; G.mode === 'vote' ? votePanel() : pickPanel(); } bar.style.width = Math.min(100, (h.t - .28) / 1.1 * 100) + '%'; if (h.t > 1.4) { G.hold = null; bar.style.width = 0; G.mode === 'vote' ? give(h.on) : keep(h.on); } }
+}
+
+// calls: what people shout, pinned over their heads or to the edge of the screen
+const callEls = Array.from({ length: 4 }, () => { const b = document.createElement('button'); b.className = 'call'; $('#calls').append(b); b.onclick = () => { if (b.who !== undefined) sendMe(b.who); }; return b; });
+function calls(dt) {
+  const live = G.mode === 'hour' ? G.night.people.filter(p => p.asking && p.id !== G.me.target) : [], max = wide() ? 4 : 3;
+  for (const p of live) { const f = folk[p.id]; f.shoutT = (f.shoutT ?? 0) - dt; if (f.shoutT <= -5.5 + (p.id % 4)) { f.shoutT = 3.6; if (Math.random() < .5) snd.call(f.pitch); } }
+  for (const p of G.night.people) if (!p.asking) folk[p.id].shoutT = p.id % 3 * -1.7;
+  const want = live.filter(p => folk[p.id].shoutT > 0).slice(0, max), used = new Set(want.map(p => p.id));
+  for (const b of callEls) if (b.who !== undefined && !used.has(b.who)) { b.classList.remove('on'); b.who = undefined; b.style.pointerEvents = 'none'; }
+  const placed = [], left = wide() && H >= 480 ? $('#panel').offsetLeft + $('#panel').offsetWidth + 10 : box.x + 10;   // clear of the words
+  for (const p of want) { let b = callEls.find(b => b.who === p.id) || callEls.find(b => b.who === undefined); if (!b) continue; const f = folk[p.id]; if (b.who !== p.id) { b.who = p.id; b.textContent = PEOPLE[p.id].shout; b.w = b.offsetWidth; b.h = b.offsetHeight; b.classList.add('on'); b.style.pointerEvents = 'auto'; }
+    tmp.set(f.x, headY(f) + .34, f.z).applyMatrix4(cam.matrixWorldInverse); const behind = tmp.z > -.2; let [x, y] = screenOf(f.x, headY(f) + .34, f.z); if (behind) { x = W - x; y = box.h * .7; }
+    x = Math.max(box.x + 8, Math.min(box.x + box.w - b.w - 8, x - b.w / 2)); y = Math.max(box.y + 10, Math.min(box.y + box.h - b.h - 12, y - b.h)); if (G.close > .4) { x = x + b.w / 2 < box.x + box.w / 2 ? left : box.x + box.w - b.w - 10; y = box.y + box.h - 14 - b.h; for (let q = 0; q < 6; q++) { const r = placed.find(r => x < r[0] + r[2] + 6 && r[0] < x + b.w + 6 && y < r[1] + r[3] + 5 && r[1] < y + b.h + 5); if (!r) break; y = r[1] - b.h - 6; } } else for (let q = 0; q < 6; q++) { const r = placed.find(r => x < r[0] + r[2] + 6 && r[0] < x + b.w + 6 && y < r[1] + r[3] + 5 && r[1] < y + b.h + 5); if (!r) break; y = r[1] + r[3] + 6; if (y + b.h > box.y + box.h - 8) y = box.y + 10; } placed.push([x, y, b.w, b.h]); b.style.transform = `translate(${x | 0}px,${y | 0}px)`; }
+}
+
+// ------------------------------------------------------------------ pictures
+const closeWrap = (() => { const g = F.blanket(); g.near = 1; return inst(paint.geometry(g), paint.nearSkin(true), 3); })();
+function buildHi(f) { near.ask('p' + f.p.id, f.s); if (f === kidOf) near.ask('kid', kid.s); }
+const turn = (a, b, k) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return a + d * k; };
+function layout() {
+  W = innerWidth; H = innerHeight; const r = $('#panel').getBoundingClientRect(), T = $('#top').offsetHeight; box = wide() ? (H < 480 ? { x: r.width, y: 0, w: W - r.width, h: H } : { x: 0, y: T, w: W, h: H - T }) : { x: 0, y: T, w: W, h: H - T - r.height };
+}
+let view = { x: 0, y: 0 };
+function resize() { layout(); gl.setPixelRatio(ratio || Math.min(devicePixelRatio || 1, W * H > 9e5 ? 1.5 : 1.8)); gl.setSize(W, H, false); hall.flakes.material.uniforms.uPx.value = H / 700 * gl.getPixelRatio(); }
+addEventListener('resize', resize);
+const C = { p: new THREE.Vector3(0, 3, 16), l: new THREE.Vector3(0, 1.6, 0), fov: 50 };
+function aim() {                                         // where the camera wants to be: position, look-at, angle, quickness
+  const me = see(G.me), P = !wide(), n = G.night.yous.length, q = { p: [0, 0, 0], l: [0, 0, 0], fov: P ? 52 : 36, k: 2.4 };
+  const over = () => { const x = me.x * .7 + G.pan[0], out = me.z < -21, z = (out ? me.z : me.z * .68 - 1.6) + G.pan[1]; q.p = [x * .9, out ? 7 : P ? 11.6 : 10.4, z + (P ? 12.2 : 14.5)]; q.l = [x, .7, z - (P ? 1.6 : 1)]; };
+  if (G.mode === 'title') { const s = still ? 0 : Math.sin(G.t * .12) * .5; q.p = [.9 + s, 2.0, 11.6]; q.l = [.15, 2.45 - (P ? .2 : 0), 0]; q.fov = P ? 60 : 44; q.k = 1.5; }
+  else if (G.mode === 'hour') {
+    over(); const id = G.focus, k = G.close; if (id !== null && k > 0) {
+      const f = folk[id], p = person(id), a = G.me.state === 'listen' ? me : { x: f.x + Math.sin(p.sdir), z: f.z + Math.cos(p.sdir) }; let dx = me.x - f.x, dz = me.z - f.z; const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d; if (d > 2.2) { dx = Math.sin(f.dir); dz = Math.cos(f.dir); }
+      const sx = -dz, sz = dx, sg = (sz * 1.5 - Math.sign(f.x) * sx * .8) > 0 ? 1 : -1, hy = headY(f), told = p.heard && p.heard[1] ? Math.min(1, p.heard[1] / p.need) : 0, D = P ? 1.34 - told * .22 : 1.55 - told * .2, sd = P ? .56 : .85, e = k * k * (3 - 2 * k), c = [f.x + dx * D + sx * sg * sd, hy + .035, f.z + dz * D + sz * sg * sd], l = [f.x + (P ? 0 : dx * .1), hy - (P ? .075 : .06), f.z];
+      q.p = q.p.map((v, i) => v + (c[i] - v) * e); q.l = q.l.map((v, i) => v + (l[i] - v) * e); q.fov += ((P ? 35 : 26) - q.fov) * e; q.k = 3.2 + k * 3;
+    }
+  }
+  else if (['between', 'copy', 'test'].includes(G.mode)) { const m = Math.max(n, G.plan || 0), r = Math.ceil((m - 1) / (m < 17 ? 5 : cols())), half = m < 3 ? 1.2 : m < 7 ? 1.75 : m < 17 ? 2.5 : cols() * .5; q.fov = P ? 44 : 32; const D = Math.max(P ? 6.4 : 8, half / (Math.tan(q.fov * Math.PI / 360) * box.w / H)); q.p = [P ? .3 : 1, 1.7 + D * .22 + (m > 17 ? 1.6 : 0), 5.6 + D]; q.l = [0, 1.0, 5.4 - r * .5]; }
+  else if (G.mode === 'vote') { q.p = [0, n > 12 ? 4.9 : 2.9, n > 12 ? 14.8 : 14.3]; q.l = [0, 1.05, 4.4]; q.fov = P ? 38 : 25; if (G.picked) { const s = Math.sign(folk[G.picked.id].pin[0]); q.p = [s * .7, n > 12 ? 3.6 : 2.2, 13.4]; q.l = [s * .16, 1.12, 5]; q.fov = P ? 35 : 23; } }
+  else if (G.mode === 'send') { q.p = [.6, 4.2, 4]; q.l = [G.vote.kind === 'plane' ? .8 : 1.5, 4.6, -20]; q.fov = P ? 62 : 44; q.k = 1.4; }
+  else if (G.mode === 'pick' || G.mode === 'flip') { q.fov = P ? 40 : 28; const D = Math.max(12, (G.spread || 3.4) / (Math.tan(q.fov * Math.PI / 360) * box.w / H)); q.p = [0, 1 + D * .52, 6 + D * .86]; q.l = [0, .4, 4.6 - D * .05]; q.k = 2; if (G.picked) { const v = see(G.picked); q.p = [v.x + .20, 1.58, v.z + (P ? 1.62 : 2.1)]; q.l = [v.x, 1.45, v.z]; q.fov = P ? 30 : 24; } if (G.mode === 'flip') { q.p = [0, 5.2, 13.2]; q.l = [0, .9, 4]; q.fov = P ? 46 : 34; } }
+  else { const l = see(G.leaver), mine = G.kept.id === 1, t = G.outT;                     // outside, at sunrise
+    if (mine) { q.p = [1.5, 2.1, -13.2]; q.l = [.1, 1.55, -30]; q.fov = P ? 50 : 36; q.k = 1.3; }
+    else if (G.outsideTalk) { const f = folk[G.outsideTalk.id]; q.p = [f.x + .52, headY(f) + .03, f.z + (P ? 1.28 : 1.5)]; q.l = [f.x, headY(f) - .075, f.z]; q.fov = P ? 35 : 26; q.k = 2; }
+    else if (t < 4.6) { q.p = [P ? .55 : 1.0, 1.9, l.z + 4.4]; q.l = [l.x, 1.5, l.z - 4]; q.fov = P ? 56 : 40; q.k = 3; }
+    else if (t < 8.5) { q.p = [P ? -.35 : -1.15, 1.72, S.SHELTER.z + .1]; q.l = [P ? -.05 : .55, 2.15, -20]; q.fov = P ? 54 : 42; q.k = 2.4; }         // you turn round, and they are all at the glass
+    else { q.fov = P ? 48 : 32; const D = Math.min(8.6, Math.max(P ? 4.6 : 5.4, (G.busHalf + (P ? .62 : .95)) / (Math.tan(q.fov * Math.PI / 360) * box.w / H))); q.p = [.25, 1.7 + D * .13 + (G.waiters.length > 4 ? .5 : 0), S.SHELTER.z + 1.2 + D]; q.l = [0, 1.02, S.SHELTER.z + .8]; q.k = 1.6; }
+    if (G.mode === 'end' && !mine) { q.p = [2.2, 2.3, S.SHELTER.z + 8.4]; q.l = [-.2, 1.75, S.SHELTER.z - 2]; q.fov = P ? 54 : 40; q.k = .7; } }
+  return q;
+}
+function moveCam(dt, snap) {
+  if (G.snap) { G.snap = false; snap = true; } const q = aim(), k = snap ? 1 : 1 - Math.exp(-dt * q.k * (still ? 2.5 : 1)); C.p.lerp(tmp.set(...q.p), k); C.l.lerp(tmp.set(...q.l), k); C.fov += (q.fov - C.fov) * k; cam.position.copy(C.p); cam.fov = C.fov; cam.aspect = W / H;
+  const wantX = wide() ? (H < 480 ? -box.x / 2 : -(G.mode === 'title' ? .16 : .13) * W) : 0, wantY = H / 2 - box.y - box.h / 2; view.x += (wantX - view.x) * (snap ? 1 : 1 - Math.exp(-dt * 4)); view.y += (wantY - view.y) * (snap ? 1 : 1 - Math.exp(-dt * 4));
+  cam.setViewOffset(W, H, view.x, view.y, W, H); cam.lookAt(C.l); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+}
+const st = {}, looks = { yaw: 0, pitch: 0, k: 0 };
+function lookFrom(x, y, z, dir, at, k) { looks.yaw = turn(0, Math.atan2(at[0] - x, at[2] - z) - dir, 1); looks.pitch = Math.atan2(at[1] - y, Math.hypot(at[0] - x, at[2] - z)); looks.k = Math.abs(looks.yaw) > 1.9 ? 0 : k; return looks; }
+function drawPeople(dt) {
+  let nb = 0, nc = 0; const N = G.night;
+  near.begin(); const w = blankets.who.array;
+  for (const f of folk) {
+    if (!f.on) continue; const p = N.people.find(q => q.id === f.p.id), sim = p || {}; let gx = p ? p.x : f.hx, gz = p ? p.z : f.hz, dir = p ? p.sdir : f.hdir, moving = 0;
+    if (f.pin) { [gx, gz, dir] = f.pin; }
+    if (p && p.camein && !f.pin) { if (f.z < -21.6) [gx, gz] = [0, -21.7 + .2]; else if (f.z < -19.4 && Math.abs(f.x) < .6) [gx, gz] = [0, -19.2]; if (f.z > -19.5 && Math.hypot(p.x - f.x, p.z - f.z) < .05) p.camein = false; }
+    const dx = gx - f.x, dz = gz - f.z, d = Math.hypot(dx, dz), hour = G.mode === 'hour';
+    if (d > .02) { const v = Math.min(d, (f.going || f.pin ? (f.going ? 5.2 : 3.6) : p && p.leaving ? 1.6 : d > 1 ? 4 : 1.5) * dt); f.x += dx / d * v; f.z += dz / d * v; moving = v / Math.max(dt, .001); f.dir = turn(f.dir, Math.atan2(dx, dz), 1 - Math.exp(-dt * 9)); } else f.dir = turn(f.dir, dir, 1 - Math.exp(-dt * 5));
+    f.walk += ((moving > .3 ? Math.min(1, moving / 2.4) : 0) - f.walk) * (1 - Math.exp(-dt * 10)); f.phase += moving * dt * 3.3;
+    const asking = p && p.asking && hour, talk = hour && p && p.with > 0 && !p.settled || f.thanks > 0 || G.outsideTalk?.id === f.p.id && G.outsideTalk.k < 3; f.thanks = Math.max(0, (f.thanks || 0) - dt); f.ask += ((asking ? 1 : 0) - f.ask) * (1 - Math.exp(-dt * 6));
+    const upright = p && (p.out || p.leaving) || f.pin || f.stand || f.walk > .05, seated = f.s.pose !== 'stand', settled = p && p.settled && !p.outside, sleepy = settled && f.thanks <= 0 && !f.pin && !f.stand && G.focus !== f.p.id; f.asleep += ((sleepy ? (seated ? 1 : .55) : 0) - f.asleep) * (1 - Math.exp(-dt * .8));
+    let gaze = 0; if (p && (p.with > 0 || f.thanks > 0)) { const a = N.yous.find(a => a.target === p.id && a.state === 'listen') || (f.thanks > 0 && G.focus === p.id ? G.me : null); if (a) { const v = see(a), c = G.focus === p.id ? G.close * .62 : 0; gaze = 1; f.eyes = [v.x + (C.p.x - v.x) * c, (1.5 - (seated ? .32 : 0)) + (C.p.y - 1.5 + (seated ? .32 : 0)) * c, v.z + (C.p.z - v.z) * c]; } } if ((G.outsideTalk?.id === f.p.id || G.mode === 'vote' && f.pin) && !f.walk) { gaze = 1; f.eyes = [C.p.x, C.p.y, C.p.z]; } f.gaze += (gaze - f.gaze) * (1 - Math.exp(-dt * 5));
+    st.t = G.t; st.walk = f.walk > .04 ? f.walk : 0; st.phase = f.phase; st.ask = f.ask > .03 ? f.ask : 0; st.talk = talk ? 1 : 0; st.look = f.gaze > .02 ? lookFrom(f.x, headY(f), f.z, f.dir, f.eyes, f.gaze) : null; st.stare = 0; st.smile = f.smile = (f.smile || 0) + ((f.thanks > 0 || p && p.settled && f.gaze > .5 ? 1 : 0) - (f.smile || 0)) * (1 - Math.exp(-dt * 2)); st.asleep = f.asleep; st.settled = settled; st.attend = 0; st.low = 0; st.up = 0; st.met = p && p.with > 0;
+    const keep = f.s.pose; if (upright) f.s.pose = 'stand'; F.poseOf(f.s, st, f.pose); f.s.pose = keep;
+    const isFocus = (G.focus === f.p.id && G.close > .12) || G.outsideTalk?.id === f.p.id || G.mode === 'vote' && !!f.pin || G.mode === 'walkout' && G.outT > 8.5 && !G.outsideTalk && G.waiters.slice(0, 4).includes(p); const hide = G.hidden?.has(f.p.id) || !isFocus && (G.mode === 'walkout' || hour && G.close > .5) && Math.hypot(f.x - C.p.x, f.z - C.p.z) < (hour ? .95 : 1.5), fine = !hide && isFocus && near.show('p' + f.p.id, f.s, f.p.id);
+    f.mesh.visible = !hide && !fine; f.sh.visible = !hide && f.z > -20; F.write(paint.data, f.p.id, f.pose, f.rig, f.x, f.z, f.dir, f.scale);
+    if (f.prop) { f.prop.visible = !hide && !(f.pin && f.going); if (!f.pin) { f.prop.position.set(f.x, 0, f.z); f.prop.rotation.y = f.walk > .1 ? f.dir : (p && p.out ? f.dir : f.hdir); } if (f.s.prop === 'baby' || G.mode === 'walkout' && p && p.z < -21) f.prop.visible = false; }
+    if (f === kidOf) { st.ask = 0; st.talk = 0; st.asleep = f.asleep; st.look = f.eyes && f.gaze > .3 ? lookFrom(f.x - .4, .95, f.z + .1, f.dir + .25, f.eyes, f.gaze) : null; st.smile = 0; st.met = 0; F.poseOf(kid.s, st, kid.pose); const c = Math.cos(f.dir), s = Math.sin(f.dir), kx = f.x - c * .46 + s * .12, kz = f.z + s * .46 + c * .12; F.write(paint.data, 44, kid.pose, kid.rig, kx, kz, f.dir + .25, .60); kid.mesh.visible = !hide && !(fine && near.show('kid', kid.s, 44)); kid.sh.visible = f.sh.visible; }
+    if (p && p.settled && !hide && !f.pin) { w[nb * 4] = f.p.id; w[nb * 4 + 1] = 0; const wd = .80 + f.s.w * .20 + (f.s.style === 'puffer' ? .13 : 0); if (fine) { const q = closeWrap.who.array; q[nc * 4] = f.p.id; q[nc * 4 + 2] = wd; q[nc * 4 + 3] = 1; nc = Math.min(2, nc + 1); } else { w[nb * 4 + 2] = wd; w[nb * 4 + 3] = 1; nb++; } }
+  }
+  closeWrap.geometry.instanceCount = nc; closeWrap.who.needsUpdate = true; blankets.geometry.instanceCount = nb; blankets.who.needsUpdate = true;
+}
+function drawYous(dt) {
+  const A = youMesh.who.array, B = numbers.who.array, SH = youShadow.who.array; let n = 0, m = 0, sh = 0; const hour = G.mode === 'hour';
+  const closest = hour ? [] : G.night.yous.map(a => { const v = see(a); return [Math.hypot(v.x - C.p.x, v.z - C.p.z) + (a === G.picked ? -9 : 0), a]; }).sort((a, b) => a[0] - b[0]).filter(q => q[0] < 9.5).slice(0, G.mode === 'vote' ? 1 : 3).map(q => q[1]);
+  G.night.yous.forEach((a, k) => {
+    const v = see(a); let sp = 0, attend = 0, low = 0;
+    if (hour) { const e = 1 - Math.exp(-dt * 13), ox = v.x, oz = v.z; v.x += (a.x - v.x) * e; v.z += (a.z - v.z) * e; sp = Math.hypot(v.x - ox, v.z - oz) / Math.max(dt, .001); if (a.state === 'walk' && sp > .4) v.dir = turn(v.dir, Math.atan2(v.x - ox, v.z - oz), 1 - Math.exp(-dt * 12)); else if (a.state === 'listen') { v.dir = turn(v.dir, a.dir, 1 - Math.exp(-dt * 8)); attend = 1; const f = folk[a.target]; if (f.s.pose !== 'stand' && !person(a.target).out) low = f.s.pose === 'floor' ? 1 : .8; if (f.s.child) low = 1; } v.gx = v.x; v.gz = v.z; }
+    else { if (v.wait > 0) v.wait -= dt; else { const g = v.path && v.path.length ? v.path[0] : [v.gx, v.gz], dx = g[0] - v.x, dz = g[1] - v.z, d = Math.hypot(dx, dz), out = G.mode === 'walkout'; if (d > .03) { const s = Math.min(d, (out && a === G.leaver ? 3.1 : Math.max(2.4, Math.min(8, d * 2.2))) * dt); v.x += dx / d * s; v.z += dz / d * s; sp = s / Math.max(dt, .001); if (sp > .5) v.dir = turn(v.dir, Math.atan2(dx, dz), 1 - Math.exp(-dt * 10)); } else { if (v.path && v.path.length > 1) v.path.shift(); else v.dir = turn(v.dir, v.face, 1 - Math.exp(-dt * 6)); } }
+      if (G.mode === 'walkout' && a === G.leaver && !(G.kept.id === 1)) { if (G.outsideTalk) { const f = folk[G.outsideTalk.id]; v.gx = f.x - .75; v.gz = f.z + .85; v.face = Math.atan2(f.x - v.gx, f.z - v.gz); attend = 1; } else if (G.outT > 4.6 && G.outT < 8) v.face = 0; else { v.face = 1.9; if (G.outT > 8.5) { v.path = null; v.gx = -G.busHalf - .82; v.gz = S.SHELTER.z + 1.7; } } } }
+    v.walk += ((sp > .35 ? Math.min(1, sp / 3) : 0) - v.walk) * (1 - Math.exp(-dt * 11)); v.phase += sp * dt * 2.9; v.attend += (attend - v.attend) * (1 - Math.exp(-dt * 6)); v.low += (low - v.low) * (1 - Math.exp(-dt * 5));
+    if (a.id === 1 && sp > .8 && (v.stepT -= dt) < 0) { v.stepT = .27; snd.step(1); }
+    st.t = G.t + a.id * .73; st.walk = v.walk > .04 ? v.walk : 0; st.phase = v.phase; st.ask = 0; st.talk = 0; st.stare = 1;
+    const facing = ['between', 'copy', 'test', 'pick', 'flip'].includes(G.mode) || G.mode === 'vote' && !G.picked || G.mode === 'walkout' && a !== G.leaver && G.outT > 3 && G.outT < 9, mate = hour && a.state === 'listen' ? folk[a.target] : G.outsideTalk && a === G.leaver ? folk[G.outsideTalk.id] : null, eyeY = 1.56 - v.low * .30;
+    v.k = (v.k || 0) + ((facing || mate ? 1 : 0) - (v.k || 0)) * (1 - Math.exp(-dt * 4)); st.look = v.k > .02 && (facing || mate) ? lookFrom(v.x, eyeY, v.z, v.dir, mate ? [mate.x, headY(mate), mate.z] : [C.p.x, C.p.y, C.p.z], v.k) : null; st.smile = facing ? .7 : 0; st.asleep = 0; st.settled = 0; st.attend = v.attend; st.low = v.low; st.up = 0; st.met = 0;
+    F.YOU.id = a.id; F.poseOf(F.YOU, st, v.pose); const row = YROW + k; F.write(paint.data, row, v.pose, yRig, v.x, v.z, v.dir, 1);
+    // don't let one of you stand in front of the lens
+    const cx = v.x - C.p.x, cz = v.z - C.p.z, fx = C.l.x - C.p.x, fz = C.l.z - C.p.z, fl = Math.hypot(fx, fz) || 1, along = (cx * fx + cz * fz) / fl, across = Math.abs(cx * fz - cz * fx) / fl, tight = hour && G.close > .55 || G.mode === 'pick' && G.picked || G.outsideTalk;
+    if (tight && along > -.3 && along < fl - .35 && across < (G.mode === 'pick' ? .30 : .36) + along * .06 && a !== G.picked || Math.hypot(cx, cz) < (hour && G.close > .4 ? 1.35 : .75) && C.p.y < 2.4 && a !== G.picked) return;
+    let num = v.num; if (G.mode === 'flip' && a !== G.kept) { const t = G.flipT - 1.2 - a.id * .035; if (t > 0) num = t < .5 ? 1 + Math.floor(Math.random() * 50) : v.num = G.kept.id; if (a.id === 1 && t >= .5) v.num = num = G.kept.id; }
+    const fine = (hour ? a.id === 1 && G.close > .3 : closest.includes(a)) && near.show('you', F.YOU, row);
+    if (!fine) { A[n * 4] = row; A[n * 4 + 1] = num; A[n * 4 + 2] = 1; A[n * 4 + 3] = 1; n++; }
+    if (num) { B[m * 4] = row; B[m * 4 + 1] = num; B[m * 4 + 2] = 1; B[m * 4 + 3] = 1; m++; } if (v.z > -20.4) { SH[sh * 4] = row; sh++; }
+  });
+  // after-images while a copy peels away
+  let tr = TRAIL; G.trails = G.trails.filter(q => G.t - q.t < .5); if (!still) for (const q of G.trails.slice(-7)) { const v = G.v.get(q.a), age = (G.t - q.t) / .5; for (let j = 1; j < 4 && tr < 127; j++) { const k = j / 4 * (1 - age * .6), src = (YROW + G.night.yous.findIndex(a => a.id === q.a)) * F.JOINTS * 12, dst = tr * F.JOINTS * 12; paint.data.copyWithin(dst, src, src + F.JOINTS * 12); for (let b = 0; b < F.JOINTS; b++) { paint.data[dst + b * 12 + 3] -= (v.x - q.x) * k; paint.data[dst + b * 12 + 11] -= (v.z - q.z) * k; } A[n * 4] = tr; A[n * 4 + 1] = 0; A[n * 4 + 2] = 1; n++; tr++; } }
+  youMesh.geometry.instanceCount = n; numbers.geometry.instanceCount = m; youShadow.geometry.instanceCount = sh; youMesh.who.needsUpdate = numbers.who.needsUpdate = youShadow.who.needsUpdate = true;
+  const r = G.hold?.on && G.mode !== 'hour' ? G.hold.on : G.picked; ring.visible = !!r; if (r) { const o = r.policy !== undefined ? see(r) : folk[r.id]; ring.position.set(o.x, .03, o.z); const s = 1 + (G.hold ? Math.sin(G.t * 14) * .06 : 0); ring.scale.set(s, 1, s); }
+}
+
+function lampLight() {
+  const f = G.mode === 'hour' && G.focus !== null ? folk[G.focus] : G.outsideTalk ? folk[G.outsideTalk.id] : null, y = G.picked && G.picked.policy !== undefined ? see(G.picked) : null;
+  if (f) return near.light([f.x, headY(f) - .10, f.z], .46, cam, 0, f.z < -21); if (y) return near.light([y.x, 1.46, y.z], .46, cam, 0, false);
+  if (G.mode === 'vote') return near.light([0, 1.1, 5.4], 1.7, cam, 0, false); const m = see(G.leaver || G.me); near.light([m.x, 1.05, m.z], 1.6, cam, 0, m.z < -21);
+}
+// the departures board is either all in the picture or not in it
+function boardFits() { if (!['between', 'copy', 'test', 'vote', 'pick'].includes(G.mode)) return true; const a = screenOf(0, 11.2, -19.6), b = screenOf(0, 7.4, -19.6); return !(b[1] > box.y && a[1] < box.y); }
+
+// ------------------------------------------------------------------ one moment of the game
+function tick(dt) {
+  G.t += dt; paint.u.uTime.value = G.t; const N = G.night;
+  if (G.mode === 'hour') {
+    G.acc += dt; while (G.acc >= S.STEP - 1e-9 && N.running) { G.acc -= S.STEP; const done = G.me.done; S.step(N); if (G.me.done !== done) {} events(); }
+    G.min = S.CLOCK[N.hour] * 60 + N.t; const mt = Math.floor(G.min); if (mt !== G.lastMin) { G.lastMin = mt; if (mt % 5 === 0) hall.setBoard(hhmm(mt)); }
+    if (!ptr && G.pull > 0) { G.pull = Math.max(0, G.pull - dt); if (!G.pull && G.me.target >= 0) G.pan = [0, 0]; } const F0 = G.focus !== null && folk[G.focus], m0 = see(G.me), there = F0 && G.me.target === G.focus && (G.me.state === 'listen' || Math.hypot(m0.x - F0.x, m0.z - F0.z) < 4.2), want = !G.pull && (there || G.leaveClose > 0); G.leaveClose = Math.max(0, (G.leaveClose || 0) - dt); G.close = Math.max(0, Math.min(1, G.close + (want ? dt / (still ? .01 : 1.15) : -dt / .6)));
+    G.noteT -= dt; hourPanel();
+    if (N.hour >= 3) { const c = N.people.filter(S.open).filter(p => !p.out); const j = c.slice().sort((a, b) => b.with - a.with)[0]; if (c.length && c.length <= 4 && N.t - (G.lastSettled || 0) > 13) { G.jamWith = j.with >= 5 ? { id: j.id, n: j.with } : null; S.endHour(N); } }
+    if (!N.running) { hourOver(); }
+  }
+  if (G.mode === 'send') { G.sendT += dt; const f = folk[G.night.people.find(p => p.how === G.vote.kind).id]; if (G.vote.kind === 'taxi') { if (f.z < -18.4 && f.pin[1] > -20) f.pin = [3.0, -24.6, Math.PI / 2]; if (f.z < -24.3) { dropPerson(f); f.on = false; if (f === kidOf) kid.mesh.visible = kid.sh.visible = false; G.taxiGone = Math.max(.01, G.taxiGone); } } else { if (f.z < -18.4 && f.pin[1] > -20) f.pin = [5, -44, Math.PI]; if (f.z < -30 || G.sendT > 7) G.planeGone = Math.max(.01, G.planeGone); } }
+  if (G.taxiGone) { G.taxiGone += dt; hall.taxi.position.x = 4.7 + Math.pow(G.taxiGone, 2) * 1.1; if (hall.taxi.position.x > 60) hall.taxi.visible = false; }
+  if (G.planeGone) { G.planeGone += dt; const t = G.planeGone, p = hall.planes[0]; p.rotation.y = -Math.PI / 2 - .25; p.position.set(Math.max(-90, 34 - t * t * 1.5), Math.max(0, t - 4.2) ** 2 * .8, -70); p.rotation.x = t > 4 ? -Math.min(.22, (t - 4) * .12) : 0; p.visible = p.position.x > -89; }
+  if (G.mode === 'test') { G.testT ??= G.t; testSome(); } else G.testT = undefined;
+  G.sinceScores = G.mode === 'pick' ? (G.sinceScores || 0) + dt : 0;
+  if (G.mode === 'flip') { G.flipT += dt; if (G.flipT > 1) crowdSome(); if (G.flipT > 5.2 && G.crowd.k >= 12) outside(); }
+  if (G.mode === 'walkout') { G.outT += dt; hall.sign(G.kept.id === 1 || G.outT < 4.6); if (G.outsideTalk) G.outsideTalk.t += dt; shelterPanel(); }
+  holding(dt); G.light += (G.lightTo - G.light) * (1 - Math.exp(-dt * .7)); hall.setNight(G.light);
+  drawPeople(dt); moveCam(dt); drawYous(dt); lampLight(); if (G.mode !== 'walkout' && G.mode !== 'end') hall.sign(boardFits()); calls(dt); paint.pose.needsUpdate = true;
+  const c = `${hhmm(G.min)}<b>${N.yous.length > 1 ? N.yous.length + ' of you' : ''}</b>`; if (c !== G.clk) clockEl.innerHTML = G.clk = c;
+}
+const draw = () => gl.render(scene, cam);
+function begin() { G.past = []; G.leaver = null; G.crowd = null; startHour(0); }
+let last = 0, manual = false;
+function frame(now) { requestAnimationFrame(frame); if (manual) { last = now; if (manual === 2) { manual = true; draw(); canvas.classList.add('on'); } return; } if (document.hidden) { last = now; return; } const ms = now - last, dt = Math.min(.05, ms / 1000 || .016); last = now; pace(ms); tick(dt); draw(); if (!canvas.classList.contains('on')) canvas.classList.add('on'); ahead(now); }
+// build the detailed faces before they're needed, one at a time, when nothing's happening
+let built = 0, slow = 0, count = 0, ratio = 0;
+function ahead(now) {
+  if (G.mode !== 'hour' && now - built > 260) { const h = G.night.hour + 1, f = folk.find(f => f.p.wave <= h && !f.mesh); if (f) { buildPerson(f); dropPerson(f); if (f === kidOf) kid.mesh.visible = kid.sh.visible = false; built = now; } }
+}
+function pace(ms) { if (ms > 100) return; slow += ms; if (++count < 90) return; const av = slow / count; slow = count = 0; if (av > 26) { ratio = Math.max(.9, (ratio || gl.getPixelRatio()) * .82); gl.setPixelRatio(ratio); gl.setSize(W, H, false); } }
+document.addEventListener('visibilitychange', () => { snd.hush(document.hidden); last = performance.now(); });
+newNight(Date.now() % 1e9); say(words.innerHTML, 'Start', begin); resize(); moveCam(0, true); near.warm(cam); gl.compileAsync(scene, cam).catch(() => {});   // shaders ready before anybody needs them
+// for tests: stop the clock, step it by hand, look at the state
+window.__test = { near, outside, vote, info: () => ({ ...gl.info.render, geo: gl.info.memory.geometries }), G, S, folk, cam, manual(v = true) { manual = v; }, run(sec, dt = .05) { for (let t = 0; t < sec - 1e-9; t += dt) tick(dt); }, draw() { manual = 2; }, screen: (kind, id) => { layout(); const a = kind === 'you' ? atYou(G.night.yous.find(a => a.id === id)) : atPerson({ id }); return screenOf(a[0], a[1] + a[3] * .2, a[2]); }, newNight, begin };
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

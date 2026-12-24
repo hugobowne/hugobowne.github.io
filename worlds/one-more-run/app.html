@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>One More Run</title>
+<meta name="robots" content="noindex">
+<meta name="claude:search" content="A 3D game set in one house, cut open like a doll's house, from ten at night until seven in the morning. You have twelve agents that make car parts, a sister in the kitchen, and a car to finish before her flight. Say yes to a run and real rolling tyres pour out, floor by floor, while you dig for the brass engine pieces among them. The morning is made of whatever you said yes to.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+@font-face { font-family: Unbounded; font-weight: 500; font-display: swap; src: url(https://cdn.jsdelivr.net/npm/@fontsource/unbounded@5.3.1/files/unbounded-latin-500-normal.woff2) format('woff2'); }
+@font-face { font-family: Unbounded; font-weight: 700; font-display: swap; src: url(https://cdn.jsdelivr.net/npm/@fontsource/unbounded@5.3.1/files/unbounded-latin-700-normal.woff2) format('woff2'); }
+@font-face { font-family: Onest; font-weight: 500; font-display: swap; src: url(https://cdn.jsdelivr.net/npm/@fontsource/onest@5.3.2/files/onest-latin-500-normal.woff2) format('woff2'); }
+@font-face { font-family: Onest; font-weight: 700; font-display: swap; src: url(https://cdn.jsdelivr.net/npm/@fontsource/onest@5.3.2/files/onest-latin-700-normal.woff2) format('woff2'); }
+:root { --cream: #fff1d8; --night: #0f1845; --earth: #221c3a; --wide: Unbounded, "Arial Rounded MT Bold", "Trebuchet MS", sans-serif; --text: Onest, system-ui, -apple-system, "Segoe UI", sans-serif; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--night); color: var(--cream); font: 500 18px/1.38 var(--text); overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+[hidden] { display: none !important; }
+#still { position: fixed; inset: 0; background: #14205c url(first-tall.jpg) center / cover no-repeat; }
+@media (min-aspect-ratio: 8/10) { #still { background-image: url(first-wide.jpg); } }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; opacity: 0; transition: opacity .5s; cursor: grab; }
+.ready canvas { opacity: 1; }
+#top { position: fixed; left: 0; right: 0; top: max(14px, env(safe-area-inset-top)); text-align: center; pointer-events: none; text-shadow: 0 1px 4px rgba(10, 16, 60, .75), 0 1px 18px rgba(10, 16, 60, .75); }
+h1 { margin: 0; font: 700 clamp(19px, 5.6vw, 30px)/1.1 var(--wide); letter-spacing: -.01em; }
+#clock { font: 500 clamp(30px, 9.4vw, 52px)/1.12 var(--wide); letter-spacing: -.02em; margin-top: 2px; font-variant-numeric: tabular-nums; }
+#ap { font-size: .42em; margin-left: .22em; letter-spacing: 0; }
+#low { position: fixed; left: 0; right: 0; bottom: 0; padding: 0 22px max(18px, env(safe-area-inset-bottom)); pointer-events: none; display: flex; flex-direction: column; justify-content: flex-start; height: min(24%, 168px); }
+#low::before { content: ""; position: absolute; inset: -46px 0 0; z-index: -1; background: linear-gradient(transparent, rgba(30, 24, 54, .90) 44px); opacity: 0; transition: opacity .6s; }
+body.wash #low::before { opacity: 1; }
+#cap { opacity: 0; transition: opacity .35s; max-width: 34em; }
+#cap.in { opacity: 1; transition: none; }
+#who { display: block; font: 500 13.5px/1.3 var(--wide); margin-bottom: 2px; }
+#txt { display: block; } #txt b { font-weight: 700; color: #ffe2a4; }
+.talk #txt { font-size: 20px; line-height: 1.32; }
+#hint { opacity: 0; transition: opacity .4s; color: #ffd98a; font-weight: 700; margin-top: 6px; max-width: 34em; }
+#hint.in { opacity: 1; }
+#snd { position: fixed; right: max(10px, env(safe-area-inset-right)); top: max(10px, env(safe-area-inset-top)); width: 46px; height: 46px; border: 0; border-radius: 50%; background: rgba(20, 28, 84, .55); color: var(--cream); padding: 11px; cursor: pointer; }
+#snd svg { width: 24px; height: 24px; display: block; } #snd .wave { opacity: 0; } #snd[aria-pressed=true] .wave { opacity: 1; } #snd[aria-pressed=true] .mute { opacity: 0; }
+#back { position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); white-space: nowrap; font: 500 14px/1 var(--wide); color: #1b1537; background: #ffcf70; border: 0; border-radius: 30px; padding: 16px 22px; cursor: pointer; animation: nag 1.7s infinite; }
+@keyframes nag { 50% { background: #fff0c4; } }
+#here { position: fixed; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+#here::before { content: ""; position: absolute; left: -34px; top: -34px; width: 68px; height: 68px; border-radius: 50%; border: 3px solid #fff3cf; animation: here 1.5s infinite; }
+@keyframes here { from { transform: scale(.55); opacity: 1; } to { transform: scale(1.25); opacity: 0; } }
+#lids i { position: fixed; left: -10%; right: -10%; height: 56%; background: #070a1c; transition: transform .45s ease-in; pointer-events: none; } #lids i:first-child { top: 0; transform: translateY(-104%); border-radius: 0 0 50% 50% / 0 0 18% 18%; } #lids i:last-child { bottom: 0; transform: translateY(104%); border-radius: 50% 50% 0 0 / 18% 18% 0 0; } #lids.shut i { transform: none; }
+#shade { position: fixed; inset: 0; background: #10143a; opacity: 0; transition: opacity .6s; pointer-events: none; }
+#end { position: fixed; inset: 0; pointer-events: none; padding: max(70px, 8vh) 26px 0; background: linear-gradient(rgba(44, 24, 92, .62), rgba(62, 26, 90, .54) 38%, transparent 47%); animation: come 1.2s; } #end p { margin: 0 0 12px; max-width: 21em; font-size: clamp(19px, 5vw, 23px); line-height: 1.34; text-shadow: 0 1px 12px rgba(60, 24, 70, .75), 0 0 3px rgba(60, 24, 70, .6); opacity: 0; animation: come 1s forwards; } #end .big { font: 500 clamp(22px, 6.1vw, 38px)/1.24 var(--wide); max-width: none; margin-bottom: 18px; } #end .big b { font-weight: 700; color: #fff0a8; font-size: 1.5em; line-height: 1.1; }
+#again { pointer-events: auto; margin-top: 8px; font: 500 16px/1 var(--wide); color: #2a1740; background: #fff1d8; border: 0; border-radius: 30px; padding: 17px 26px; cursor: pointer; opacity: 0; animation: come 1s forwards; }
+@keyframes come { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.morning #clock, .morning h1 { opacity: 0; transition: opacity 1s; }
+@media (max-aspect-ratio: 8/10) and (min-width: 700px) { body { font-size: 24px; } .talk #txt { font-size: 27px; } #who, #back { font-size: 18px; } #low { height: 22%; padding: 0 40px; } #end { padding: 9vh 44px 0; } #snd { width: 60px; height: 60px; padding: 18px; } }
+button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+#sorry { position: fixed; left: 24px; right: 24px; bottom: 26%; font-size: 20px; }
+@media (min-aspect-ratio: 8/10) { #top { text-align: left; left: auto; right: 5vw; width: auto; top: 7vh; } h1 { font-size: clamp(20px, 2.6vw, 40px); } #clock { font-size: clamp(36px, 6vw, 92px); } #low { left: auto; right: 5vw; width: min(430px, 40vw); padding: 0; bottom: 7vh; height: auto; } #low::before { inset: -18px -22px; background: rgba(27, 22, 52, .80); border-radius: 26px; } body.words #low::before { opacity: 1; } body.wash:not(.words) #low::before { opacity: 0; } body.wash:not(.morning) #low { bottom: calc(3vh + 84px); } #snd { top: auto; bottom: 12px; left: 12px; right: auto; } #end { padding: 9vh 5vw 0 54vw; background: linear-gradient(90deg, transparent 34%, rgba(52, 24, 84, .56) 66%); } #back { left: auto; right: 5vw; transform: none; bottom: 3vh; } body:not(.x) #low { margin-bottom: 0; } }
+@media (min-aspect-ratio: 8/10) and (max-height: 520px) { body { font-size: 16px; } #top { top: 14px; right: 24px; } #clock { font-size: 40px; } h1 { font-size: 18px; } #low { right: 30px; bottom: 30px; width: 290px; } #low::before { inset: -10px -14px; } #back { padding: 12px 18px; } body.wash:not(.morning) #low { bottom: 78px; } .talk #txt { font-size: 17px; } #end { padding: 16px 24px 0 52vw; } #end p { font-size: 16px; margin-bottom: 6px; } #end .big { font-size: 21px; margin-bottom: 8px; } #again { padding: 13px 20px; font-size: 14px; } }
+@media (prefers-reduced-motion: reduce) { #here::before, #back { animation-duration: 4s; } }
+</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/" } }</script>
+</head>
+<body>
+<div id="still"></div>
+<canvas id="c" aria-label="A tall house at night, cut open. Garage below, kitchen in the middle, bedroom on top."></canvas>
+<div id="shade"></div>
+<div id="here" hidden></div>
+<div id="top"><h1>One More Run</h1><div id="clock">10:00<span id="ap">pm</span></div></div>
+<div id="low" aria-live="polite"><div id="cap" class="in"><span id="who" hidden></span><span id="txt">At seven you are driving your sister Inez to the airport. The car has no engine and no tyres.<br><b>You have twelve agents.</b></span></div><div id="hint"></div></div>
+<button id="back" hidden></button>
+<div id="lids"><i></i><i></i></div>
+<div id="end" hidden><div id="lines"></div><button id="again">Another night</button></div>
+<button id="snd" aria-label="Turn sound on" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path class="wave" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="mute" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+<p id="sorry" hidden>This game draws in 3D, and this browser can't. It should work in an up-to-date Chrome, Safari or Firefox.</p>
+<script src="sim.js"></script><script src="words.js"></script><script src="sound.js"></script><script src="bodies.js"></script><script src="house.js"></script><script src="people.js"></script><script src="game.js"></script>
+<script type="module">
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+window.startGame(THREE, { mergeGeometries, RoundedBoxGeometry });
+</script>
+</body>
+</html>

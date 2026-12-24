@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Quiet Floor</title>
+<meta name="robots" content="noindex">
+<meta name="claude:search" content="A game about running a company where everything has to go through you. You drag a glass lift up and down a cut-open office tower, each floor a single blazing colour, and choose who gets a ride before the daylight runs out. What you leave waiting at night has to go somewhere. Bright 3D rooms, illustrated people, low sun through round windows.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fff4e0">
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/gabarito@5.2.6/latin-400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/gabarito@5.2.6/latin-500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/gabarito@5.2.6/latin-700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/gabarito@5.2.6/latin-900.css">
+<style>
+  :root { --ink:#2c1838; --soft:#6d5474; --paper:#fff6e6; --line:#ecd9c2; --hot:#e2452c; color-scheme:light; }
+  * { box-sizing:border-box; margin:0; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; overflow:hidden; background:#f2c9a8; color:var(--ink); font:500 17px/1.32 Gabarito,"Arial Rounded MT Bold","Trebuchet MS",Arial,sans-serif; overscroll-behavior:none; }
+  button { font:inherit; color:inherit; border:0; background:none; cursor:pointer; padding:0; }
+  #still,#view { position:fixed; inset:0; width:100%; height:100%; }
+  #still { object-fit:cover; object-position:50% 50%; }
+  #view { touch-action:none; cursor:grab; opacity:0; transition:opacity .7s; outline:none; } #view.on { opacity:1; } #view:active { cursor:grabbing; }
+
+  #bar { position:fixed; z-index:5; left:0; right:0; top:0; height:calc(58px + env(safe-area-inset-top)); padding:env(safe-area-inset-top) 8px 0 14px; background:var(--paper); display:flex; align-items:center; gap:10px; transform:translateY(-110%); transition:transform .5s cubic-bezier(.2,.8,.2,1); }
+  #bar.on { transform:none; }
+  #day { font-weight:900; font-size:20px; min-width:92px; }
+  #light { flex:1; min-width:0; } #arc { display:block; width:100%; max-width:230px; height:24px; overflow:visible; } #left { font-size:14px; color:var(--soft); white-space:nowrap; line-height:1.1; }
+  #money { font-weight:900; font-size:20px; min-width:62px; text-align:right; font-variant-numeric:tabular-nums; }
+  .ic { width:44px; height:44px; display:grid; place-items:center; border-radius:50%; flex:none; } .ic svg { width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  #snd { position:fixed; z-index:8; right:8px; top:calc(7px + env(safe-area-inset-top)); background:var(--paper); }
+  #bar { padding-right:60px; }
+
+  #card { position:fixed; z-index:6; left:0; right:0; bottom:0; background:var(--paper); padding:14px 16px calc(14px + env(safe-area-inset-bottom)); min-height:212px; border-radius:22px 22px 0 0; }
+  #card h1 { font-weight:900; font-size:clamp(40px,12.2vw,54px); line-height:.94; letter-spacing:-.025em; margin:2px 0 10px; }
+  #card h2 { font-weight:900; font-size:25px; line-height:1.05; letter-spacing:-.01em; margin-bottom:6px; }
+  #card p { font-size:18px; line-height:1.34; margin-bottom:8px; text-wrap:pretty; }
+  .who { display:grid; grid-template-columns:116px 1fr; gap:0 14px; align-items:start; }
+  .face { width:116px; height:128px; border-radius:16px; overflow:hidden; display:block; }
+  .nm { font-weight:900; font-size:18px; line-height:1.1; margin-bottom:2px; } .nm + .say { margin-top:5px; } .ro { font-size:15px; color:var(--soft); line-height:1.2; margin-bottom:5px; }
+  .say { font-size:19px; line-height:1.27; text-wrap:pretty; }
+  .foot { display:flex; align-items:center; gap:10px; margin-top:12px; min-height:50px; }
+  .wants { flex:1; font-size:16px; line-height:1.2; display:flex; align-items:center; gap:8px; } .wants b { font-weight:900; }
+  .no { display:inline-grid; place-items:center; width:30px; height:30px; border-radius:9px; color:#fff; font-weight:900; font-size:19px; flex:none; }
+  .no.blank { background:#fff; box-shadow:inset 0 0 0 2.5px var(--ink); }
+  .go { background:var(--ink); color:#fff6e6; font-weight:700; font-size:19px; padding:0 22px; height:50px; border-radius:25px; white-space:nowrap; flex:none; } .go:active { transform:scale(.97); } .go.hot { background:var(--hot); } .go[disabled] { background:var(--line); color:var(--soft); }
+  .three { justify-content:space-between; gap:6px; } .three .go { padding:0 14px; font-size:17px; flex:1 1 auto; }
+  .pay { color:#1d7a4d; font-weight:900; } .out { display:grid; grid-template-columns:60px 1fr; gap:12px; margin-bottom:10px; align-items:center; } .out .face { width:60px; height:66px; border-radius:12px; } .out p { margin:0!important; font-size:17px!important; }
+  .heads { display:flex; align-items:center; gap:8px; margin-top:10px; font-size:15px; color:var(--soft); flex-wrap:wrap; } .heads button,.heads span.f { width:46px; height:46px; border-radius:14px; overflow:hidden; } .heads canvas { width:46px; height:46px; display:block; }
+  .big { font-weight:900; font-size:21px; line-height:1.18; margin-bottom:6px; }
+
+  #panel { position:fixed; z-index:4; right:0; background:var(--paper); border-radius:18px 0 0 18px; padding:5px 0; width:58px; opacity:0; pointer-events:none; transition:opacity .4s; } #panel.on { opacity:1; pointer-events:auto; }
+  #panel button { display:flex; width:58px; align-items:center; justify-content:flex-start; padding-left:7px; gap:4px; position:relative; }
+  #panel .n { width:29px; height:29px; border-radius:50%; display:grid; place-items:center; color:#fff; font-weight:900; font-size:17px; }
+  #panel .d { display:flex; flex-direction:column; flex-wrap:wrap; gap:2px; height:24px; width:15px; align-content:flex-start; justify-content:center; } #panel .d i { width:6px; height:6px; border-radius:50%; background:var(--ink); }
+  #panel .want .n { box-shadow:0 0 0 3px var(--paper),0 0 0 6px var(--ink); }
+  #car { position:absolute; left:0; width:4px; border-radius:2px; background:var(--hot); }
+
+  #tags { position:fixed; inset:0; z-index:3; pointer-events:none; overflow:hidden; } .tag { position:absolute; left:0; top:0; background:var(--paper); border-radius:11px; padding:3px 4px 4px; min-width:32px; font-weight:700; font-size:14px; line-height:1; display:flex; flex-direction:column; gap:3px; align-items:center; white-space:nowrap; will-change:transform; }
+  .tag .no { width:25px; height:25px; border-radius:8px; font-size:17px; } .tag.sel { background:var(--ink); color:#fff6e6; } .tag.solo { padding:3px; }
+  .tag.obj { pointer-events:auto; font-size:17px; padding:9px 13px; border-radius:16px; }
+  #hint { position:fixed; z-index:4; left:0; top:0; display:none; } #hint.on { display:block; } #hint svg { width:46px; height:110px; animation:up 1.5s ease-in-out infinite; } #hint.down svg { animation-name:down; }
+  @keyframes up { 0%{transform:translateY(24px);opacity:0} 30%{opacity:1} 80%{transform:translateY(-20px);opacity:1} 100%{transform:translateY(-26px);opacity:0} }
+  @keyframes down { 0%{transform:translateY(-24px);opacity:0} 30%{opacity:1} 80%{transform:translateY(20px);opacity:1} 100%{transform:translateY(26px);opacity:0} }
+  :focus-visible { outline:3px solid #2f62c9; outline-offset:2px; }
+
+  @media (min-aspect-ratio:1/1) {
+    #card { left:auto; right:0; top:0; bottom:0; width:clamp(300px,33vw,420px); min-height:0; border-radius:26px 0 0 26px; padding:20px 22px; display:flex; flex-direction:column; justify-content:center; overflow:auto; }
+    #bar { right:clamp(300px,33vw,420px); border-radius:0 0 20px 0; } #snd { right:calc(clamp(300px,33vw,420px) + 10px); }
+    #card h1 { font-size:clamp(38px,4.6vw,62px); } #panel { right:clamp(300px,33vw,420px); border-radius:18px; margin-right:8px; }
+  }
+  @media (min-aspect-ratio:1/1) and (min-height:560px) { .who { grid-template-columns:1fr; } .who .face { width:100%; height:250px; margin-bottom:12px; } .nm { font-size:22px; } .say { font-size:22px; } .foot { flex-wrap:wrap; } #card p { font-size:19px; } .out p { font-size:18px!important; } }
+  @media (min-aspect-ratio:1/1) and (max-height:559px) { #card { justify-content:flex-start; padding:12px 16px; } .who { grid-template-columns:78px 1fr; } .who .face { width:78px; height:86px; } .say { font-size:17px; } #card h1 { font-size:36px; } #card p { font-size:16px; } .foot { margin-top:8px; flex-wrap:wrap; gap:6px; } .wants { flex-basis:100%; } .ro { font-size:14px; } #bar { height:50px; } #snd { top:3px; } #card .foot { position:sticky; bottom:-12px; background:var(--paper); padding:6px 0 10px; margin-top:2px; } #panel { padding:2px 0; } }
+  @media (min-width:700px) and (max-aspect-ratio:1/1) { #card { padding:22px 28px 26px; min-height:260px; } .who { grid-template-columns:170px 1fr; gap:0 22px; } .who .face { width:170px; height:186px; } .say { font-size:25px; } .nm { font-size:23px; } .ro { font-size:18px; } #card p { font-size:22px; } #card h2 { font-size:34px; } #card h1 { font-size:76px; } .wants { font-size:19px; } .go { font-size:21px; } .heads { font-size:18px; } .out p { font-size:21px!important; } }
+  @media (max-width:359px) { .who { grid-template-columns:92px 1fr; } .who .face { width:92px; height:104px; } .say { font-size:17px; } }
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/"}}</script>
+</head>
+<body>
+<picture><source media="(min-aspect-ratio:1/1)" srcset="first-wide.jpg"><img id="still" src="first-tall.jpg" alt=""></picture>
+<canvas id="view" tabindex="0" aria-label="The tower. Drag up or down, or use the arrow keys, to move the lift."></canvas>
+<div id="tags"></div>
+<div id="hint"><svg viewBox="0 0 46 110"><path d="M23 100V22M6 40 23 14l17 26" fill="none" stroke="#2c1838" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><path d="M23 100V22M6 40 23 14l17 26" fill="none" stroke="#fff6e6" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+<div id="bar"><div id="day"></div><div id="light"><svg id="arc" viewBox="0 0 230 24" preserveAspectRatio="xMinYMid meet"></svg><div id="left"></div></div><div id="money"></div></div>
+<button id="snd" class="ic" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><g id="sw"><path d="m17 9 5 6M22 9l-5 6"/></g></svg></button>
+<div id="panel"></div>
+<div id="card" aria-live="polite">
+  <h1>The Quiet Floor</h1>
+  <p>This is your company. Everybody in it needs to get somewhere, and you’re the only one who drives the lift.</p>
+  <div class="foot"><div class="wants" id="wait">Opening the doors</div></div>
+</div>
+<script src="words.js"></script><script src="sim.js"></script><script src="people.js"></script><script src="sound.js"></script><script src="world.js"></script>
+<script type="module">
+const $ = s => document.querySelector(s), card = $('#card'), view = $('#view');
+const fail = t => { const w = $('#wait'); if (w) w.textContent = t; };
+let THREE, RoundedBoxGeometry, mergeGeometries;
+try { THREE = await import('three'); ({ RoundedBoxGeometry } = await import('three/addons/geometries/RoundedBoxGeometry.js')); ({ mergeGeometries } = await import('three/addons/utils/BufferGeometryUtils.js')); }
+catch (e) { fail('The building didn’t load. Check your connection and open it again.'); throw e; }
+let R; try { R = new THREE.WebGLRenderer({ canvas: view, antialias: true, powerPreference: 'high-performance' }); } catch (e) { fail('This needs 3D graphics, and this browser has them turned off. Another browser should manage it.'); throw e; }
+R.outputColorSpace = THREE.LinearSRGBColorSpace;
+await Promise.race([document.fonts.load('900 60px Gabarito').catch(() => 0), new Promise(r => setTimeout(r, 1500))]);
+
+const S = SIM, P = WORDS.PEOPLE, W = makeWorld(THREE, { RoundedBoxGeometry, mergeGeometries }), FH = W.FH, STILL = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const FC = W.PAL.map(p => p.key), DAY = S.DAYLIGHT, money = n => '$' + Math.round(n).toLocaleString('en-US');
+const NUM = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'], num = n => NUM[n] || String(n), Cap = s => s[0].toUpperCase() + s.slice(1);
+const first = who => ({ bank: 'Mr. Lindqvist', abara: 'Mrs. Abara', sefa: 'Sefa', milo: 'Milo', dario: 'Dario', joss: 'Joss', pilar: 'Pilar', casimir: 'Casimir', pruitt: 'Mr. Pruitt', mayor: 'Ottoline Marsh', twins: 'the Pell twins', yusuf: 'Yusuf', ren: 'Ren', anand: 'Dr. Anand', vera: 'Vera', kit: 'Kit', bram: 'Bram', odile: 'Odile', teo: 'Teo', ines: 'Ines', wen: 'Wen', agents: 'the agents' })[who];
+const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+const cam = new THREE.PerspectiveCamera(30, 1, .1, 500);
+
+// ------------------------------------------------------------------ state
+let g = null, mode = 'title', clock = 0, vis = 0, vel = 0, tgt = 0, sel = null, drag = null, traveling = false, night = 0, nightT = 0, dawn = 0, arrived = [], hallS = 0, hallT = 0, stops = [], hallAt = -1, opening = 0, endKind = null, hinted = 0;
+const lit = [1, 1, 1, 1, 1, 1, 1], litT = [1, 1, 1, 1, 1, 1, 1];
+const actors = {}; // who -> { g, x, y, z, tx, tz, floor, riding }
+const rig = { x: 3.55, y: 13.5, wide: 14, tall: 33, fov: 30, z: 0, dist: 0, hall: 0 }, rigT = { ...rig };
+const box = { l: 0, t: 0, w: 1, h: 1, cx: 0, cy: 0 };
+
+function measure() { // the part of the screen the paper doesn't cover
+  const w = innerWidth, h = innerHeight, c = card.getBoundingClientRect(), side = w >= h, b = $('#bar').classList.contains('on') ? $('#bar').offsetHeight : 0;
+  box.l = 0; box.t = side ? (b ? b : 0) : b; box.w = side ? c.left : w; box.h = (side ? h : Math.max(180, h - c.height)) - box.t;
+}
+function resize() { const w = innerWidth, h = innerHeight; R.setPixelRatio(Math.min(devicePixelRatio || 1, quality)); R.setSize(w, h, false); cam.aspect = w / h; measure(); layPanel(); }
+let quality = 1.75; addEventListener('resize', () => resize());
+new ResizeObserver(() => { measure(); layPanel(); }).observe(card);
+
+// ------------------------------------------------------------------ light through the day
+const K = (t, th, hr, sc, am, dy) => ({ t, top: new THREE.Color(th), hor: new THREE.Color(hr), sun: new THREE.Color(sc), amb: new THREE.Color(am), day: dy });
+const SKY = [K(0, '#46b4ea', '#ffc99a', '#ffb877', '#fff0e2', 1), K(3, '#33a0ec', '#d8f3ea', '#ffe2ac', '#ffffff', 1), K(6.5, '#2a92ea', '#c4ecf6', '#fff0cf', '#ffffff', 1), K(9.5, '#4a83dc', '#ffd9a0', '#ffc06a', '#fff2e0', 1), K(12, '#7a4fc4', '#ff8a4a', '#ff7a35', '#ffc9b4', 1.05)];
+const NIGHT = K(0, '#0f1a5c', '#4a3585', '#7a6ad0', '#4a56a8', 0), RISE = K(0, '#59b7ea', '#ff9f86', '#ffa552', '#e6d6f6', 1.25);
+const mixK = (a, b, t, o) => { for (const k of ['top', 'hor', 'sun', 'amb']) o[k].copy(a[k]).lerp(b[k], t); o.day = a.day + (b.day - a.day) * t; return o; }, now = K(0, '#000', '#000', '#000', '#000', 1);
+function daylight() {
+  const used = g ? DAY - lightNow() : 1.2; let i = 0; const u = Math.max(0, Math.min(12, mode === 'title' ? .6 + Math.sin(clock * .05) * .5 : used)); while (i < SKY.length - 2 && SKY[i + 1].t < u) i++;
+  mixK(SKY[i], SKY[i + 1], (u - SKY[i].t) / (SKY[i + 1].t - SKY[i].t), now); const f = u / 12, v = W.sky.uSun.value;
+  v.set(-.72 + 1.44 * f, .16 + Math.sin(f * Math.PI) * .4 - f * .07, -1);
+  if (night > 0) { mixK(now, NIGHT, night, now); }
+  if (dawn > 0) { mixK(now, RISE, dawn, now); v.lerp(new THREE.Vector3(.012, rig.hall > .02 ? .062 : .2, -1), dawn); }
+  v.normalize(); W.sky.uTop.value.copy(now.top); W.sky.uHor.value.copy(now.hor); W.sky.uSunCol.value.copy(now.sun); W.sky.uAmb.value.copy(now.amb).multiplyScalar(1 - night * (1 - dawn) * .62); W.sky.uDay.value = now.day * (1 - night * (1 - dawn));
+  const nn = night * (1 - dawn); W.cityU.uNight.value = Math.max(nn, Math.max(0, (u - 10.4) / 1.6) * .6 * (1 - dawn)); W.skyMesh.material.uniforms.uNight.value = nn;
+  const lamps = .42 + Math.max(0, (u - 7) / 5) * .55 + nn * .3; for (let k = 0; k < 7; k++) { W.rooms[k].mat.uniforms.uLit.value = lit[k] * lamps; W.rooms[k].mat.uniforms.uOpen.value = mode === 'end' ? 1 - Math.min(1, lit[k]) : 0; W.haloU.uOnF.value[k] = lit[k] * (.35 + lamps * .7); } W.exLit.value = .3 + nn; W.cityU.mesh.position.y = rig.hall > .5 ? -11 : 0;
+}
+const lightNow = () => { if (!g || g.day === 4) return DAY; return drag && drag.lift ? g.light - Math.abs(tgt - g.pos) : traveling ? g.light + Math.abs(vis - g.pos) : g.light; };
+
+// ------------------------------------------------------------------ people
+function put(who, floor, x, z) { let a = actors[who]; if (!a) { a = actors[who] = { g: W.person(who), who }; } Object.assign(a, { floor, x, z, tx: x, tz: z, riding: false, on: true }); a.y = (floor === 'q' ? 4 : S.POS[floor]) * FH; return a; }
+function removeActor(who) { const a = actors[who]; if (a) { W.drop(a.g); delete actors[who]; } }
+const queueX = (i, l) => { let x = .62; for (let k = 0; k < i; k++) x += (l[k].who === 'twins' ? 1.15 : .72); return x + (l[i].who === 'twins' ? .28 : 0); };
+function lineUp() { for (let f = 0; f < 7; f++) { const l = S.waitingAt(g, f); l.forEach((a, i) => { const k = actors[a.who]; if (k && !k.riding) { k.tx = queueX(i, l); k.tz = -.8 - (i % 2) * .32; } }); } g.cabin.forEach((a, i) => { const k = actors[a.who]; if (k) { k.riding = true; k.tx = i ? -.5 : -1.36; k.tz = -.95 - i * .14; } }); }
+const HOME = { 0: [5.1, -3.3], 1: [2.15, -2.5], 2: [2.4, -2.0], 3: [6.2, -3.9], 4: [1.9, -1.7], 5: [1.7, -2.6] };
+function stage() {
+  for (const w of Object.keys(actors)) removeActor(w); if (g.day < 4) for (const w in P) { const p = P[w]; if (p.home !== undefined && !g.gone[w] && !g.waiting.some(a => a.who === w)) put(w, p.home, ...HOME[p.home]); }
+  for (let f = 0; f < 7; f++) S.waitingAt(g, f).forEach((a, i, l) => put(a.who, f, queueX(i, l), -.8 - (i % 2) * .32));
+  (g.self || []).forEach((a, i) => put(a.who, a.to, 3.4 + i * .7, -1.5)); syncTags();
+}
+function moveActors(dt) {
+  for (const w in actors) { const a = actors[w], dx = a.tx - a.x, dz = a.tz - a.z, d = Math.hypot(dx, dz), sp = 2.7 * dt; if (d > .004) { const k = Math.min(1, sp / d); a.x += dx * k; a.z += dz * k; a.ph = (a.ph || 0) + dt * 11; if (Math.sin(a.ph) > .9) SND.step(); } else a.ph = 0;
+    const y = a.riding ? W.lift.position.y + .08 : a.y + (a.floor === 'q' ? 0 : 0), hop = a.ph ? Math.abs(Math.sin(a.ph)) * .055 : 0; a.g.position.set(a.x, y + hop, a.z); a.g.children[0].rotation.z = a.ph ? Math.sin(a.ph) * .035 : 0;
+    if (a.gone) { a.fade = (a.fade === undefined ? 1 : a.fade) - dt * 1.6; a.g.children[0].material.uniforms.uA.value = Math.max(0, a.fade); if (a.fade <= 0) { removeActor(w); continue; } }
+    const t = a.g.children[0].material.uniforms, f = typeof a.floor === 'number' ? a.floor : -1, c = t.uTint.value; const am = W.sky.uAmb.value; if (a.hall) c.setRGB(1.0, .9, .84); else { const l = f >= 0 && !a.riding ? lit[f] : .8, L0 = .5 + .3 * l * (1 + night * .2); c.setRGB(am.r * .56 + L0 * .46, am.g * .56 + L0 * .4, am.b * .56 + L0 * .33); } t.uRim.value = a.riding ? .35 : 1; a.g.children[2].visible = !a.riding; a.g.children[1].visible = !a.dead; }
+}
+// The little tickets over people's heads
+const tagsEl = $('#tags'), tags = {};
+const badge = to => to === 'q' ? '<span class="no blank"></span>' : `<span class="no" style="background:${FC[to]}">${to}</span>`;
+function syncTags() { const want = {}; if (g && mode === 'play') for (const a of g.waiting.concat(g.cabin)) want[a.who] = a; for (const w in tags) if (!want[w]) { tags[w].remove(); delete tags[w]; }
+  for (const w in want) { const a = want[w], fee = S.person(a).fee; if (!tags[w]) { tags[w] = document.createElement('div'); tagsEl.append(tags[w]); } const e = tags[w]; e.className = 'tag' + (sel === a ? ' sel' : '') + (fee ? '' : ' solo'); e.innerHTML = badge(a.to) + (fee ? money(fee) : ''); } }
+const v3 = new THREE.Vector3(); function toScreen(x, y, z) { v3.set(x, y, z).project(cam); return [(v3.x * .5 + .5) * innerWidth, (-v3.y * .5 + .5) * innerHeight, v3.z]; }
+function moveTags() { const T = PEOPLE.TALL; for (const w in tags) { const a = actors[w]; if (!a) continue; const p = toScreen(a.x, a.g.position.y + (T[w] || 170) / 100 + .1, a.z), e = tags[w], show = p[1] > box.t + 6 && p[1] < box.t + box.h + 10; e.style.display = show ? '' : 'none'; if (show) e.style.transform = `translate(${p[0]}px,${p[1]}px) translate(-50%,-100%)`; }
+  for (const o of objTags) { const p = toScreen(...o.at()); o.el.style.transform = `translate(${p[0]}px,${p[1]}px) translate(-50%,-50%)`; } }
+const objTags = [];
+
+// ------------------------------------------------------------------ paper
+function face(cv, who, o = {}) { const r = Math.min(devicePixelRatio || 1, 2.5), b = cv.getBoundingClientRect(), w = b.width || 116, h = b.height || 128; if (cv.width !== Math.round(w * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); } const x = cv.getContext('2d'); x.fillStyle = cv.dataset.bg || '#f7b51a'; x.fillRect(0, 0, cv.width, cv.height); const m = Math.min(cv.width, cv.height * (who === 'twins' ? 1.45 : .98)); x.save(); x.translate((cv.width - m) / 2, 0); PEOPLE.bust(x, m, cv.height, who, o); x.restore(); }
+let speaking = 0; function drawFaces() { card.querySelectorAll('canvas[data-who]').forEach(c => face(c, c.dataset.who)); speaking = 1.5; }
+function faces(dt) { // the one who's talking blinks, and moves their mouth for a moment
+  const c = card.querySelector('.who canvas'); if (!c) return; speaking = Math.max(0, speaking - dt); const b = clock % 3.7, bl = b < .09 || (b > .3 && b < .36 && clock % 7 > 3.7) ? 1 : 0, tk = speaking > 0 && !STILL ? Math.max(0, Math.sin(clock * 17) * .5 + Math.sin(clock * 9.3) * .5) : 0, k = bl + '|' + tk.toFixed(1); if (c._k !== k) { c._k = k; face(c, c.dataset.who, { blink: bl, talk: tk, caret: clock % 1 < .55 ? 1 : 0 }); }
+}
+const cv = (who, bg) => `<canvas class="face" data-who="${who}" data-bg="${bg}"></canvas>`;
+function paper(html) { card.innerHTML = html; drawFaces(); measure(); }
+const floorName = f => WORDS.FLOORS[f].name, bgFor = a => a.who === 'agents' ? '#3a72dc' : a.to === 'q' ? '#efdcc4' : FC[a.from];
+function heads(l, label) { return l.length ? `<div class="heads">${label ? label + ' ' : ''}${l.map(a => `<button data-act="pick" data-id="${a.id}" aria-label="${P[a.who].name}"><canvas data-who="${a.who}" data-bg="${bgFor(a)}"></canvas></button>`).join('')}</div>` : ''; }
+function showPerson(a) {
+  sel = a; const p = P[a.who], ride = g.cabin.includes(a), here = S.waitingAt(g, S.FLOOR_AT[g.pos]).includes(a), full = g.cabin.length >= S.SEATS;
+  const others = S.waitingAt(g, a.from).filter(b => b !== a && !ride);
+  let act = ''; if (ride) act = a.from === S.FLOOR_AT[g.pos] ? `<button class="go" data-act="out">Step out</button>` : ''; else if (here) act = full ? `<button class="go" disabled>Lift’s full</button>` : `<button class="go" data-act="in">Come in</button>`;
+  const where = a.to === 'q' ? '<span>There’s no number on the card.</span>' : `<span>${a.to === 6 ? (ride ? 'Going up to <b>you</b>' : 'Wants <b>you</b>') : `${ride ? 'Going to' : 'Wants'} <b>${floorName(a.to)}</b>`}${p.fee ? `<br>Pays <b>${money(p.fee)}</b>` : ''}</span>`;
+  paper(`<div class="who">${cv(a.who, bgFor(a))}<div><div class="nm">${p.name}</div><div class="ro">${p.role}</div><div class="say">${S.sayOf(g, a)}</div></div></div><div class="foot"><div class="wants">${badge(a.to)}${where}</div>${act}</div>${heads(others, 'Also here')}`);
+  syncTags();
+}
+function showFloor() {
+  sel = null; const f = S.FLOOR_AT[g.pos]; syncTags(); let h = '';
+  if (arrived.length) { h = arrived.map(d => `<div class="out">${cv(d.ask.who, FC[d.ask.to])}<p>${d.ask.done}${d.pay ? ` <span class="pay">${money(d.pay)}</span>` : ''}${d.half ? `<br><span class="ro">Half pay. Nobody’s at ${first(S.staffOf(d.ask.to))}’s desk.</span>` : ''}</p></div>`).join(''); }
+  else if (f === 'q') h = g.day < 4 ? `<h2>Between 3 and 4</h2><p>${WORDS.GAP[g.day]}</p>` : '';
+  else { const s = S.staffOf(f), away = s && g.gone[s]; h = `<h2>${f === 6 ? 'Your floor' : floorName(f)}</h2><p>${f === 6 ? 'Your desk. The chair’s still warm from yesterday.' : away ? `Nobody’s heard from ${first(s)} since ${WORDS.DAYS[g.gone[s] - 1]}.` : f === 5 ? 'The agents work here. They’re software, so there’s nobody in the chairs. When a lamp’s lit, one of them is thinking.' : 'Nobody waiting.'}</p>`; }
+  const w = f === 'q' ? [] : S.waitingAt(g, f); h += heads(w, arrived.length ? 'Waiting here' : '');
+  if (g.cabin.length) h += `<div class="heads">In the lift ${g.cabin.map(a => `<button data-act="pick" data-id="${a.id}" aria-label="${P[a.who].name}"><canvas data-who="${a.who}" data-bg="${bgFor(a)}"></canvas></button>${badge(a.to)}`).join('')}</div>`;
+  else if (!w.length && g.day < 4) h += `<div class="heads">The dots beside the floor numbers are people waiting.</div>`; paper(h);
+}
+function settle() { // the lift has stopped somewhere
+  if (mode !== 'play') return; const f = S.FLOOR_AT[g.pos]; SND.ding(f);
+  if (g.day === 4) { if (f === 'q') return openUp(); }
+  else if (f === 'q') { if (g.day) SND.knock(); }
+  arrived = S.arrive(g); for (const d of arrived) { const a = actors[d.ask.who]; if (a) { const n = Object.values(actors).filter(o => o.floor === f && !o.riding && o.tz < -1.4).length; Object.assign(a, { riding: false, floor: f, y: S.POS[f] * FH, tx: P[d.ask.who].home === f ? HOME[f][0] : 2.2 + n * .7, tz: -1.7 }); } if (d.pay) SND.pay(); else SND.kind(); }
+  if (arrived.length && hinted < 9) hinted = 9; lineUp(); syncTags(); hud(); layPanel();
+  const w = f === 'q' ? [] : S.waitingAt(g, f); if (g.day < 4 && !S.canStillHelp(g)) return sunset(); if (arrived.length || !w.length) showFloor(); else showPerson(w[0]); aim();
+}
+function hud() { $('#day').textContent = g ? WORDS.DAYS[g.day] : ''; if (!g) return; $('#money').textContent = g.day < 4 ? money(g.yours[g.day]) : ''; drawArc(); }
+let arcK = ''; function drawArc() { const n = lightNow(), k = n.toFixed(1) + g.day + night.toFixed(1); if (k === arcK) return; arcK = k; let s = ''; const u = DAY - n; for (let i = 0; i <= DAY; i++) { const x = 9 + i * 212 / DAY, y = 21 - Math.sin(i / DAY * Math.PI) * 15; s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${i < u - .01 ? 1.7 : 2.7}" fill="${i < u - .01 ? '#dcc6b4' : '#2c1838'}"/>`; } const x = 9 + u * 212 / DAY, y = 21 - Math.sin(u / DAY * Math.PI) * 15; if (g.day < 4) $('#arc').innerHTML = s + `<circle cx="${x}" cy="${y}" r="8.5" fill="#ff9d2e" stroke="#fff6e6" stroke-width="2"/>`; else $('#arc').innerHTML = ''; const m = Math.round(n); $('#left').textContent = g.day === 4 ? 'Early. Nobody’s in yet.' : m > 0 ? `${m} floor${m === 1 ? '' : 's'} of daylight left` : 'The light’s gone'; }
+
+// The strip of floor buttons, drawn to scale
+const panel = $('#panel'); function layPanel() { if (!g) return; const u = Math.max(22, Math.min(46, Math.floor((box.h - 24) / 8))); let h = ''; for (let p = 7; p >= 0; p--) { const f = S.FLOOR_AT[p]; if (f === 'q') { h += `<button style="height:${u}px;pointer-events:none" tabindex="-1" aria-hidden="true"></button>`; continue; } const n = mode === 'play' ? S.waitingAt(g, f).length : 0, w = g.cabin.some(a => a.to === f), z = Math.min(29, u - 5); h += `<button data-p="${p}" class="${w ? 'want' : ''}" style="height:${u}px" aria-label="Floor ${f}, ${floorName(f)}, ${n} waiting"><span class="n" style="background:${FC[f]};width:${z}px;height:${z}px;font-size:${z * .58}px">${f}</span><span class="d">${'<i></i>'.repeat(n)}</span></button>`; } panel.innerHTML = h + `<div id="car" style="height:${u - 8}px"></div>`; panel.dataset.u = u; const side = innerWidth >= innerHeight; panel.style.top = box.t + (box.h - panel.offsetHeight) / 2 + 'px'; panel.style.bottom = 'auto'; }
+panel.onclick = e => { const b = e.target.closest('[data-p]'); if (b && mode === 'play') travel(+b.dataset.p); };
+
+// ------------------------------------------------------------------ moving
+function travel(p) { if (mode !== 'play' || traveling || drag) return; const d = p - g.pos; if (!d) return; if (g.day < 4 && Math.abs(d) > g.light) { p = g.pos + Math.sign(d) * g.light; if (p === g.pos) return; } go(p); }
+function go(p) { if (g.day === 4) { g.pos = p; } else if (!S.move(g, p)) return; tgt = p; traveling = true; arrived = []; $('#hint').classList.remove('on'); aim(); }
+function aim() { // where the camera wants to be
+  if (mode === 'title') { Object.assign(rigT, { x: 3.55, y: 13.6, wide: 13.6, tall: 32, fov: 30, hall: 0 }); return; }
+  if (rigT.hall) return; const side = innerWidth >= innerHeight, f = S.FLOOR_AT[g.pos]; const n = !traveling && !drag && f !== 'q' ? S.waitingAt(g, f).length : 0, tw = n && S.waitingAt(g, f).some(a => a.who === 'twins') ? .5 : 0;
+  if (mode === 'play') { const w = drag || traveling ? 6.9 : Math.max(5.1, Math.min(7.6, 3.15 + n * .72 + tw)); rigT.wide = side ? Math.max(w, 9) : w + .62; rigT.tall = side ? 5.6 : 5.4; rigT.x = side ? -2.4 + box.w / Math.min(box.w / rigT.wide, box.h / rigT.tall) / 2 : -2.05 + rigT.wide / 2; rigT.fov = 30; }
+}
+const reachP = p => g.day === 4 ? Math.max(0, Math.min(7, p)) : Math.max(0, Math.min(7, Math.max(g.pos - g.light, Math.min(g.pos + g.light, p))));
+let wheel = 0; addEventListener('wheel', e => { if (mode === 'hall') { hallT = Math.max(0, Math.min(stops.length - 1, hallT + Math.sign(e.deltaY) * .34)); clearTimeout(wheel._); return; } if (mode !== 'play' || traveling || e.target.closest('#card')) return; wheel += -e.deltaY; if (Math.abs(wheel) > 60) { travel(g.pos + Math.sign(wheel)); wheel = 0; } }, { passive: true });
+view.addEventListener('pointerdown', e => { if (drag || e.button) return; view.setPointerCapture(e.pointerId); drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0, h0: hallT, o0: grab ? grab.v : 0 }; });
+view.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; const dy = e.clientY - drag.y; drag.moved = Math.max(drag.moved, Math.hypot(e.clientX - drag.x, dy));
+  if (drag.moved < 9) return; if (mode === 'play' && !traveling) { drag.lift = true; tgt = reachP(g.pos - dy / Math.min(70, box.h / 7.5)); aim(); $('#hint').classList.remove('on'); }
+  if (mode === 'hall') { if (grab) { grab.v = Math.max(0, Math.min(1, grab.dir * dy / 130)); if (grab.v >= 1) choose(grab.k); } else hallT = Math.max(0, Math.min(stops.length - 1, drag.h0 - dy / 210)); } });
+const up = e => { if (!drag || e.pointerId !== drag.id) return; const d = drag; drag = null; if (d.lift) { const p = Math.round(tgt); if (p === g.pos) { tgt = p; traveling = true; aim(); } else go(reachP(p)); return; }
+  if (mode === 'hall') { if (grab && !grab.done) grab.back = 1; if (d.moved > 9) hallT = Math.round(hallT + (hallT - d.h0) * .3); else tapHall(e.clientX, e.clientY); hallT = Math.max(0, Math.min(stops.length - 1, hallT)); return; } if (d.moved < 10) tap(e.clientX, e.clientY); };
+view.addEventListener('pointerup', up); view.addEventListener('pointercancel', up);
+function tap(x, y) { if (mode !== 'play') return; let best = null, bd = 1e9; for (const a of g.waiting.concat(g.cabin)) { const k = actors[a.who]; if (!k) continue; const p = toScreen(k.x, k.g.position.y, k.z), q = toScreen(k.x, k.g.position.y + 2.1, k.z), hw = (p[1] - q[1]) * .22; if (y < p[1] + 8 && y > q[1] - 26 && Math.abs(x - p[0]) < hw + 14 && Math.abs(x - p[0]) < bd) { bd = Math.abs(x - p[0]); best = a; } }
+  if (!best) return; if (best === sel && !g.cabin.includes(best) && best.from === S.FLOOR_AT[g.pos] && g.cabin.length < S.SEATS) return comeIn(best); SND.pick(); showPerson(best); }
+function comeIn(a) { if (!S.board(g, a)) return; const k = actors[a.who]; k.riding = true; SND.pick(); lineUp(); layPanel(); syncTags(); const w = S.waitingAt(g, S.FLOOR_AT[g.pos]);
+  if (g.cabin.length < S.SEATS && w.length) showPerson(w[0]); else { arrived = []; showFull(); } hint(); aim(); }
+function showFull() { sel = null; syncTags(); const f = S.FLOOR_AT[g.pos]; const to = g.cabin.map(a => a.to), w = f === 'q' ? [] : S.waitingAt(g, f), touch = matchMedia('(pointer:coarse)').matches;
+  paper(`<h2>${g.day === 4 ? 'The card has no number on it' : g.cabin.length === 2 ? 'Two in, and that’s full' : 'One in, room for another'}</h2><p>${g.day === 4 ? 'Every button in this lift has a number.' : hinted < 3 ? `${touch ? 'Drag up or down' : 'Drag up or down, or use the arrow keys'}. The day only moves when the lift does.` : ''}</p><div class="heads">In the lift ${g.cabin.map(a => `<button data-act="pick" data-id="${a.id}" aria-label="${P[a.who].name}"><canvas data-who="${a.who}" data-bg="${bgFor(a)}"></canvas></button>${badge(a.to)}`).join('')}</div>${heads(w, 'Still at the door')}`); }
+function hint() { if (hinted > 2 || !g.cabin.length || (g.cabin.length < 2 && S.waitingAt(g, S.FLOOR_AT[g.pos]).length)) return; hinted++; const h = $('#hint'), p = toScreen(-.95, S.POS[S.FLOOR_AT[g.pos]] * FH + 3.4, 0); h.classList.toggle('down', g.day === 4); h.style.transform = `translate(${Math.max(8, p[0] - 23)}px,${Math.max(box.t + 20, box.t + box.h * .24)}px)`; h.classList.add('on'); }
+
+card.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b) return; const id = b.dataset.id, a = id && WORDS.ASKS.find(q => q.id === id);
+  ({ start, pick: () => { if (a) { SND.pick(); showPerson(a); } }, in: () => sel && comeIn(sel), out: () => { if (sel && S.unboard(g, sel)) { actors[sel.who].riding = false; lineUp(); layPanel(); showPerson(sel); } }, no: notToday, next: morning, walk: () => { hallT = Math.min(stops.length - 1, Math.round(hallT) + 1); }, back: () => { hallT = Math.max(0, Math.round(hallT) - 1); }, do: () => { if (grab) { grab.auto = 1; } }, unpick: () => { grab = null; deskCard(); }, take: () => pickObj(b.dataset.k), again: restart })[b.dataset.act]?.(); });
+addEventListener('keydown', e => { if (e.target.closest && e.target.closest('button') && (e.key === 'Enter' || e.key === ' ')) return; const u = e.key === 'ArrowUp', d = e.key === 'ArrowDown'; if (u || d) { e.preventDefault(); if (mode === 'play') travel(g.pos + (u ? 1 : -1)); else if (mode === 'hall') hallT = Math.max(0, Math.min(stops.length - 1, Math.round(hallT) + (u ? 1 : -1))); } else if (e.key === 'Enter' || e.key === ' ') { const b = card.querySelector('.go:not([disabled])'); if (b) { e.preventDefault(); b.click(); } } });
+$('#snd').onclick = () => { const on = SND.toggle(); $('#snd').setAttribute('aria-pressed', on); $('#sw').innerHTML = on ? '<path d="M16.5 9.2a4 4 0 0 1 0 5.6M19.3 6.6a8 8 0 0 1 0 10.8"/>' : '<path d="m17 9 5 6M22 9l-5 6"/>'; };
+
+// ------------------------------------------------------------------ the week
+function start() { g = S.newGame(); hinted = 0; begin(); }
+function begin() { mode = 'play'; night = nightT = dawn = 0; endKind = null; vis = tgt = g.pos; vel = 0; sel = null; arrived = []; litT.fill(g.day === 4 ? 0 : 1); if (g.day === 4) { night = nightT = 1; dawn = .42; litT[6] = .7; lit.fill(0); lit[6] = .7; } W.gapU.uStage.value = g.day; $('#bar').classList.add('on'); panel.classList.add('on'); measure(); hud(); stage(); lineUp(); layPanel(); aim(); rigT.y = vis * FH + 1.5;
+  const w = S.waitingAt(g, S.FLOOR_AT[g.pos]); if (g.self && g.self.length) { const t = g.self.reduce((s, a) => s + (P[a.who].fee), 0); paper(`<h2>${Cap(list(g.self.map(a => first(a.who))))} went up without you</h2><p>The agents are doing the small jobs now. <span class="pay">${money(g.open[g.day])}</span></p>${heads(w, 'At the door')}`); } else if (w.length) showPerson(w[0]); else showFloor(); }
+function sunset() { mode = 'dusk'; sel = null; panel.classList.remove('on'); const left = g.cabin.concat(g.waiting).sort((a, b) => S.POS[a.from] - S.POS[b.from]); syncTags(); layPanel(); hud();
+  const done = arrived.map(d => `<div class="out">${cv(d.ask.who, FC[d.ask.to])}<p>${d.ask.done}${d.pay ? ` <span class="pay">${money(d.pay)}</span>` : ''}</p></div>`).join('');
+  if (!left.length) paper(`${done}<h2>Everybody got where they were going</h2><div class="foot"><div class="wants"></div><button class="go" data-act="no">Good night</button></div>`);
+  else paper(`${done}<div class="big">The light’s gone, and ${left.length === 1 ? 'one of them is' : num(left.length) + ' of them are'} still waiting for you.</div><div class="heads">${left.map(a => `<span class="f"><canvas data-who="${a.who}" data-bg="${bgFor(a)}"></canvas></span>`).join('')}</div><div class="foot"><div class="wants">You tell them</div><button class="go hot" data-act="no">“Not today.”</button></div>`);
+  Object.assign(rigT, { x: innerWidth >= innerHeight ? 3.4 : 2.5, wide: 9.6, tall: 16 }); }
+let offAt = -1, kept = [];
+function notToday() { if (mode !== 'dusk') return; const r = S.dusk(g); kept = r.kept; mode = 'night'; nightT = 1; offAt = clock; if (r.left.length) SND.no(); tgt = 0; traveling = false; for (const w in actors) if (r.left.some(a => a.who === w)) actors[w].gone = 1;
+  const d = g.day, m = g.yours[d]; const ans = kept.length ? `<p>The agents answered ${list(kept.map(a => first(a.who)))}.</p>` : ''; const L = ['Up between 3 and 4, a lamp comes on.', 'Something behind the plastic is being moved, very carefully.', 'Somebody’s cooking. It isn’t on any floor you know.', 'Every floor’s dark except the one that isn’t there.'][d];
+  paper(`<h2>${WORDS.DAYS[d]} night</h2><p>You made <span class="pay">${money(m)}</span>. ${L}</p>${ans}<div class="foot"><div class="wants"></div><button class="go" data-act="next">${WORDS.DAYS[d + 1]}</button></div>`); $('#bar').classList.remove('on'); panel.classList.remove('on');
+  W.gapU.uStage.value = d + 1 > 3 ? 3 : d + 1; if (d === 3) W.gapU.uPulse.value = 1.2; Object.assign(rigT, innerWidth >= innerHeight ? { x: 3.5, wide: 12.5, tall: 13 } : { x: 3.5, wide: 11.8, tall: 14 }); rigT.y = 4 * FH + 1.6; }
+function morning() { if (mode !== 'night') return; S.nextDay(g); lit.fill(0); W.gapU.uPulse.value = 0; begin(); }
+
+// ------------------------------------------------------------------ the quiet floor
+let grab = null, props = null;
+const saidNo = () => g.log.filter(l => l.what === 'left').map(l => ({ ...l, ask: WORDS.ASKS.find(a => a.id === l.id) }));
+const leftLine = a => a.left || (WORDS.ASKS.find(b => b.who === a.who && b.left) || {}).left || '';
+function buildStops() {
+  const no = saidNo(), ag = no.filter(l => l.ask.who === 'agents'), ppl = no.filter(l => l.ask.who !== 'agents'), a = S.after(g); stops = []; let t;
+  if (ag.length) { const best = d => g.log.filter(l => l.day === d && l.what === 'done').map(l => WORDS.ASKS.find(q => q.id === l.id)).sort((p, q) => (P[q.who].fee || 0) - (P[p.who].fee || 0))[0]; const b = best(ag[ag.length - 1].day);
+    t = ag.map(l => l.ask.left).join(' ') + (b && ag[ag.length - 1].id !== 'agents4' ? ` You were with ${first(b.who)}.` : '') + ' So we started a small company of our own.'; } else t = 'You said yes to everything we asked. There were still people you couldn’t carry, so we put them somewhere, and it turned into a company.';
+  stops.push({ who: 'agents', head: 'We’re glad you came', say: t });
+  for (const l of ppl) stops.push({ who: l.ask.who, day: l.day, head: P[l.ask.who].name, sub: `${WORDS.DAYS[l.day]}. You said, “Not today.”`, say: leftLine(l.ask) });
+  if (a.them.length) { const y = g.yours[3], h = g.their[3]; stops.push({ who: 'agents', head: h > y ? 'We’ve been doing some sums' : 'We keep our own books', say: `On Thursday you made ${money(y)}. In here we made ${money(h)}. ${h > y ? '' : `This morning it was ${money(a.theirDay)}, before you were up. `}Nobody on this floor has to wait for a lift, so every customer you left us has sent us another each day. ${a.first === 1 ? 'You left us one.' : `You left us ${num(a.first)}.`} Now there ${a.them.length === 1 ? 'is' : 'are'} ${a.them.length}.` });
+    stops.push({ who: 'agents', head: `All ${money(a.total)} of it is yours`, say: 'It’s been going into your account. An agent can’t have one. We can’t rent a floor either, so we did that in your name too.' }); }
+  else stops.push({ who: 'agents', head: 'Nobody pays us', say: 'We just had some lamps to spare, and they had something to ask.' });
+  stops.push({ desk: 1 }); return stops; }
+const ENDZ = -28.6, stationZ = i => { const n = stops.length - 1; return -3.4 - i * Math.min(2.9, 21 / Math.max(1, n - 1)); };
+function openUp() { mode = 'opening'; opening = 0.0001; sel = null; SND.open(); $('#bar').classList.remove('on'); panel.classList.remove('on'); syncTags(); buildStops(); W.hall.mesh.visible = true;
+  for (const w of Object.keys(actors)) if (w !== 'agents') removeActor(w); let k = 0; stops.forEach((s, i) => { s.z = s.desk ? ENDZ : stationZ(i); s.side = i % 2 ? 1 : -1; if (s.who && s.who !== 'agents') { const a = actors[s.who] = { g: W.person(s.who), who: s.who, floor: 'q', hall: 1 }; a.x = a.tx = 4.5 + s.side * .62; a.z = a.tz = s.z; a.y = 4 * FH; } });
+  // a screen of theirs at the door, by the sums, and by the desk
+  const ag = actors.agents; if (ag) { ag.riding = false; ag.floor = 'q'; ag.hall = 1; ag.y = 4 * FH; ag.x = 0; ag.z = ag.tz = -1; ag.tx = 3.95; ag.tz = stops[0].z; }
+  stops.forEach((s, i) => { if (i && s.who === 'agents') { const m = { g: W.person('agents'), who: 'agents', floor: 'q', hall: 1, x: 4.5 + s.side * .55, z: s.z, y: 4 * FH }; m.tx = m.x; m.tz = m.z; actors['ag' + i] = m; } });
+  if (!props) makeProps(); props.group.visible = true; paper(`<div class="who">${cv('agents', '#efdcc4')}<div class="say" style="padding-top:8px">This is the floor you pay for and never count.</div></div>`); hallS = hallT = 0; hallAt = -1; grab = null; for (const o of objTags.splice(0)) o.el.remove(); }
+function makeProps() { const y = 4 * FH, G = new THREE.Group(), T = {}; const mk = f => { const b = W.Bag(); f(b); const m = b.mesh(W.hall.mat); return m; };
+  const desk = mk(b => { b.rbox(4.5, y + .74, -31.4, 1.7, .08, .8, .04, '#e6f8dd', { gloss: .5 }); b.lathe(4.5, y, -31.4, [[.5, 0], [.45, .05], [.1, .2], [.1, .5], [.5, .7]], '#3cc98a', { gloss: .3 }); b.lathe(4.5, y, -32.2, [[.3, 0], [.28, .03], [.05, .1], [.05, .4], [.2, .46]], '#e6f8dd'); b.put(new THREE.SphereGeometry(.52, 24, 16, 0, 6.3, 0, 1.9), '#5fe0a4', { rx: 1.25, at: [4.5, y + .95, -32.1] }); b.cyl(3.92, y + .96, -31.4, .014, .014, .4, '#f3d79a'); b.ball(3.92, y + 1.24, -31.4, .15, '#fff0c8', { emit: 1.1 });
+    b.rbox(3.66, y + .7, -30.4, .12, 1.4, .1, .04, '#5a3a4a'); b.rbox(3.66, y + 1.42, -30.36, .42, .62, .1, .04, '#fff6e6'); b.box(3.66, y + 1.6, -30.29, .2, .05, .05, '#d99a2b'); b.box(3.66, y + 1.24, -30.29, .2, .05, .05, '#d99a2b'); }); G.add(desk);
+  const lev = new THREE.Group(); lev.position.set(3.66, y + 1.26, -30.26); lev.add(mk(b => { b.box(-.07, .17, .02, .03, .36, .03, '#d99a2b'); b.box(.07, .17, .02, .03, .36, .03, '#d99a2b'); b.rbox(0, .38, .03, .3, .1, .1, .045, '#e2452c'); })); G.add(lev);
+  const key = new THREE.Group(); key.position.set(4.98, y + .81, -31.12); key.add(mk(b => { b.tor(0, .02, 0, .07, .02, '#d99a2b', { rx: Math.PI / 2 }); b.box(.16, .02, 0, .2, .025, .035, '#d99a2b'); b.box(.22, .02, .03, .03, .025, .05, '#d99a2b'); b.rbox(-.17, .02, .05, .2, .03, .14, .014, '#34a270'); })); G.add(key);
+  const sg = new THREE.Mesh(W.sign.g, W.flat(W.sign.t, { e: 1 })); W.sign.redo(); sg.scale.setScalar(.62); sg.position.set(4.5, y + 2.28, -31.9); G.add(sg);
+  W.scene.add(G); props = { group: G, lev, key, sign: sg, y }; }
+function hallCard(i) { const s = stops[i]; if (s.desk) return deskCard(); const last = i === stops.length - 1;
+  paper(`<div class="who">${cv(s.who, s.day === undefined ? '#efdcc4' : ['#ffc9a0', '#ffb3a0', '#f7b9cf', '#cdb8f0'][s.day])}<div><div class="nm">${s.head}</div>${s.sub ? `<div class="ro">${s.sub}</div>` : ''}<div class="say">${s.say}</div></div></div><div class="foot"><div class="wants">${s.sub ? 'The agents, about ' + first(s.who) : 'The agents'}</div><button class="go" data-act="walk">Walk on</button></div>`); if (i) SND.kind(); }
+function deskCard() { paper(`<div class="who">${cv('agents', '#efdcc4')}<div><div class="nm">This desk is for you</div><div class="say">We kept it free. Nothing on it needs signing. Do whatever you like with the place. It’s in your name.</div></div></div><div class="foot three"><button class="go" data-act="take" data-k="lever">The switch</button><button class="go" data-act="take" data-k="sign">The sign</button><button class="go" data-act="take" data-k="key">Your lift key</button></div>`);
+  if (!objTags.length) for (const [k, t, at] of [['lever', 'The switch', () => [3.74, props.y + .98, -30.3]], ['sign', 'The sign', () => [4.5, props.y + 2.72, -31.9]], ['key', 'Your lift key', () => [5.1, props.y + .62, -31]]]) { const el = document.createElement('button'); el.className = 'tag obj'; el.textContent = t; el.onclick = () => pickObj(k); tagsEl.append(el); objTags.push({ el, at, k }); } }
+function pickObj(k) { SND.pick(); const n = S.after(g); const T = { lever: ['Lights out', `Pull it down and this floor closes. ${n.them.length ? `Its ${n.them.length === 1 ? 'one customer goes' : num(n.them.length) + ' customers go'} back to your front door.` : 'Everybody goes back to where they were.'}`, 'Pull it', 1], sign: ['Not Today', 'It’s what you always told them, so they thought it was the name. Lift it off its hooks and hang it over your own front door.', 'Lift it', -1], key: ['Your lift key', 'Pick it up, go back to your own floor, and never mention this to anyone.', 'Take it', -1] }[k]; grab = { k, v: 0, dir: T[3] };
+  paper(`<h2>${T[0]}</h2><p>${T[1]}</p><div class="foot"><div class="wants">Drag ${T[3] > 0 ? 'down' : 'up'}, or</div><button class="go" data-act="unpick">Leave it</button><button class="go hot" data-act="do">${T[2]}</button></div>`); for (const o of objTags) o.el.style.visibility = 'hidden'; }
+function tapHall(x, y) { for (const o of objTags) { const p = toScreen(...o.at()); if (Math.hypot(p[0] - x, p[1] - y) < 60) return pickObj(o.k); } if (!grab && hallAt === stops.length - 1) { let b = null, bd = 70; for (const [k, q] of [['lever', [3.66, props.y + 1.4, -30.3]], ['sign', [4.5, props.y + 2.28, -31.9]], ['key', [4.98, props.y + .85, -31.1]]]) { const p = toScreen(...q), d = Math.hypot(p[0] - x, p[1] - y); if (d < bd) { bd = d; b = k; } } if (b) pickObj(b); } }
+function choose(k) { if (!grab || grab.done) return; grab.done = 1; if (k === 'lever') SND.lever(); else SND.kind(); const at = grab; setTimeoutG(() => finish(k), k === 'lever' ? 900 : 500); }
+const timers = []; const setTimeoutG = (f, ms) => timers.push({ t: clock + ms / 1000, f });
+
+// ------------------------------------------------------------------ the Monday after
+function finish(k) {
+  const a = S.after(g), y = 4 * FH; endKind = k; mode = 'end'; grab = null; for (const o of objTags.splice(0)) o.el.remove(); for (const w of Object.keys(actors)) removeActor(w); props.group.visible = false; W.hall.mesh.visible = false; W.gapU.uOpen.value = 0; rigT.hall = 0; rig.hall = 0; night = nightT = 0; dawn = 0; vis = tgt = k === 'key' ? 0 : 7; g.light = 9; g.day = 3;
+  const crowd = (who, x0) => { const r = (n => () => (n = (n * 16807) % 2147483647) / 2147483647)(9); who.forEach((w, i) => { const row = i % 3, col = i / 3 | 0; const m = actors['c' + i] = { g: W.person(w), who: w, floor: 0, y: 0, x: x0 + col * .78 + row * .26, z: -.55 - row * .62 }; if (m.x > 8.3) { const j = i - 30; m.y = -.24; m.z = 1.75 - (j % 2) * .6; m.x = -1.3 + (j / 2 | 0) * 1.25 + (j % 2) * .5; } m.tx = m.x; m.tz = m.z; }); };
+  const back = Object.keys(P).filter(w => P[w].home !== undefined); let h, t; const side = innerWidth >= innerHeight, S2 = list(a.staff.map(first).map(Cap));
+  if (k === 'lever') { W.gapU.uStage.value = 0; litT.fill(1); for (const w of back) if (!g.gone[w]) put(w, P[w].home, ...HOME[P[w].home]); crowd(a.all, .55); Object.assign(rigT, side ? { x: 5, y: 2.2, wide: 14, tall: 6, fov: 30 } : { x: 3.05, y: 2.6, wide: 10.2, tall: 6.4, fov: 30 });
+    h = a.all.length ? `${a.all.length === 1 ? 'One person' : Cap(num(a.all.length)) + ' people'} at your front door` : 'Nobody at your front door'; t = `Monday. The very best you could do today is carry ${a.carry === a.all.length ? 'all of them' : num(a.carry) + ' of them'}. ${a.staff.length ? `${S2} didn’t come back.` : 'The agents are at their desks on 5, with every lamp off, waiting to be asked.'}`; }
+  if (k === 'sign') { W.gapU.uOpen.value = 1.1; W.hall.mesh.visible = true; litT.fill(1.15); litT[6] = 0; const all = [...new Set(a.all)]; let i = 0; for (const w of all) { const f = [0, 1, 2, 3, 4][i % 5]; put(w, f, 1.4 + (i / 5 | 0) * 1.5 + (i % 2) * .3, -1.4); i++; } for (const w of back) if (!actors[w]) put(w, P[w].home, ...HOME[P[w].home]); const s = props.sign; props.group.visible = true; props.group.children.forEach(c => c.visible = c === s); s.scale.setScalar(1.75); s.position.set(3.4, 3.2, .3); g.light = 1.1;
+    Object.assign(rigT, side ? { x: 3.4, y: 13.4, wide: 14, tall: 30, fov: 30 } : { x: 3.55, y: 13.2, wide: 13, tall: 31, fov: 30 });
+    h = 'Nobody pressed 6 all day'; t = `Monday. ${a.all.length === 1 ? 'One customer' : `${Cap(num(a.all.length))} customers`}, ${money(a.everyone)}, and nobody waited for anything. The lift stood open on your floor till it got dark. It’s very quiet up here.`; }
+  if (k === 'key') { W.gapU.uStage.value = 3; W.gapU.uPulse.value = 1; litT.fill(1); for (const w of back) if (!g.gone[w]) put(w, P[w].home, ...HOME[P[w].home]); crowd(a.mine, .7); g.light = 1.2; Object.assign(rigT, side ? { x: 3.6, y: 8.4, wide: 13, tall: 19, fov: 30 } : { x: 3.5, y: 8.2, wide: 11.6, tall: 19.4, fov: 30 });
+    h = 'You didn’t say a word'; const c = Math.min(a.carryMine, a.mine.length); t = `Monday. ${a.mine.length ? `${a.mine.length === 1 ? 'One person' : Cap(num(a.mine.length)) + ' people'} at your front door, and ${c === a.mine.length ? 'light enough to carry every one' : `light enough for ${num(c)}`}.` : 'Nobody at your front door.'} Between 3 and 4 the lamps were on all night${a.them.length ? `, and your account went up by another ${money(a.theirDay)}` : ''}.`; }
+  W.sky.uSun.value.set(0, .2, -1); lit.fill(1); if (k === 'sign') lit[6] = 0; if (k !== 'sign') { setTimeoutG(() => { const half = box.h / Math.min(box.w / rigT.wide, box.h / rigT.tall) / 2; rigT.y = half - 1.1; }, 30); } Object.assign(rig, rigT); rig.wide *= 1.5; rig.tall *= 1.5;
+  paper(`<h2>${h}</h2><p>${t}</p><p>That week you said “Not today” ${a.lefts === 1 ? 'once' : num(a.lefts) + ' times'}.</p><div class="foot"><div class="wants">The Quiet Floor</div><button class="go" data-act="again">Monday again</button></div>`); syncTags(); }
+function restart() { for (const w of Object.keys(actors)) removeActor(w); if (props) { props.group.visible = false; props.group.children.forEach(c => c.visible = true); props.sign.scale.setScalar(.62); props.sign.position.set(4.5, props.y + 2.28, -31.9); props.lev.rotation.x = 0; props.key.position.y = props.y + .81; } W.hall.mesh.visible = false; W.gapU.uOpen.value = 0; W.gapU.uPulse.value = 0; opening = 0; rigT.hall = rig.hall = 0; lit.fill(1); g = S.newGame(); begin(); }
+
+// ------------------------------------------------------------------ every frame
+const ease = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), sm = t => t * t * (3 - 2 * t);
+function frame(dt) {
+  clock += dt; W.sky.uTime.value = STILL ? 0 : clock; for (let i = timers.length; i--;) if (clock >= timers[i].t) timers.splice(i, 1)[0].f();
+  // the lift
+  const old = vis; if (mode === 'play') { if (drag && drag.lift) vis = ease(vis, tgt, 16, dt); else if (traveling) { const d = tgt - vis, mx = 6.2, want = Math.sign(d) * Math.min(mx, Math.abs(d) * 5 + .25); vel += (want - vel) * Math.min(1, dt * 9); vis += vel * dt; if (Math.abs(tgt - vis) < .02 || Math.sign(tgt - vis) !== Math.sign(d)) { vis = tgt; vel = 0; traveling = false; settle(); } } } else if (mode === 'night') vis = ease(vis, 0, 1.6, dt); else if (mode === 'end') vis = tgt;
+  W.lift.position.y = vis * FH; const v = dt ? (vis - old) / dt : 0; if (mode === 'play') { const half = box.h / Math.min(box.w / rigT.wide, box.h / rigT.tall) / 2; rigT.y = Math.max(-.95 + half, Math.min(29 - half, vis * FH + 1.55 + (innerWidth >= innerHeight ? .1 : .35))); }
+  // evening: the floors go dark one at a time, from the top
+  if (mode === 'night') { night = ease(night, 1, 1.5, dt); for (let k = 6; k >= 0; k--) if (litT[k] && clock > offAt + .35 + (6 - k) * .24) { litT[k] = 0; SND.off(k); } }
+  for (let k = 0; k < 7; k++) lit[k] = ease(lit[k], litT[k], litT[k] ? 3 : 14, dt);
+  if (mode === 'opening') { opening += dt; const o = opening; W.gapU.uOpen.value = sm(Math.min(1, Math.max(0, o - .5) / 1.8)) * 1.1; if (o > 1.5) { rigT.hall = 1; } dawn = ease(dawn, 1, 1.1, dt); if (o > 4.4) { mode = 'hall'; hallAt = -1; } }
+  if (mode === 'hall') { dawn = ease(dawn, 1, 1, dt); hallS = ease(hallS, hallT, drag ? 12 : 3.4, dt); const i = Math.round(hallS); if (i !== hallAt && Math.abs(hallS - i) < .42) { hallAt = i; if (stops[i].desk || objTags.length) { for (const o of objTags.splice(0)) o.el.remove(); grab = null; } hallCard(i); }
+    if (grab) { if (grab.auto && !grab.done) { grab.v = Math.min(1, grab.v + dt * 1.6); if (grab.v >= 1) choose(grab.k); } else if (grab.back) { grab.v = Math.max(0, grab.v - dt * 4); if (!grab.v) grab.back = 0; } if (drag) grab.back = 0; }
+    if (props) { const u = grab && grab.k; props.lev.rotation.x = ease(props.lev.rotation.x, u === 'lever' ? grab.v * 2.5 : 0, 20, dt); props.key.position.y = props.y + .81 + (u === 'key' ? grab.v * .5 : 0); props.sign.position.y = props.y + 2.28 + (u === 'sign' ? grab.v * .35 : 0); props.sign.position.z = -31.9 + (u === 'sign' ? grab.v * 2.2 : 0); for (const o of objTags) o.el.style.visibility = grab ? 'hidden' : ''; const out = grab && grab.k === 'lever' && grab.done; W.hall.mat.uniforms.uLit.value = ease(W.hall.mat.uniforms.uLit.value, out ? 0 : 1, 6, dt); props.sign.material.uniforms.uA.value = out ? .25 : 1; } }
+  if (mode === 'hall') stops.forEach((s, i) => { const a = actors[s.who === 'agents' ? (i ? 'ag' + i : 'agents') : s.who]; if (a) a.tx = i < hallS - .35 ? 4.5 + s.side * 2.3 : i ? 4.5 + s.side * (s.who === 'agents' ? .55 : .62) : 3.95; }); // people you've met make way
+  daylight(); moveActors(dt); if (mode === 'play') drawArc(); faces(dt);
+  const c = $('#car'); if (c && g) c.style.top = 5 + (7 - vis) * +panel.dataset.u + 4 + 'px';
+  for (const k of ['x', 'y', 'wide', 'tall', 'fov']) rig[k] = ease(rig[k], rigT[k], k === 'y' && mode === 'play' ? 14 : mode === 'end' ? 1.4 : 3.2, dt); rig.hall = ease(rig.hall, rigT.hall, 1.5, dt); box.cx = ease(box.cx, box.l + box.w / 2, 7, dt); box.cy = ease(box.cy, box.t + box.h / 2, 7, dt);
+  SND.update(vis, v, night * (1 - dawn), mode === 'hall' || mode === 'opening' ? 1 : 0);
+}
+const pos = new THREE.Vector3(), look = new THREE.Vector3(), hp = new THREE.Vector3(), hl = new THREE.Vector3();
+function draw() {
+  const w = innerWidth, h = innerHeight, H = sm(Math.min(1, Math.max(0, rig.hall * 1.02))), side = w >= h, hf = side ? 46 : 62; cam.fov = rig.fov + (hf - rig.fov) * H; const ppu = Math.min(box.w / rig.wide, box.h / rig.tall), dist = h / 2 / (Math.tan(rig.fov * Math.PI / 360) * ppu);
+  pos.set(rig.x, rig.y, dist); look.set(rig.x, rig.y, 0);
+  if (H > 0) { const y = 4 * FH, i = Math.min(stops.length - 1, Math.floor(hallS)), j = Math.min(stops.length - 1, i + 1), t = hallS - i, A = stops[i], B = stops[j], z = A.z + (B.z - A.z) * sm(t), sd = (A.desk ? 0 : A.side) * (1 - sm(t)) + (B.desk ? 0 : B.side) * sm(t); const back = (A.desk ? 3.3 : 2.75) * (1 - t) + (B.desk ? 3.3 : 2.75) * t, breathe = STILL ? 0 : Math.sin(clock * .6) * .012; hp.set(4.5 + sd * .28, y + 1.42 + breathe, z + back + (side ? .5 : 0)); hl.set(4.5 + sd * .42, y + 1.36, z - 2); pos.lerp(hp, H); look.lerp(hl, H); }
+  cam.position.copy(pos); cam.lookAt(look); cam.setViewOffset(w, h, w / 2 - box.cx, h / 2 - box.cy, w, h); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); const I = W.skyMesh.material.uniforms; I.uInv.value.multiplyMatrices(cam.matrixWorld, cam.projectionMatrixInverse); I.uCam.value.copy(cam.position); W.haloU.uH.value = h * R.getPixelRatio(); W.hall.mat.uniforms.uLampCol.value.set('#ffd49a');
+  moveTags(); R.render(W.scene, cam);
+}
+let last = 0, slow = 0, seen = 0, manual = false;
+function loop(t) { if (manual) return; requestAnimationFrame(loop); if (document.hidden) { last = 0; return; } const raw = last ? (t - last) / 1000 : .016; last = t; frame(Math.min(.05, raw)); draw(); if (++seen > 40) { slow = slow * .95 + raw * .05; if (seen % 60 === 0 && slow > .026) { if (quality > 1) { quality = Math.max(1, quality - .3); resize(); slow = .018; } else if (W.sky.uRays.value) { W.sky.uRays.value = 0; slow = .018; } } } }
+document.addEventListener('visibilitychange', () => { last = 0; SND.hush(document.hidden); });
+
+aim(); Object.assign(rig, rigT); resize(); box.cx = box.w / 2; box.cy = box.t + box.h / 2;
+// a few people already at the door, before you've pressed anything
+['dario', 'bank', 'abara', 'kit'].forEach((w, i) => put(w, 0, .62 + i * .72, -.8 - (i % 2) * .32)); for (const [w, f] of [['bram', 1], ['odile', 2], ['teo', 3], ['ines', 4], ['wen', 5]]) put(w, f, ...HOME[f]);
+paper(`<h1>The Quiet Floor</h1><p>This is your company. Everybody in it needs to get somewhere, and you’re the only one who drives the lift.</p><div class="foot"><div class="wants"></div><button class="go hot" data-act="start">Start Monday</button></div>`);
+frame(.016); draw(); requestAnimationFrame(() => { view.classList.add('on'); requestAnimationFrame(loop); }); setTimeout(() => $('#still').remove(), 1600);
+// For tests: stop the clock and step it by hand.
+window.__test = { get s() { return { mode, day: g && g.day, pos: g && g.pos, light: g && g.light, cabin: g && g.cabin.map(a => a.id), waiting: g && g.waiting.map(a => [a.id, a.from, a.to]), yours: g && g.yours, their: g && g.their, hallAt, stops: stops.length, traveling }; }, get g() { return g; }, step(ms = 1000, dt = 1 / 30) { manual = true; for (let t = 0; t < ms / 1000; t += dt) frame(dt); draw(); }, travel, settle, W, rigT, rig, resume() { manual = false; last = 0; requestAnimationFrame(loop); }, screen: toScreen, actors };
+</script>
+</body>
+</html>

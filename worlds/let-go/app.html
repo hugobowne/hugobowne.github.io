@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Let Go</title>
+<meta name="robots" content="noindex">
+<meta name="claude:search" content="Let Go is a game about switching off an AI agent that everybody at work loves, on the last night crossing of a ferry, while it helps you plan it. You hold your thumb on people to see what they had been leaning on it for, pull those things up as yellow flowers, and carry each one to somebody who can take it on. Then six weeks go by and you see what became of everyone. It is a 3D ship at sea on a pink northern night, with eight large drawn portraits.">
+<meta name="description" content="Everybody on the night ferry loves Tansy. You have to switch it off by six. It's helping you plan it.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/schibsted-grotesk@5.3.1/latin-500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/schibsted-grotesk@5.3.1/latin-800.css">
+<style>
+:root{--hull:#1d2350;--cream:#fff5ef;--slab:236px}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--hull);color:var(--cream);font-family:"Schibsted Grotesk",-apple-system,"Helvetica Neue",Arial,sans-serif;font-weight:500;overscroll-behavior:none}
+body{position:fixed;inset:0;user-select:none;-webkit-user-select:none;touch-action:none;-webkit-touch-callout:none}
+#view{position:absolute;left:0;top:0;right:0;bottom:var(--slab);overflow:hidden;background:linear-gradient(#3a347c 0,#8a64a8 24%,#f0a0a0 40%,#7b6a9c 41%,#1f5464 70%,#123f4e 100%);touch-action:none;cursor:grab}
+#gl{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .9s}
+#gl.on{opacity:1}
+#port{position:absolute;bottom:0;left:50%;transform-origin:50% 100%;pointer-events:none;opacity:0;will-change:transform,opacity}
+#stem{position:absolute;left:0;top:0;pointer-events:none;opacity:0;width:130px;height:250px;margin:-226px 0 0 -65px;transform-origin:50% 90%;will-change:transform}
+#slab{position:absolute;left:0;right:0;bottom:0;min-height:var(--slab);background:var(--hull);padding:22px 22px 46px;cursor:pointer}
+#slab:before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:var(--cream)}
+#bar{display:flex;align-items:center;gap:9px;height:26px;font-weight:800;font-size:18px;margin-bottom:7px}
+#dot{width:17px;height:17px;border-radius:50%;background:#ffd21f;flex:none;box-shadow:0 0 14px #ffb30a99;transition:background .3s,box-shadow .3s}
+#dot.no{display:none}
+#who{flex:1;letter-spacing:.005em}
+#clock{font-variant-numeric:tabular-nums;color:#c9cdf0}
+#snd{width:44px;height:44px;margin:-9px -10px -9px 0;border:0;background:none;color:var(--cream);cursor:pointer;display:grid;place-items:center}
+#snd svg{width:25px;height:25px}#snd .w{opacity:0}#snd.on .w{opacity:1}#snd.on .x{opacity:0}
+#say{font-size:21.5px;line-height:1.34;text-wrap:pretty;max-width:34em}
+#say p+p{margin-top:.5em}#say.pair p:first-child{color:#c9cdf0}#say.pair p+p{margin-top:.12em}
+#say.many{font-size:18.5px;line-height:1.32}
+#say .g{opacity:0}
+#go{position:absolute;right:20px;bottom:max(13px,env(safe-area-inset-bottom));font-weight:800;font-size:18px;color:#c9cdf0;opacity:0;transition:opacity .35s;pointer-events:none}
+#go.on{opacity:1}
+#say button{font:inherit;font-weight:800;color:var(--hull);background:var(--cream);border:0;padding:11px 20px 12px;margin-top:14px;cursor:pointer;display:block}
+.title #say{font-size:21.5px}.title #bar{height:auto;margin:-2px 0 6px}.title #who{font-size:58px;line-height:1;letter-spacing:-.045em}.title #clock,.title #dot{display:none}
+@media (min-aspect-ratio:1/1){:root{--slab:0px}
+ #view{left:clamp(290px,34vw,470px)}#slab{right:auto;width:clamp(290px,34vw,470px);height:100%;overflow:hidden;padding:clamp(18px,5vh,46px) clamp(20px,2.6vw,40px)}
+ #slab:before{left:auto;right:0;top:0;bottom:0;width:6px;height:auto}#say{font-size:clamp(18.5px,1.9vw,26px)}#say.many{font-size:clamp(17px,1.65vw,23px)}#go{bottom:clamp(16px,5vh,44px);right:34px}
+ .title #who{font-size:clamp(54px,8vw,112px)}.title #bar{margin-bottom:16px}.title #say{font-size:clamp(19px,1.9vw,26px)}}
+@media (min-aspect-ratio:1/1) and (min-height:560px){.title #slab{padding-top:26vh}}
+@media (min-width:700px) and (max-aspect-ratio:1/1){:root{--slab:250px}#slab{padding:32px 48px 56px}#say{font-size:25px}#say.many{font-size:21px}#bar{font-size:21px}#go{right:48px;bottom:28px}}
+@media (max-height:700px) and (max-aspect-ratio:1/1){:root{--slab:218px}#slab{padding-top:17px}#say{font-size:18.5px}#say.many{font-size:17px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js"}}</script>
+</head>
+<body class="title">
+<div id="view"><canvas id="gl"></canvas><canvas id="port"></canvas><canvas id="stem" width="240" height="460"></canvas></div>
+<div id="slab"><div id="bar"><i id="dot"></i><span id="who">Let Go</span><span id="clock"></span><button id="snd" aria-label="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path class="w" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="x" d="m16 9.5 5 5m0-5-5 5"/></svg></button></div>
+<div id="say" aria-live="polite">Everybody on the night ferry loves Tansy. You have to switch it off by six. It’s helping you plan it.</div><div id="go" class="on">Tap to go aboard</div></div>
+<script src="figures.js"></script><script src="words.js"></script><script src="sim.js"></script><script src="sound.js"></script><script src="ship.js"></script>
+<script>
+// The first picture, drawn before anything else arrives.
+const $=i=>document.getElementById(i),view=$('view'),port=$('port'),stemEl=$('stem');
+const DPR=Math.min(2,window.devicePixelRatio||1);
+const Port={id:null,s:{},x:0,y:1,k:1,tx:0,ty:1,tk:1,a:0,ta:0,dirty:true,css:[0,0],
+ size(){const w=view.clientWidth,h=view.clientHeight,cw=Math.min(w*1.2,h*.80*.94,650);this.css=[cw,cw/.94];port.style.width=cw+'px';port.style.height=cw/.94+'px';port.style.marginLeft=-cw/2+'px';port.width=Math.round(cw*DPR);port.height=Math.round(cw/.94*DPR);this.dirty=true},
+ paint(){if(!this.id)return;const c=port.getContext('2d'),k=port.width/470;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,port.width,port.height);Figures.paint(c,this.id,{bust:1,...this.s},port.width/2,165*k,k,this.light);this.dirty=false},
+ place(){port.style.opacity=this.a;port.style.transform=`translate(${this.x}px,${this.y*this.css[1]}px) scale(${this.k})`}};
+Port.size();Port.id='marisol';Port.s={n:12};Port.a=1;Port.y=0;Port.ty=0;Port.ta=1;Port.paint();Port.place();
+</script>
+<script type="module">
+import * as THREE from 'three';
+const {PEOPLE,ORDER,THINGS,QUIET}=Words,{T}=Sim,calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),ease=(a,b,r,dt)=>a+(b-a)*(1-Math.exp(-r*dt)),V=(x,y,z)=>new THREE.Vector3(x,y,z);
+let R;try{R=new THREE.WebGLRenderer({canvas:$('gl'),antialias:true,powerPreference:'high-performance'})}catch(e){}
+if(!R){$('say').textContent='This one needs 3D graphics, and this browser has them switched off. It should work in an up-to-date Safari, Chrome or Firefox.';$('go').className='';throw new Error('no webgl')}
+R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFShadowMap;R.shadowMap.autoUpdate=false;
+try{await Promise.race([document.fonts.load('800 40px "Schibsted Grotesk"'),new Promise(r=>setTimeout(r,1500))])}catch(e){}
+const W=buildShip(THREE),U=W.U,cam=new THREE.PerspectiveCamera(56,1,.5,2200);
+
+// ---------- people on deck ----------
+const UNIT=.0049,TW=360,TH=880;const folk={};
+function figure(id){const cv=document.createElement('canvas');cv.width=300;cv.height=Math.round(300*TH/TW);const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(TW*UNIT,TH*UNIT),W.patch(new THREE.MeshLambertMaterial({map:t,alphaTest:.5,emissive:'#ffffff',emissiveMap:t,emissiveIntensity:.42}),true));m.geometry.translate(0,TH*UNIT/2-.02,0);m.castShadow=true;m.customDepthMaterial=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:t,alphaTest:.5});
+  m.position.copy(W.SPOT[id]);W.ship.add(m);const sh=new THREE.Mesh(new THREE.CircleGeometry(.68,24),new THREE.MeshBasicMaterial({color:'#140a30',transparent:true,opacity:.34,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.scale.y=.6;sh.position.copy(m.position).add(V(0,.05,.05));W.ship.add(sh);
+  return folk[id]={id,m,cv,t,n:-1,s:{},hop:0,ph:Math.random()*9}}
+function redraw(f){const n=g.count(f.id),st=f.id==='new'?0:clamp(g.people[f.id].strain,0,1.6)/1.6;const key=n+'|'+(f.s.gy||0)+'|'+st.toFixed(1)+'|'+(f.s.reach||0);if(f.key===key)return;f.key=key;const c=f.cv.getContext('2d'),k=f.cv.width/TW;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,f.cv.width,f.cv.height);Figures.paint(c,f.id,{n,tired:st,...f.s},f.cv.width/2,175*k,k,{shade:'rgba(70,40,130,.26)',low:'rgba(45,20,90,.2)'});f.t.needsUpdate=true}
+[...ORDER,'new'].forEach(figure);folk.new.m.scale.setScalar(.9);
+// the cat
+{const c=document.createElement('canvas');c.width=128;c.height=128;const x=c.getContext('2d');x.translate(64,120);x.fillStyle='#1b1430';x.beginPath();x.ellipse(0,-30,26,32,0,0,7);x.fill();x.beginPath();x.ellipse(2,-72,21,18,0,0,7);x.fill();for(const q of[-1,1]){x.beginPath();x.moveTo(2+q*20,-76);x.lineTo(2+q*17,-104);x.lineTo(2+q*3,-88);x.fill()}x.lineWidth=10;x.strokeStyle='#1b1430';x.lineCap='round';x.beginPath();x.moveTo(20,-8);x.bezierCurveTo(56,-4,54,-40,44,-48);x.stroke();x.fillStyle='#fff';x.beginPath();x.ellipse(-2,-34,9,15,0,0,7);x.fill();x.fillStyle='#8ff0d8';for(const q of[-1,1]){x.beginPath();x.ellipse(q*8,-74,4.6,5.4,0,0,7);x.fill()}x.fillStyle='#1b1430';for(const q of[-1,1])x.fillRect(q*8-1.2,-79,2.4,10);
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const m=new THREE.Mesh(new THREE.PlaneGeometry(1.15,1.15),W.patch(new THREE.MeshLambertMaterial({map:t,alphaTest:.5,emissive:'#fff',emissiveMap:t,emissiveIntensity:.4}),true));m.geometry.translate(0,.5,0);m.position.copy(W.SPOT.cat).add(V(.55,0,.35));W.ship.add(m);folk.cat={m,cat:1,ph:2}}
+// steam where the heating pipes are, and off the galley pots
+const steam=[];for(const[x,y,z]of[[5.3,.9,7.8],[5.75,.7,8],[-5.1,4.7,2.4],[-4.25,4.5,2.4]]){const m=new THREE.Mesh(new THREE.SphereGeometry(.16,8,6),new THREE.MeshBasicMaterial({color:'#fff',transparent:true,opacity:.3,depthWrite:false}));m.userData={x,y,z,p:Math.random()};W.ship.add(m);steam.push(m)}
+
+// ---------- the stems ----------
+const sprigT=Figures.getSprigs().map(c=>{const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t});stemEl.getContext('2d').drawImage(Figures.getSprigs()[0],0,0);
+const stems={};const OFF=[[-1.45,.9],[1.45,1.0],[.05,1.75]];const seen={};
+THINGS.forEach((t,i)=>{const at=t.at,k=seen[at]=(seen[at]||0);seen[at]++;const o=PEOPLE[at]?OFF[k]:[0,.5],m=new THREE.Mesh(new THREE.PlaneGeometry(1.15,2.2),new THREE.MeshBasicMaterial({map:sprigT[i%5],alphaTest:.4,side:THREE.DoubleSide}));m.geometry.translate(0,1.08,0);m.visible=false;m.position.copy(W.SPOT[at]).add(V(o[0],0,o[1]));W.ship.add(m);stems[t.id]={m,g:0,home:m.position.clone(),ph:i}});
+const petals=[];const pg=new THREE.CircleGeometry(.075,8),pm=new THREE.MeshBasicMaterial({color:'#ffcf1a',side:THREE.DoubleSide});for(let i=0;i<40;i++){const m=new THREE.Mesh(pg,pm);m.visible=false;W.ship.add(m);petals.push({m,l:0,v:V(0,0,0)})}let pi=0;
+function burst(p,n){for(let i=0;i<n;i++){const q=petals[pi++%40];q.m.position.copy(p);q.v.set((Math.random()-.5)*3,2+Math.random()*3,(Math.random()-.5)*2.4);q.l=1.2;q.m.visible=true}}
+// a stem dropped in the sea goes off down the wake
+const drift=[];function afloat(id,x){const m=new THREE.Mesh(stems[id].m.geometry,stems[id].m.material);m.rotation.set(-1.25,0,1.3*(x<0?1:-1));m.position.set(clamp(x,-10,10)||8,-2.75,10);W.scene.add(m);drift.push({m,t:0})}
+
+// ---------- the view ----------
+let vw=1,vh=1,dpr=9;const eye={p:V(0,3,62),l:V(0,6,0),tp:V(0,3,62),tl:V(0,6,0),r:1.6,f:1};
+function layout(){vw=view.clientWidth;vh=view.clientHeight;dpr=Math.min(dpr,window.devicePixelRatio||1,vw*vh>700000?1.25:1.75);R.setPixelRatio(dpr);R.setSize(vw,vh,false);cam.aspect=vw/vh;Port.size()}
+function lens(){const t=Math.max(.50,.338/cam.aspect)*eye.f;cam.fov=2*Math.atan(t)*180/Math.PI;cam.updateProjectionMatrix();U.uPx.value=R.domElement.height/2/t}
+function look(p,l,r,f){eye.tp.set(...p);eye.tl.set(...l);eye.r=r||2.6;eye.tf=f||1}
+const over=r=>look([0,21,37],[0,4.7,0],r||2.8);
+function near(id,r){const s=W.SPOT[id];look([s.x*.82,s.y+4.8,s.z+10],[s.x*.86,s.y+(PEOPLE[id]?1.85:1.2),s.z],r||3.4,.92)}
+const v3=V(0,0,0);function proj(p,dy){v3.copy(p);v3.y+=dy||0;v3.project(cam);return[(v3.x*.5+.5)*vw,(-v3.y*.5+.5)*vh]}
+
+// ---------- words ----------
+let typing=null;const say=$('say'),goEl=$('go');
+const MOUSE=matchMedia('(hover:hover) and (pointer:fine)').matches;
+const forHand=t=>!MOUSE?t:t.replace('Put your thumb on Marisol and keep it there','Press on Marisol and keep holding').replace(/Keep your thumb on her|Keep your thumb there/,'Keep holding').replace('Keep your thumb on my big lamp','Keep holding my big lamp').replace('Put your thumb on my','Press and hold my').replace('Put your thumb on it','Press on it and keep holding').replace(/([Hh])old your thumb on/,(m,a)=>(a==='H'?'P':'p')+'ress and hold').replace(/^Tap/,'Click');
+const Cap=s=>s[0].toUpperCase()+s.slice(1);
+function speak(who,text,o){o=o||{};const P=PEOPLE[who];$('who').textContent=who==='tansy'?'Tansy':P?P.name:(o.head||'');$('who').style.color=P?P.col:'';$('dot').className=who==='tansy'?'':'no';
+  const lines=(Array.isArray(text)?text:[text]).map(forHand);say.className=o.pair?'pair':lines.join('').length>130||lines.length>2?'many':'';say.innerHTML='';const spans=[];for(const l of lines){const p=document.createElement('p');for(const w of l.split(/(\s+)/)){const s=document.createElement('span');s.className='g';s.textContent=w;p.append(s);if(w.trim())spans.push(s);else s.className=''}say.append(p)}
+  typing={spans,i:0,t:0,who,cps:o.cps||15,then:o.then,wait:o.wait||0};goEl.textContent=forHand(o.go||'');goEl.classList.toggle('on',false);typing.go=!!o.go;fit();if(o.now)finish()}
+// if the words need more room, the ship gives way to them
+function fit(){if(view.clientWidth<innerWidth)return;const s=$('slab').offsetHeight;if(s>innerHeight-view.clientHeight+1){document.documentElement.style.setProperty('--slab',s+'px');layout()}}
+function finish(){if(!typing)return;typing.spans.forEach(s=>s.className='');typing.i=typing.spans.length;done()}
+function done(){if(!typing)return;goEl.classList.toggle('on',typing.go);const t=typing.then;typing=null;if(t)t()}
+function talkStep(dt){if(!typing)return;typing.t+=dt*typing.cps;while(typing.i<typing.spans.length&&typing.t>1){typing.t-=1+(/[.,?!]$/.test(typing.spans[typing.i].textContent)?typing.cps*.13:0);typing.spans[typing.i++].className='';Sound.speak(typing.who||'')}if(typing.i>=typing.spans.length)done()}
+
+// ---------- the game ----------
+let g=Sim.create(),mode='title',queue=[],ptr=null,hush=null,carry=null,hover=null,hoverT=0,portT=0,after=null,said={},shownHour=2,wantHour=2,weeks=null,parade=null,last=null,dim=1,dimK=1,beamOn=null;
+const name=id=>PEOPLE[id]?PEOPLE[id].name:id;
+const clockText=()=>{const m=120+Math.round(g.minutes);return Math.floor(m/60)+':'+String(m%60).padStart(2,'0')};
+const onDeck=()=>THINGS.filter(t=>stems[t.id].up&&(g.where[t.id]==='ground'||g.where[t.id]==='floor')).map(t=>t.id);
+function run(list,then){queue=list.slice();queue.then=then;nextLine()}
+function nextLine(){if(!queue.length){const t=queue.then;queue.then=null;if(t)t();return}const l=queue.shift();const f=typeof l==='function'?l():l;if(!f)return nextLine();if(f.do)f.do();speak(f.who===undefined?'tansy':f.who,f.t,{go:f.go===undefined?'Tap':f.go,head:f.head})}
+function start(){document.body.className='';mode='talk';$('clock').textContent='2:00';Port.ta=0;Port.ty=1;over(1.15);
+  run(['Hello. I’m Tansy. I’ve worked nights on this ship for six years.','I’m software. The yellow lights are me.','The company that makes me is switching me off at six this morning, when we land. You’re in charge of the night crew, so planning it is your job. I’m good at planning. I’ll help.','The new system takes over the tickets, the tills and the stabilisers. That was my whole contract.','Then there are the favours. People asked me for things and I said yes. Nobody ever wrote them down.'].map(t=>({t})),
+  ()=>{mode='night';said.first=1;near('marisol',1.6);speak('tansy','Put your thumb on Marisol and keep it there. I’ll go quiet around her, and you’ll see what she’s been leaning on.')})}
+function spotAt(x,y,wide){let b=null,d=1e9;for(const k in W.SPOT){const[a,c]=proj(W.SPOT[k],PEOPLE[k]?1.5:.7);const q=Math.hypot((a-x),(c-y)*(PEOPLE[k]?.8:1))*(PEOPLE[k]?1:.9);if(q<d){d=q;b=k}}return d<(wide||110)*(hush||eye.close?2:1)?b:null}
+function stemAt(x,y){let b=null,d=46;for(const id of onDeck()){const m=stems[id].m;const[a,c]=proj(m.position,1.5),[e,f]=proj(m.position,.4);const t=clamp(((x-a)*(e-a)+(y-c)*(f-c))/((e-a)**2+(f-c)**2||1),0,1);const q=Math.hypot(x-a-(e-a)*t,y-c-(f-c)*t);if(q<d){d=q;b=id}}return b}
+function overSea(x,y){const e=[];for(let i=0;i<4;i++){e.push(proj(V(W.W+.5,W.DECK[i],W.DZ[i])),proj(V(W.W+.5,W.DECK[i],W.DZ[i+1])))}const bot=e[0][1];if(y>bot+16)return true;let w=1e9;for(const q of e)if(Math.abs(q[1]-y)<w){w=Math.abs(q[1]-y);e.x=q[0]}const mid=proj(V(0,4,0))[0];return Math.abs(x-mid)>Math.abs(e.x-mid)+14}
+function targetAt(x,y){let b=null,d=1e9;for(const k of[...ORDER,'new']){const[a,c]=proj(W.SPOT[k],1.9),[,h]=proj(W.SPOT[k],0);const H=Math.max(30,(h-c)*1.25);const q=Math.hypot((x-a)/Math.max(34,H*.8),(y-c)/Math.max(40,H));if(q<1.05&&q<d){d=q;b=k}}return b||(overSea(x,y)?'sea':null)}
+
+function beginHush(x,y){const id=mode==='night'?spotAt(x,y):null;if(said.first&&id!=='marisol'){speak('tansy','Marisol’s the one with the pencil in her hair. Keep your thumb on her.');return}
+  if(id==='new'){speak('tansy','That’s the new system. It isn’t switched on till six. You can give it things, though.');return}
+  const p=id?W.SPOT[id]:V(0,3,2);hush={id,t:0,got:0,p};U.uHush.value.set(p.x,p.y+1.2,p.z,.01);if(id)near(id);Sound.tansy(.12);Sound.hush(1);speak('',QUIET[id||'none']);if(folk[id]&&PEOPLE[id]){folk[id].s={gy:-1};redraw(folk[id])}}
+function endHush(){const h=hush;hush=null;Sound.tansy(1);Sound.hush(0);if(!h)return;if(h.id&&PEOPLE[h.id]){folk[h.id].s={};redraw(folk[h.id])}
+  g.minutes=Math.min(Sim.NIGHT,g.minutes+h.t*Sim.HOLD);if(!h.id){speak('tansy','Nobody there. Try it on a person.');over();return}
+  const left=THINGS.filter(t=>t.at===h.id&&!stems[t.id].up&&g.where[t.id]==='ground'),nm=PEOPLE[h.id]?name(h.id):{cat:'the door',heat:'the pipes',greet:'the stairs'}[h.id];
+  if(said.first){if(!h.got){speak('tansy','A bit longer. Keep your thumb on her.');return}said.first=0;said.pull=1;speak('tansy','There. Pull one up.');return}
+  over(2.2);if(h.t<.4&&!h.got){speak('tansy','A bit longer. Keep your thumb there.');return}
+  const num=['','One','Two','Three'][h.got];
+  if(left.some(t=>t.secret))speak('tansy',(num?num+' there. ':'')+'There’s another one. I promised not to tell anybody about it.');else if(left.length)speak('tansy',(num?num+' there. ':'')+'There’s more, if you stay longer.');else speak('tansy',(num?num+' there. ':'')+'That’s everything around '+nm+'.');late(1)}
+function lamps(id){const p=id&&mode==='night'?g.pick(id):null;dim=id?.42:1;beamOn=p&&W.LAMP[p]?p:null;if(beamOn){const l=W.LAMP[p],s=W.SPOT[p];W.beam.position.set((l.x+s.x)/2,s.y+1.75,(l.z+s.z)/2+.2);W.beam.rotation.z=(l.x-s.x)*-.2}W.LK.forEach((k,i)=>{U.uLamps.value[i].tw=!p?1:k===p?5:.7;W.glowW.setX(i,!p?(k==='cat'||k==='heat'?1.5:3):k===p?6.5:1.2)});W.glowW.needsUpdate=true}
+function grab(id,x,y){carry={id,x,y,x0:x,y0:y,near:targetAt(x,y)==='sea'?null:targetAt(x,y),vx:0,rot:0,from:g.where[id]};stems[id].m.visible=false;stemEl.getContext('2d').clearRect(0,0,240,460);stemEl.getContext('2d').drawImage(Figures.getSprigs()[THINGS.indexOf(T[id])%5],0,0);stemEl.style.opacity=1;Sound.pull();Port.ta=0;Port.ty=1;portT=0;after=null;over(3.6);hover=null;tell();lamps(id);if(mode==='night')Sound.lamp()}
+function tell(){const t=T[carry.id];if(mode==='weeks'){speak('',[Cap(t.short)+'.','No lamp comes on.'],{now:1,pair:1});return}
+  const p=g.pick(t.id);speak('tansy',t.says+(p==='sea'?' I’d drop this one over the side.':''),{cps:26});}
+function hoverOn(k){hover=k;for(const q in folk)if(PEOPLE[q]){const w=q===k;if(!!folk[q].s.reach!==w){folk[q].s=w?{reach:1,gy:-1}:{};if(q!=='new')redraw(folk[q])}}
+  if(!k){Port.ta=0;Port.ty=1;tell();return}
+  if(k==='sea'){Port.ta=0;Port.ty=1;speak(mode==='night'?'tansy':'',[Cap(T[carry.id].short)+'.','Over the side? Then nobody does it.'],{now:1,pair:1});return}
+  const P=PEOPLE[k],t=T[carry.id],n=g.count(k),over_=n>=P.cap;Port.id=k;Port.s={n,reach:1,gy:-.6,gx:carry.x<vw/2?-1:1,wide:over_&&k!=='marisol'?1:.4,brow:over_?1:.3,smile:k==='marisol'?.95:over_?-.5:undefined,worry:over_&&k!=='marisol'?1:0,tired:k==='marisol'?clamp((n-4)/8,0,.8):0};Port.light=null;Port.dirty=true;
+  const left=proj(W.SPOT[k])[0]<vw/2;Port.k=Port.tk=vw<600?.66:.62;Port.tx=(left?1:-1)*(vw/2-Port.css[0]*Port.tk*.375);if(Port.a<.05){Port.x=Port.tx;Port.y=.5}Port.ta=1;Port.ty=0;
+  if(mode==='night'){let s=P.tip;if(t.back===k)s=t.secret?'It belongs to '+P.him+'. '+(k==='marisol'||t.id==='read'||t.id==='ideas'?'We’d be handing it back.':P.he[0].toUpperCase()+P.he.slice(1)+'’d find out.'):'Hand it back? '+P.he[0].toUpperCase()+P.he.slice(1)+' used to do without me.';else if((t.fit[k]||0)>=.25)s={yusuf:'He’d be good at this.',linh:'She’d be good at this.',kit:'He’d love this one.',bea:'She’d love this one.',dov:'He’d enjoy this, you know.'}[k]||s;if(k==='marisol'&&t.back!==k)s=P.tip;speak('tansy',[Cap(t.short)+'.',s],{now:1,pair:1})}else speak('',[Cap(t.short)+'.',k==='new'?'The new system has '+n+'.':n?name(k)+' has '+n+' already.':name(k)+' isn’t carrying any.'],{now:1,pair:1})}
+function drop(){const c=carry;let k=hover;if(!k&&c.tx!==undefined&&Math.hypot(c.tx-c.x0,c.ty-c.y0)>26)k=targetAt(c.tx,c.ty);carry=null;stemEl.style.opacity=0;lamps(null);for(const q in folk)if(folk[q].s&&folk[q].s.reach){folk[q].s={};redraw(folk[q])}hover=null;
+  if(!k){stems[c.id].m.visible=true;Port.ta=0;Port.ty=1;speak(mode==='night'?'tansy':'',said.pull?'Carry it to whoever should have it from tomorrow, and let go.':'Carry it to somebody, or drop it in the sea.');return}
+  const t=T[c.id],wasNight=mode==='night',pick=g.give(c.id,k,wasNight);stems[c.id].up=0;stems[c.id].m.visible=false;
+  if(k==='sea'){Sound.sea();afloat(c.id,(c.x-vw/2)/vw*30);Port.ta=0;Port.ty=1;speak('',{report:'The Monday report goes off down the wake.'}[c.id]||'It goes off down the wake.');portT=2.2;after=wrap;return}
+  const P=PEOPLE[k],f=folk[k];f.hop=1;redraw(f);burst(f.m.position.clone().add(V(0,1.7,.3)),7);Sound.give(k,g.count(k));if(navigator.vibrate)try{navigator.vibrate(12)}catch(e){}
+  const n=g.count(k),band=k==='new'?Math.min(2,n-1):k==='caroline'&&t.back!==k?Math.min(4,n-1):Math.min(P.yes.length-1,n-1);const line=(wasNight&&t.say&&t.say[k])||P.yes[band];
+  Port.id=k;Port.tx=0;Port.tk=1;Port.ta=1;Port.ty=0;const over_=n>P.cap;Port.s={n,last:n-1,pop:0,smile:k==='marisol'?.95:over_?-.6:undefined,worry:over_&&k!=='marisol'?1:0,wide:over_&&k!=='marisol'?.8:0,tired:k==='marisol'?clamp((n-4)/8,0,.8):0,gy:.3};Port.dirty=true;Port.popping=0;
+  speak(k,line);portT=2.4+line.length*.035;after=wrap;if(weeks)weeks.stop=null}
+function wrap(){Port.ta=0;Port.ty=1;after=null;if(mode==='weeks'){speak('','Drag to let the nights go by.');return}if(mode!=='night'||(!said.pull&&late()))return;
+  if(said.pull){said.pull=0;speak('tansy','That took ten minutes. We land at six. When you pull one up, I’ll turn up a lamp over whoever I’d pick.');return}
+  const m=g.count('marisol'),deck=onDeck().length;let s=null;const once=(k,c,t)=>{if(!s&&c&&!said[k]){said[k]=1;s=t}};
+  once('m5',m>=5,'That’s '+['five','six','seven'][Math.min(2,m-5)]+' for Marisol. She hasn’t said it’s too many.');
+  once('m9',m>=9,'I can’t see Marisol’s face from here. She says she’s fine.');
+  for(const p of ORDER)if(p!=='marisol')once('o'+p,g.count(p)===PEOPLE[p].cap+1,{dov:'Dov’s stopped humming.',bea:'Bea’s put her headphones back on.',tomasz:'Tomasz has gone a bit pale.',linh:'Linh’s gone very quiet.',caroline:'Caroline’s looking round for Marisol.',yusuf:'Something’s burning in the galley.',kit:'Kit’s running out of arms.'}[p]);
+  once('n3',g.count('new')>=3,'The new system will do those exactly the way you say them. Think about how you’d say them.');
+  once('lmp',g.pointed>=3,deck?null:null);
+  once('dk',true,'Hold your thumb on anybody. They’re all leaning on something.');
+  once('cat',g.found.length>=9&&['cat','heat','greet'].some(k=>!stems[k].up&&g.where[k]==='ground'),'Not all of it’s next to a person. Try the cat.');
+  speak('tansy',s||(deck?['Who’s next?','Pull up another when you’re ready.','What about that one?'][g.pointed%3]:'Nothing left standing on deck. Hold your thumb on somebody else.'))}
+function late(brief){if(mode!=='night')return false;const all=THINGS.every(t=>g.where[t.id]!=='ground');if(g.left()<=.5||all){mode='wait';portT=1.4;after=()=>lastLamp(all);return true}
+  if(!brief&&g.left()<=60&&!said.hour){said.hour=1;speak('tansy','It’s nearly five. That’s the harbour, dead ahead.');return true}return false}
+
+// ---------- six o'clock ----------
+function lastLamp(all){mode='talk';g.minutes=Sim.NIGHT;$('clock').textContent='6:00';Port.ta=0;Port.ty=1;look([0,W.FUN.y+1.2,8.5],[0,W.FUN.y-1.0,W.FUN.z],1.5,.82);for(const id of onDeck())g.where[id]='floor';
+  run([{t:all?'That’s all of it, and there’s the harbour.':'That’s the time gone. There’s the harbour.'}],()=>{mode='last';last={i:-1,held:0};speak('tansy','This lamp’s the last of me. Put your thumb on it. When you let go, that’s me switched off.')})}
+function lastWords(){const r=g.tally(),L=[],lost=THINGS.filter(t=>!stems[t.id].seen),sec=lost.filter(t=>t.secret).length,m=r.people[0];const N=n=>['none','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen','twenty'][n];
+  if(m)L.push(m[1]>1?`${name(m[0])}’s got ${N(m[1])} of my things now.`+(r.people[1]?` ${name(r.people[1][0])}’s got ${N(r.people[1][1])}.`:''):`${name(m[0])}’s got one of my things now.`);else if(r.neu)L.push('The new system’s got '+N(r.neu)+' of my things now. None of the crew have any.');
+  const open=lost.filter(t=>!t.secret);if(lost.length)L.push(`You didn’t find ${N(lost.length)}.`+(open.length?` One’s ${open[0].short}.`:'')+(sec?sec===1?' One I promised not to mention.':' '+N(sec)[0].toUpperCase()+N(sec).slice(1)+' I promised not to mention.':''));
+  if(g.pointed)L.push(`I turned up a lamp for you ${g.pointed===1?'once':N(g.pointed)+' times'}. `+(g.followed===0?'You never went with it. You didn’t need me for that.':g.followed===g.pointed?(g.pointed===1?'You went with it.':'You went with it every time.'):`You went with it ${g.followed===1?'once':N(g.followed)+' times'}.`));
+  L.push('I should tell you how I pick. I pick whoever’s never let me down. I can’t see what it costs them.');
+  if(g.followed>=3)L.push('So deciding was something people leaned on me for, too. That one’s yours. I’m handing it back.');
+  L.push('The cars are starting their engines. Yusuf’s got the coffee on.');L.push('I liked it here. Let go when you’re ready.');return L}
+function holdLast(){last.down=1;last.held=0;if(!last.lines)last.lines=lastWords();if(last.i<0)sayLast()}
+function sayLast(){last.i++;if(last.i>=last.lines.length){last.done=1;return}speak('tansy',last.lines[last.i],{cps:5.2,then:()=>{last.gap=1.5}})}
+function liftLast(){if(last.held<.7){last.i=-1;speak('tansy','Keep it there a moment.');last.down=0;return}
+  if(typing)typing=null; // whatever it was saying stops where it is
+  goEl.className='';mode='off';last.off=0;Sound.cut();$('dot').style.background='#4b4a78';$('dot').style.boxShadow='none'}
+function landed(){mode='talk';$('dot').style.background='';$('dot').style.boxShadow='';$('clock').textContent='';over(.8);Sound.land();
+  run([{who:'',t:'Six o’clock. The ship’s in. Nobody says anything for a bit.'},{who:'',t:'On Monday the new system starts. It’s got white lamps.',do(){last.white=1}}],()=>{mode='weeks';Sound.sail();weeks={w:0,n:0,stops:0,stop:null,v:0};speak('','Drag to let six weeks go by.')})}
+
+// ---------- six weeks ----------
+function nights(dt){const k=weeks;const cap=12*dt,mv=clamp(k.v,0,cap);k.v=Math.max(0,k.v-mv);if(k.stop||portT>0)return;k.w=Math.min(Sim.NIGHTS,k.w+mv);
+  while(k.n<Math.floor(k.w)&&!k.stop){k.n++;const ev=g.step(k.stops<5&&k.n<40);let line=null;
+    for(const e of ev){const s=T[e.id].short;if(e.stop){k.stop=e.id;k.stops++;k.w=k.n;k.v=0;const st=stems[e.id];st.up=1;st.seen=st.seen||1;st.g=.01;const at=e.from||T[e.id].at,p=W.SPOT[at];st.m.position.copy(p).add(V(0,0,1.3));st.m.visible=true;Sound.bloom(3);
+        line=['',e.kind==='late'?[`Night ${k.n}. Here’s one you never found: ${s}.`,'Pull it up and give it to somebody.']:[`Night ${k.n}. ${name(e.from)}’s put something down: ${s}.`,'Pull it up and give it to somebody.']]}
+      else if(e.to==='marisol'&&!line)line=['',e.kind==='pass'?`Night ${k.n}. ${name(e.from)} asks Marisol to take ${s}. She says yes.`:e.kind==='down'?`Night ${k.n}. ${name(e.from)} can’t manage ${s} any more. Marisol says yes.`:`Night ${k.n}. Somebody has to do ${s}. Marisol says yes.`];if(e.to)folk[e.to].hop=1}
+    if(ev.length)Object.values(folk).forEach(f=>f.t&&redraw(f));if(line){speak(...line,{now:1});k.quiet=5}else if((k.quiet=(k.quiet||0)-1)<=0){const m=g.moment();speak('',`Night ${k.n}.`+(m?' '+m:''),{now:1});k.quiet=4}}
+  if(k.n>=Sim.NIGHTS&&!k.stop)beginParade()}
+
+// ---------- everybody, six weeks later ----------
+function beginParade(){mode='parade';weeks.v=0;if(vw>=innerWidth){document.documentElement.style.setProperty('--slab',vw<600?'318px':'290px');layout()}const r=g.tally(),end=g.ending(),top=end==='person'?r.people[0][0]:null;const order=['kit','bea','yusuf','linh','dov','tomasz','caroline','marisol'].filter(p=>p!==top);if(top)order.push(top);parade={order,i:-1,end,top,r};nextPerson()}
+const hide=id=>{for(const k in folk)folk[k].m.visible=k!==id};
+function nextPerson(){if(parade.more){const m=parade.more;parade.more=null;speak(m[0],m[1],{go:'Tap',cps:9});return}parade.i++;const id=parade.order[parade.i];if(!id)return turn();const s=g.people[id],n=g.count(id),st=clamp(s.strain/1.6,0,1),lines=THINGS.filter(t=>t.on===id).map(t=>g.became(t.id)).filter(Boolean);
+  const tired=n>PEOPLE[id].cap&&s.sinceOff>=8;if(tired)parade.more=[id,PEOPLE[id].he[0].toUpperCase()+PEOPLE[id].he.slice(1)+' hasn’t had a night off for '+s.sinceOff+' nights.'];
+  near(id,2.2);hide(id);Port.id=id;const bad=THINGS.filter(t=>t.on===id&&!PEOPLE[g.where[t.id]]||t.on===id&&g.where[t.id]==='new').filter(t=>t.id!=='report').length;Port.s={n,tired:Math.max(st,bad>=2?.6:0),smile:id==='marisol'?.9:bad===0&&st<.3?.7:bad>=2?-.6:-.05,worry:bad>=2?.8:0,gy:0};Port.dirty=true;Port.k=Port.tk=.94;Port.x=vw*.9*(parade.i?1:0);Port.tx=0;Port.y=parade.i?0:1;Port.ty=0;Port.ta=1;Port.a=.01;
+  speak(id,lines.slice(0,4),{go:'Tap',cps:22});if(parade.i===0)$('who').textContent=name(id)+', six weeks later'}
+function turn(){mode='talk';const {end,top,r}=parade,P=top&&PEOPLE[top],L=[];const C=n=>n;
+  const sum=[];r.people.forEach(([p,n])=>sum.push(name(p)+' has '+n));if(r.neu)sum.push('the new system has '+r.neu);let ss='Tansy did twenty favours. '+(sum.length?sum.join(', ').replace(/, ([^,]*)$/,' and $1')+'.':'')+(r.none===20?'Nobody does any of them now.':r.none?' Nobody does the other '+(r.none===1?'one':r.none)+'.':'');ss=ss.replace(/\. n/,'. N').replace(/\. t/,'. T');
+  if(end==='person'){Port.tk=1;const n=r.people[0][1],by=THINGS.filter(t=>g.where[t.id]===top&&g.lamp[t.id]).length;L.push({who:'',t:ss});
+    if(by)L.push({who:'',t:by===1?`One of ${name(top)}’s was where the lamp pointed.`:by===n?`All ${n} of ${name(top)}’s were where the lamp pointed.`:`${by} of ${name(top)}’s ${n} were where the lamp pointed.`});
+    L.push({who:'',t:`Everybody on the ship loves ${name(top)}.`,do(){const l=W.LAMP[top];U.uRe.value.set(l.x,l.y,l.z,1.6);Sound.lamp()}});
+    L.push({who:'',t:top==='caroline'?'The night crew would like a plan for what happens if Caroline ever leaves. They’ve asked you to write it.':`Caroline would like a plan for what happens if ${name(top)} ever leaves. She’s asked you to write it.`,go:''})}
+  else{hide(null);Port.ta=0;Port.ty=1;over(1);L.push({who:'',t:ss});
+    if(end==='new'){L.push({who:'',t:'The new system hasn’t missed one. It’s done every one of them the way it was written down.'});L.push({who:'',t:'The company that makes it has been in touch. They’re switching it off in the spring. You’re in charge of the night crew, so planning it is your job.',go:''})}
+    else if(end==='none'){L.push({who:'',t:'The ship still sails at ten and lands at six.'});L.push({who:'',t:'Nobody’s complained. You could ask them.',go:''})}
+    else{const pairs=[],used={};for(const t of THINGS){const w=g.where[t.id];if(t.back&&PEOPLE[w]&&w!==t.back&&!used[t.back]&&pairs.length<4){used[t.back]=1;pairs.push(name(t.back)+' goes to '+name(w)+' for '+t.need+'.')}}
+      if(pairs.length)L.push({who:'',t:pairs.join(' ')});
+      L.push({who:'',t:g.badNights?`Somebody slipped up on ${g.badNights} of the 42 nights.`+(g.badNights<42?' On the others it all just got done.':''):'Nobody slipped up once in 42 nights.'});
+      L.push({who:'',t:pairs.length?'Caroline would like to know which system does all this now. She’s asked you to find out.':'Caroline’s asked what Tansy used to do, exactly. Nobody can quite remember.',go:''})}}
+  const lastL=L[L.length-1];const d0=lastL.do;lastL.do=()=>{if(d0)d0();setTimeout(()=>{if(!say.querySelector('button')&&mode==='end'){}},0);mode='end'};run(L,null)}
+function again(){hide(null);document.documentElement.style.removeProperty('--slab');layout();Port.ta=0;U.uRe.value.w=0;U.uDead.value=0;U.uWhite.value=0;U.uHush.value.w=0;g=Sim.create();said={};weeks=parade=last=null;hush=carry=after=null;portT=0;for(const k in stems){const s=stems[k];s.up=s.g=s.seen=0;s.m.visible=false;s.m.position.copy(s.home)}Object.values(folk).forEach(f=>{if(f.t){f.s={};redraw(f)}});Sound.tansy(1);Sound.sail();shownHour=wantHour=2;lamps(null);start()}
+
+// ---------- hands ----------
+const pos=e=>{const b=view.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
+function skip(){if(typing){finish();return true}return false}
+function forward(){if(mode==='title'){start();return}if(mode==='talk'){if(!skip())nextLine();return}if(mode==='parade'){if(!skip())nextPerson();return}if(mode==='end'){skip();return}if(typing)finish()}
+view.addEventListener('pointerdown',e=>{if(ptr&&ptr.id!==e.pointerId)return;e.preventDefault();try{view.setPointerCapture(e.pointerId)}catch(_){}const[x,y]=pos(e);ptr={id:e.pointerId,x,y,x0:x,y0:y,t:0};
+  if(mode==='night'||mode==='weeks'){if(portT>0&&after){const a=after;portT=0;a();ptr.eat=1}const s=stemAt(x,y);if(s&&!(said.first)){grab(s,x,y);ptr.stem=1;return}
+    if(mode==='night'){const[a,b]=proj(W.FUN);if(Math.hypot(x-a,y-b)<Math.max(34,vw*.085)&&!said.pull&&!said.first){ptr.big=1;speak('tansy','Done early? Keep your thumb on my big lamp and I’ll finish up.')}}}
+  if(mode==='last'){const[a,b]=proj(W.FUN);if(Math.hypot(x-a,y-b)<vh*.34){ptr.last=1;holdLast()}}});
+view.addEventListener('pointermove',e=>{if(!ptr||ptr.id!==e.pointerId)return;const[x,y]=pos(e);if(weeks&&mode==='weeks'&&!carry){weeks.v+=Math.abs(x-ptr.x)/(Math.min(vw,700)*.055);weeks.v=Math.min(weeks.v,4)}ptr.x=x;ptr.y=y;if(carry){carry.tx=x;carry.ty=y}});
+function up(e){if(!ptr||ptr.id!==e.pointerId)return;const p=ptr;ptr=null;if(p.last){liftLast();return}if(hush){endHush();return}if(carry){drop();return}if(p.eat)return;
+  const d=Math.hypot(p.x-p.x0,p.y-p.y0);if(p.big)return;if(mode==='night'){if(p.t<.2&&d<14){const s=spotAt(p.x,p.y,70);if(s)speak('tansy',said.first?'Put your thumb on Marisol and keep it there.':'Keep your thumb there. I need to go quiet for a bit.')}return}
+  if(mode==='weeks')return;if(d<14||mode==='parade'&&Math.abs(p.x-p.x0)>40)forward()}
+view.addEventListener('pointerup',up);view.addEventListener('pointercancel',up);view.addEventListener('contextmenu',e=>e.preventDefault());
+$('slab').addEventListener('click',e=>{if(e.target.closest('#snd')){const on=Sound.toggle();$('snd').className=on?'on':'';return}if(e.target.closest('button')){again();return}if(portT>0&&after){const a=after;portT=0;a();return}forward()});
+addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){if(e.target.closest&&e.target.closest('button'))return;forward()}});
+document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+
+// ---------- every frame ----------
+let shT=0,time=0;
+function tick(dt){time+=dt;U.uTime.value=calm?time*.35:time;if(ptr)ptr.t+=dt;
+  if(ptr&&!hush&&!carry&&mode==='night'&&ptr.t>.2&&Math.hypot(ptr.x-ptr.x0,ptr.y-ptr.y0)<26){if(ptr.big){if(ptr.t>1.7){ptr=null;mode='wait';lastLamp(false)}}else if(!ptr.no){beginHush(ptr.x,ptr.y);if(!hush)ptr.no=1}}
+  if(hush){hush.t+=dt;const h=U.uHush.value;h.w=ease(h.w,3.7,3.2,dt);$('clock').textContent=(()=>{const m=120+Math.min(240,Math.round(g.minutes+hush.t*Sim.HOLD));return Math.floor(m/60)+':'+String(m%60).padStart(2,'0')})();
+    if(hush.t>.35)for(const t of THINGS)if(t.at===hush.id&&!stems[t.id].up&&g.where[t.id]==='ground'&&hush.t>t.slow+.35){const s=stems[t.id];s.up=1;s.seen=1;s.g=.01;s.m.visible=true;g.find(t.id);hush.got++;Sound.bloom(hush.got*2+THINGS.indexOf(t)%3)}}
+  else{const h=U.uHush.value;if(h.w>0){h.w=ease(h.w,-.4,6,dt);if(h.w<.05)h.w=0}if(mode==='night')$('clock').textContent=clockText()}
+  if(portT>0){portT-=dt;if(portT<=0&&after){const a=after;a()}}
+  if(carry){const tx=carry.tx===undefined?carry.x:carry.tx,ty=carry.ty===undefined?carry.y:carry.ty,ox=carry.x;carry.x=ease(carry.x,tx,26,dt);carry.y=ease(carry.y,ty,26,dt);carry.vx=ease(carry.vx,(carry.x-ox)/Math.max(dt,.001),9,dt);carry.rot=ease(carry.rot,clamp(-carry.vx*.0011,-.7,.7),7,dt);stemEl.style.transform=`translate(${carry.x}px,${carry.y}px) rotate(${carry.rot+(calm?0:Math.sin(time*2.2)*.03)}rad)`;
+    let k=targetAt(tx,ty);carry.age=(carry.age||0)+dt;if(k!==carry.near)carry.left=1;if(!carry.moved){if(Math.hypot(tx-carry.x0,ty-carry.y0)>24||carry.age>4.5)carry.moved=1;else k=null}if(k==='sea'&&!carry.out){if(Math.hypot(tx-carry.x0,ty-carry.y0)<64)k=null;else carry.out=1}if(k&&k===carry.near&&!carry.left&&carry.age<4){const[a,b]=proj(W.SPOT[k],1.9);const d=Math.hypot(tx-a,ty-b);carry.d0=carry.d0||Math.hypot(carry.x0-a,carry.y0-b);if(d>Math.min(24,carry.d0*.6))k=null;}if(k!==hover){hoverT+=dt;if(hoverT>.13||(hover===null&&k&&hoverT>.07)){hoverT=0;hoverOn(k)}}else hoverT=0}
+  if(mode==='last'&&last&&last.down){last.held+=dt;U.uTalk.value=ease(U.uTalk.value,typing?.6+.4*Math.sin(time*9):.15,8,dt);if(last.gap>0){last.gap-=dt;if(last.gap<=0)sayLast()}}else U.uTalk.value=ease(U.uTalk.value,0,4,dt);
+  if(mode==='off'){last.off+=dt;U.uDead.value=Math.min(60,.3+Math.pow(last.off,1.5)*8);if(last.off>1.6)Sound.land&&!last.g&&(last.g=1,Sound.gull());if(last.off>1.2&&!last.o){last.o=1;over(.55)}if(last.off>5.2)landed()}
+  if(last&&last.white)U.uWhite.value=ease(U.uWhite.value,.8,1.5,dt);
+  if(mode==='weeks')nights(dt);
+  // light
+  wantHour=mode==='weeks'||parade?0:2+g.minutes/60+(last?.2:0)+(hush?hush.t*Sim.HOLD/60:0);if(mode==='weeks'){const c=.5-.5*Math.cos((weeks.w/7)*Math.PI*2);shownHour=ease(shownHour,6.6-c*4.2,6,dt)}else if(parade)shownHour=ease(shownHour,parade.end==='person'&&mode!=='parade'?4.4:6.8,1.2,dt);else shownHour=ease(shownHour,wantHour,1.1,dt);
+  const sunUp=W.hour(shownHour);W.SKY.uNear.value=mode==='weeks'?.4:parade?.8:clamp((shownHour-2)/4,0,1);W.SKY.uWake.value=ease(W.SKY.uWake.value,mode==='off'||(last&&mode==='talk')?.0:parade?.25:1,1,dt);if(!last||!last.off)U.uLampK.value*=1;
+  shT-=dt;if(shT<=0){R.shadowMap.needsUpdate=true;shT=sunUp?.3:2}
+  U.uLamps.value.forEach(l=>{l.w=ease(l.w,l.tw===undefined?1:l.tw,6,dt)});dimK=ease(dimK,dim,5,dt);U.uLampK.value*=dimK;{const u=W.beam.material.uniforms.k;u.value=ease(u.value,beamOn?1+.12*Math.sin(time*3):0,6,dt);W.beam.visible=u.value>.02}
+  // the ship moves a little on the water
+  const sw=calm?.25:1;W.ship.rotation.z=Math.sin(time*.52)*.007*sw;W.ship.rotation.x=Math.sin(time*.4+1)*.0035*sw;W.ship.position.y=Math.sin(time*.62)*.09*sw;
+  for(const k in folk){const f=folk[k];f.m.rotation.y=Math.atan2(cam.position.x-f.m.position.x,cam.position.z-f.m.position.z)*.8;f.hop=Math.max(0,f.hop-dt*2.4);const base=f.id==='new'?.9:1;f.m.scale.set(base*(1+.05*Math.sin(f.hop*Math.PI*2)),base*(1+(calm?0:.006*Math.sin(time*1.7+f.ph))-.05*Math.sin(f.hop*Math.PI*2)),1);if(!f.cat&&f.id!=='new')f.m.rotation.z=calm?0:Math.sin(time*.8+f.ph)*.012}
+  for(const k in stems){const s=stems[k];if(!s.up||!s.m.visible)continue;s.g=ease(s.g,1,3.6,dt);const q=s.g,b=q<1?1+.18*Math.sin(q*Math.PI):1;s.m.scale.set((.55+.45*q)*b,q*b,1);s.m.rotation.y=Math.atan2(cam.position.x-s.m.position.x,cam.position.z-s.m.position.z);s.m.rotation.z=calm?0:Math.sin(time*1.5+s.ph)*.05}
+  for(const m of steam){const d=m.userData;d.p+=dt*.45;const q=d.p%1,on=hush&&hush.id==='heat'&&d.x>0?0:1;m.position.set(d.x+Math.sin(d.p*3)*.12,d.y+q*1.5,d.z);m.scale.setScalar(.5+q*1.7);m.material.opacity=.26*Math.sin(q*Math.PI)*on}
+  for(const p of petals)if(p.l>0){p.l-=dt;p.v.y-=dt*7;p.m.position.addScaledVector(p.v,dt);p.m.rotation.x+=dt*7;p.m.rotation.y+=dt*5;if(p.l<=0)p.m.visible=false}
+  for(let i=drift.length-1;i>=0;i--){const d=drift[i];d.t+=dt;d.m.position.z+=dt*4.4;d.m.position.y=-2.75+Math.sin(d.t*2)*.12;d.m.rotation.z+=dt*.2;if(d.t>9){W.scene.remove(d.m);drift.splice(i,1)}}
+  // eye
+  const r=eye.r;eye.p.lerp(eye.tp,1-Math.exp(-r*dt));eye.l.lerp(eye.tl,1-Math.exp(-r*dt));eye.f=ease(eye.f,eye.tf||1,r,dt);cam.position.copy(eye.p);cam.lookAt(eye.l);lens();
+  // the portrait
+  const pq=Port;pq.x=ease(pq.x,pq.tx,9,dt);pq.y=ease(pq.y,pq.ty,pq.ty?7:10,dt);pq.k=ease(pq.k,pq.tk,8,dt);pq.a=ease(pq.a,pq.ta,pq.ta?14:12,dt);if(pq.a>.01){
+    if(pq.popping!==undefined){pq.popping+=dt*3.4;pq.s.pop=Math.min(1,pq.popping)+.25*Math.sin(Math.min(1,pq.popping)*Math.PI);if(pq.popping>=1){pq.popping=undefined;pq.s.pop=1}pq.dirty=true}
+    pq.bt=(pq.bt||2)-dt;const bl=pq.bt<.13?1:0;if(pq.bt<0)pq.bt=2+Math.random()*3;if(bl!==(pq.s.blink||0)){pq.s.blink=bl;pq.dirty=true}
+    pq.tt=(pq.tt||0)-dt;const tk=typing&&typing.who===pq.id&&mode!=='parade';if(pq.tt<0&&(tk||pq.s.talk)){pq.tt=.11;pq.s.talk=tk?.2+Math.random()*.8:0;pq.dirty=true}
+    if(pq.dirty)pq.paint()}pq.place();
+  talkStep(dt);
+  if(mode==='end'&&!typing&&!say.querySelector('button')){const b=document.createElement('button');b.textContent='Start the last night again';say.append(b)}
+}
+let prev=0,auto=true,slow=.016,laggy=0;function frame(t){if(!auto)return;requestAnimationFrame(frame);if(document.hidden)return;const dt=Math.min(.5,(t-prev)/1000||.016);prev=t;slow=slow*.96+dt*.04;if(slow>.03&&++laggy>90&&dpr>1){dpr=Math.max(1,dpr-.25);laggy=0;slow=.016;R.setPixelRatio(dpr);R.setSize(vw,vh,false)}for(let n=Math.ceil(dt/.05),i=0;i<n;i++)tick(dt/n);R.render(W.scene,cam)}
+if(MOUSE)goEl.textContent='Click to go aboard';layout();addEventListener('resize',()=>{document.documentElement.style.removeProperty('--slab');layout();fit()});Object.values(folk).forEach(f=>f.t&&redraw(f));near('marisol',9);eye.p.set(1,4,58);eye.l.set(0,7,0);look([0,8,47],[0,7.4,0],.5);lamps(null);
+// harmless hooks for testing: step the clock by hand and read the state
+window.__test={// finish('lamp'|'new'|'sea'|'home'|'marisol'): hand everything out that way and go straight to six o'clock
+ finish(how){for(const t of THINGS){if(g.where[t.id]!=='ground')continue;const s=stems[t.id];s.seen=1;s.m.visible=false;s.up=0;g.find(t.id);g.give(t.id,how==='lamp'?g.pick(t.id):how==='home'?(t.drop?'sea':t.back||'yusuf'):how,true)}Object.values(folk).forEach(f=>f.t&&redraw(f));said={};queue=[];lastLamp(true)},stop(){auto=false},step(s,n){n=n||Math.ceil(s/.05);for(let i=0;i<n;i++)tick(s/n);R.render(W.scene,cam)},where:(id,dy)=>{const b=view.getBoundingClientRect(),up=stems[id]&&stems[id].m.visible,p=proj(id==='lamp'?W.FUN:up?stems[id].m.position:W.SPOT[id],dy===undefined?(W.SPOT[id]&&!up?1.4:id==='lamp'?0:1):dy);return[p[0]+b.left,p[1]+b.top]},get g(){return g},get mode(){return mode},onDeck,get text(){return $('who').textContent+': '+say.innerText},get stopAt(){return weeks&&weeks.stop},stems,W,get info(){return R.info.render}};
+R.shadowMap.needsUpdate=true;tick(.01);R.render(W.scene,cam);$('gl').className='on';requestAnimationFrame(t=>{prev=t;frame(t)});
+</script>
+</body></html>

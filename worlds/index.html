@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>37 worlds in one night</title>
+<meta name="description" content="Games, films and places to explore, made by Hugo Bowne-Anderson with Claude Opus 5.6 on the night of 22 December 2026.">
+<meta property="og:type" content="website"><meta property="og:site_name" content="37 worlds in one night"><meta property="og:title" content="37 worlds in one night"><meta property="og:description" content="Games, films and places to explore, made by Hugo Bowne-Anderson with Claude Opus 5.6 on the night of 22 December 2026."><meta property="og:url" content="https://hugobowne.github.io/worlds/"><meta property="og:image" content="https://hugobowne.github.io/worlds/m/islands.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="37 worlds in one night"><meta name="twitter:description" content="Games, films and places to explore, made by Hugo Bowne-Anderson with Claude Opus 5.6 on the night of 22 December 2026."><meta name="twitter:image" content="https://hugobowne.github.io/worlds/m/islands.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e3e51'/%3E%3Ccircle cx='32' cy='26' r='10' fill='%23ffdc8c'/%3E%3Cpath d='M8 50c8-14 40-14 48 0z' fill='%23ecd9a8'/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Federo&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#fffaf0;--sea:#0e3e51;--sand:#ecd9a8;--lamp:#ffdc8c;--night:#08222e;--sh:0 1px 2px #041a24d9,0 2px 18px #041a248c;--st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom)}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:var(--sea);color:var(--ink);font:400 18px/1.4 Federo,"Gill Sans",Optima,sans-serif;font-synthesis:none;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button,a{font:inherit;color:inherit;text-decoration:none;background:none;border:0;padding:0;cursor:pointer;text-align:inherit}:focus-visible{outline:2px solid var(--lamp);outline-offset:3px;border-radius:4px}[hidden]{display:none!important}h1,h2,h3{margin:0;font-weight:400;text-wrap:balance}
+svg{display:block;width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#stage{position:fixed;inset:0;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}canvas{display:block;width:100%;height:100%}
+/* names of places, in the sky above them */
+#tags{position:fixed;inset:0;pointer-events:none;transition:opacity .4s}#tags button{position:absolute;left:0;top:0;padding:6px 10px;white-space:nowrap;font-size:23px;line-height:1.1;opacity:0;pointer-events:none;transition:opacity .35s;will-change:transform;text-shadow:var(--sh)}
+/* where you've just arrived */
+#where{position:fixed;left:0;right:0;top:19%;padding:0 20px;text-align:center;font-size:clamp(46px,9.5vw,116px);line-height:1;letter-spacing:-.012em;opacity:0;pointer-events:none;transition:opacity 1.1s;text-shadow:0 2px 4px #041a2473,0 4px 50px #041a2499}#where.on{opacity:1;transition-duration:.5s}
+#top{position:fixed;z-index:6;top:calc(8px + var(--st));right:calc(10px + env(safe-area-inset-right));display:flex;align-items:center}#top button,#top a{height:48px;min-width:48px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 1px 2px #041a24cc) drop-shadow(0 2px 12px #041a2480)}#all{font-size:23px;gap:9px;padding:0 10px}
+@media (hover:hover){#top button:hover,#top a:hover,.shut:hover,.go:hover,#pv:hover,#nx:hover{color:var(--lamp)}}
+#hint{position:fixed;left:0;right:0;bottom:calc(34px + var(--sb));padding:0 28px;text-align:center;text-wrap:balance;font-size:clamp(20px,2.6vw,26px);line-height:1.25;opacity:0;pointer-events:none;transition:opacity .8s;text-shadow:var(--sh)}#hint.on{opacity:1}
+/* a piece, standing where it stands */
+#page{position:fixed;z-index:3;opacity:0;pointer-events:none;transition:opacity .28s;overflow:hidden;border-radius:2px}#page.on{opacity:1;pointer-events:auto}#pic,#slot{position:absolute;inset:0}#pic{overflow:auto;-webkit-overflow-scrolling:touch}#pic img{display:block;width:100%;height:auto}#slot{opacity:0;transition:opacity .4s;pointer-events:none}#page.live #slot{opacity:1;pointer-events:auto}.fall{position:absolute;inset:0;display:grid;place-items:center;background:var(--night)}
+#page.wait::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,#0000,var(--lamp),#0000);animation:go 1.3s linear infinite}@keyframes go{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+#bar{position:fixed;z-index:2;left:0;right:0;bottom:0;height:calc(150px + var(--sb));padding-bottom:calc(12px + var(--sb));display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .35s;background:linear-gradient(#08222e00,#08222ea6 60%,#08222ed9)}#bar.on{opacity:1}#bar b{font-weight:400;font-size:clamp(25px,3.4vw,40px);line-height:1.05;text-align:center;text-wrap:balance;width:min(620px,calc(100vw - 150px));min-height:56px;display:grid;place-items:center;text-shadow:var(--sh)}#pv,#nx{flex:none;width:56px;height:56px;display:grid;place-items:center}#pv svg,#nx svg{width:34px;height:34px}#bar.on button{pointer-events:auto}
+#open{position:fixed;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);padding:15px 30px 14px;border-radius:4px;background:var(--lamp);color:var(--night);font-size:23px;line-height:1.1;box-shadow:0 6px 40px #041a2499;display:none}.reading.flat #open{display:block}
+#back,#full{display:none!important}.reading #back,.reading:not(.flat) #full{display:flex!important}.reading #sky,.reading #snd,.reading #all,.mapping #top{display:none!important}.reading #tags,.reading #hint,.reading #where{opacity:0}
+.in #load span{opacity:0;transition:opacity .2s}.in #tags,.in #hint{animation:late 2.3s}@keyframes late{0%,65%{opacity:0}}#stick{position:fixed;width:110px;height:110px;border-radius:50%;border:1.5px solid #fffaf080;opacity:0;pointer-events:none;transition:opacity .2s;z-index:2}#stick.on{opacity:1}#stick i{position:absolute;left:33px;top:33px;width:44px;height:44px;border-radius:50%;background:#fffaf0a6}
+/* the map */
+#list{position:fixed;z-index:9;inset:0;background:var(--sea);display:grid;grid-template-columns:minmax(0,min(58vw,104vh)) minmax(320px,1fr);opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s}#list.on{opacity:1;visibility:visible}
+#sheet{position:relative;overflow:hidden;display:grid;place-items:center}#land{position:relative;width:min(100%,103vh);aspect-ratio:1560/1510;background:url(a/map.webp) center/100% 100%}
+#land button{position:absolute;transform:translate(-50%,-50%);padding:9px 8px;white-space:nowrap;font-size:clamp(17px,1.75vw,25px);line-height:1;text-shadow:0 0 3px #06202b,0 1px 3px #06202b,0 0 14px #06202bcc;transition:color .2s}#land button::before{content:"";position:absolute;inset:3px 0;border-radius:3px;background:var(--night);opacity:0;transition:opacity .2s;z-index:-1}#land button{isolation:isolate}#land button.on::before{opacity:.86}@media (hover:hover){#land button:hover{color:var(--lamp)}}
+#land i{position:absolute;width:9px;height:9px;margin:-4.5px;border-radius:50%;background:var(--lamp);box-shadow:0 0 0 1.5px #08222ecc,0 0 10px 2px #ffdc8c99;transition:transform .2s;pointer-events:none}#land i.seen{background:#fffaf0;box-shadow:0 0 0 1.5px #08222e99;opacity:.75}#land i.at{transform:scale(2.1)}
+#you{position:absolute;width:34px;height:34px;margin:-17px;pointer-events:none;filter:drop-shadow(0 1px 3px #06202b)}#you svg{width:34px;height:34px;fill:#fff;stroke:#08222e;stroke-width:1.6}
+#rows{overflow:auto;overscroll-behavior:contain;padding:calc(10px + var(--st)) calc(26px + env(safe-area-inset-right)) 60px 26px}#rows section{padding-top:22px}#rows h3{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 20px;font-size:clamp(28px,2.7vw,40px);line-height:1.1}.go{font-size:19px;color:var(--sand);padding:10px 0;white-space:nowrap}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:18px 16px;margin-top:10px}.row{display:block;font-size:19px;line-height:1.2}.row.wide{grid-column:1/-1}.row span{display:block;aspect-ratio:1.6;border-radius:2px;margin-bottom:8px;background:url(a/atlas.webp) 0 0/711.11% 613.33%;transition:box-shadow .15s}@media (hover:hover){.row:hover span{box-shadow:0 0 0 3px var(--lamp)}}
+.shut{position:absolute;z-index:2;top:calc(8px + var(--st));right:calc(10px + env(safe-area-inset-right));width:48px;height:48px;display:grid!important;place-items:center;border-radius:50%;background:var(--sea)}
+@media (max-aspect-ratio:1/1){#list{grid-template:auto minmax(0,1fr)/100%}#land{width:min(100%,50vh);justify-self:center}#land button{font-size:clamp(16px,4.3vw,24px)}#rows{padding:0 18px 60px}#rows section{padding-top:16px}#rows h3{font-size:30px}}
+@media (max-aspect-ratio:1/1) and (min-width:600px){.g{grid-template-columns:1fr 1fr 1fr}.row.wide{grid-column:auto}}@media (max-width:600px){#tags button{font-size:19px}#land i{width:7px;height:7px;margin:-3.5px}}@media (max-height:480px){#bar{height:78px;padding-bottom:4px}#bar b{font-size:22px;min-height:48px}#where{top:12%;font-size:52px}}
+#load{position:fixed;inset:0;z-index:20;background:var(--sea) url(a/hello.webp) center/cover;transition:opacity 1.6s,visibility 1.6s;text-align:center;text-shadow:0 2px 4px #041a2473,0 4px 60px #041a2499}@media (max-aspect-ratio:1/1){#load{background-image:url(a/hello_t.webp)}}.in #load{opacity:0;visibility:hidden}#load h1{position:absolute;left:0;right:0;padding:0 18px;top:17%;font-size:clamp(54px,9.6vw,150px);letter-spacing:-.018em;line-height:.95}.in #load .skip{opacity:0;transition:opacity .2s}#load .skip{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(30px + var(--sb));padding:12px 16px;white-space:nowrap;font-size:22px;line-height:1.1}#load .skip:hover{color:var(--lamp)}#vg{position:fixed;z-index:5;left:calc(18px + env(safe-area-inset-left));top:calc(16px + var(--st))}#vg img{display:block;width:clamp(116px,10vw,170px);height:auto;filter:drop-shadow(0 1px 3px #041a24b3) drop-shadow(0 2px 14px #041a2480)}.reading #vg,.mapping #vg{display:none}.each{display:inline-block;margin-top:20px;padding:10px 0;font-size:23px;color:var(--lamp)}#load span{position:absolute;left:50%;bottom:calc(96px + var(--sb));width:min(240px,50vw);height:3px;margin-left:calc(max(-120px,-25vw));background:#fffaf04d}#load i{display:block;height:100%;background:var(--ink);transform:scaleX(0);transform-origin:0 0;transition:transform .3s}#load p{margin:0}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="stage" aria-label="A 3D world of islands. Every piece is also on the map."></div>
+<div id="tags"></div>
+<h2 id="where" aria-live="polite"></h2>
+<a id="vg" href="https://hugobowne.substack.com" target="_blank" rel="noopener"><img src="m/vg.png" width="512" height="144" alt="Vanishing Gradients"></a>
+<nav id="top">
+<button id="sky"></button><button id="snd"></button>
+<button id="all"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3.500 7.200 10.500 4.500l7 2.800 7-2.800v16.500l-7 2.700-7-2.800-7 2.800zM10.500 4.500v16.400M17.500 7.300v16.400"/></svg>Map</button>
+<a id="full" target="_blank" rel="noopener" aria-label="Open in its own tab"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M17 5h6v6M23 5l-8 8M11 23H5v-6M5 23l8-8"/></svg></a>
+<button id="back" aria-label="Back to the islands"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M6.500 6.500l15 15M21.500 6.500l-15 15"/></svg></button>
+</nav>
+<div id="stick"><i></i></div>
+<div id="hint" role="status"></div>
+<div id="page"><div id="pic"></div><div id="slot"></div></div>
+<a id="open" target="_blank" rel="noopener">Open it</a>
+<div id="bar"><button id="pv" aria-label="Previous piece"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M17.500 5.500 9 14l8.500 8.500"/></svg></button><b></b><button id="nx" aria-label="Next piece"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M10.500 5.500 19 14l-8.500 8.500"/></svg></button></div>
+<div id="list" role="dialog" aria-label="Map of the islands"><div id="sheet"><div id="land"><div id="you"><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M17 4l8.500 23L17 22.200 8.500 27z"/></svg></div></div></div><div id="rows"><a class="each" href="all/">See all 37 on one page</a></div><button class="shut" id="shut" aria-label="Close the map"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M6.500 6.500l15 15M21.500 6.500l-15 15"/></svg></button></div>
+<div id="load"><h1>37 worlds in one night</h1><span><i></i></span><p></p><a class="skip" href="all/">See all 37 on one page</a></div>
+<script type="module" src="world.js?v=4a22054f"></script>
+</body>
+</html>

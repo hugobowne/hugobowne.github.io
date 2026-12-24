@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Who's Human?</title>
+<meta name="robots" content="noindex">
+<meta name="claude:search" content="A 3D mystery game in a hotel corridor at night. You have run a team of six for a year without seeing them, some may be agents, and one must be let go before breakfast. You listen at doors, knock, look underneath and push one envelope under one door. Green lacquer walls, coral doors, a peacock carpet, then a dawn breakfast with drawn faces.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/gloock@5.3.1/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/instrument-sans@5.3.1/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/instrument-sans@5.3.1/600.css">
+<style>
+  :root { --cream: #f1e6cf; --ink: #221c36; --soft: #5b4e5c; --coral: #b5382a; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1f1c; overscroll-behavior: none; }
+  body { font: 400 17px/1.42 'Instrument Sans', system-ui, sans-serif; color: var(--ink); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  #still { position: fixed; inset: 0; background: #12372f url(first-tall.jpg) center / cover no-repeat; transition: opacity .9s; }
+  @media (min-aspect-ratio: 1/1) { #still { background-image: url(first-wide.jpg); } }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  #flat { display: none; }
+  #dark { position: fixed; inset: 0; background: #07060e; opacity: 0; pointer-events: none; transition: opacity 1s; }
+  h1 { position: fixed; left: 0; right: 0; top: max(74px, 7vh); margin: 0; text-align: center; font: 400 min(13.2vw, 84px)/1 Gloock, Georgia, serif; color: #fff1d6; text-shadow: 0 2px 22px rgba(30, 10, 0, .75), 0 1px 3px rgba(30, 10, 0, .6); pointer-events: none; transition: opacity .7s; letter-spacing: -.01em; }
+  /* the envelope in your hand; everything the corridor tells you is written on it */
+  #paper { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); width: min(560px, calc(100vw - 24px)); min-height: 212px; margin-left: calc(min(560px, 100vw - 24px) / -2); padding: 20px 22px 18px; background: var(--cream); border-radius: 3px; box-shadow: 0 18px 40px rgba(4, 2, 12, .55), 0 1px 0 #fffaf0 inset, 0 -2px 0 rgba(120, 90, 50, .18) inset; touch-action: none; cursor: grab; transition: opacity .35s; will-change: transform; }
+  #paper svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  #paper svg path { fill: none; stroke: rgba(140, 104, 60, .22); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+  #who { position: relative; font: 400 26px/1.1 Gloock, Georgia, serif; margin: 0 0 8px; min-height: 30px; }
+  #known { position: relative; margin: 0; }
+  #note { position: relative; margin: 10px 0 0; font-weight: 600; color: var(--coral); min-height: 24px; }
+  #mark { position: relative; float: right; margin: -8px -10px 2px 8px; shape-outside: circle(); width: 62px; height: 62px; border: 2px solid rgba(181, 56, 42, .72); border-radius: 50%; display: grid; place-items: center; font: 400 18px/1 Gloock, Georgia, serif; color: rgba(181, 56, 42, .95); transform: rotate(-9deg); }
+  #mark::before { content: ''; position: absolute; inset: 4px; border: 1px solid rgba(181, 56, 42, .5); border-radius: 50%; }
+  #paper.page #who, #paper.page #mark { display: none; } #paper.page #known { font-size: 18.5px; line-height: 1.42; }
+  #paper.flip { animation: flip .5s; } @keyframes flip { 0% { transform: rotate(0); } 40% { transform: translateY(26px) rotate(1.4deg); } 100% { transform: none; } }
+  /* words on the tablecloth */
+  #cloth { position: fixed; left: 50%; width: min(600px, calc(100vw - 44px)); margin-left: calc(min(600px, 100vw - 44px) / -2); display: none; pointer-events: none; color: #2a2340; }
+  #cloth .lead { color: #6b566a; margin: 0 0 8px; } #cloth .say { font: 400 min(25px, 3.05vh)/1.3 Gloock, Georgia, serif; margin: 0; text-wrap: pretty; } #cloth .do { margin: 16px 0 0; font-weight: 600; color: var(--coral); }
+  #cloth.in > * { animation: rise .6s both; } #cloth.in > *:nth-child(2) { animation-delay: .15s; } #cloth.in > *:nth-child(3) { animation-delay: .5s; } @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+  #sound { position: fixed; top: max(12px, env(safe-area-inset-top)); right: 12px; width: 48px; height: 48px; border: 0; border-radius: 50%; background: rgba(12, 10, 24, .62); color: #fff1d6; padding: 12px; cursor: pointer; z-index: 5; }
+  #sound svg { display: block; width: 24px; height: 24px; } #sound .off { display: block; } #sound .waves { display: none; } #sound[aria-pressed=true] .off { display: none; } #sound[aria-pressed=true] .waves { display: block; }
+  #sound:focus-visible, #paper:focus-visible { outline: 3px solid #ffd27a; outline-offset: 3px; }
+  @media (min-width: 700px) and (min-height: 900px) { body { font-size: 21px; } #paper { min-height: 246px; padding: 26px 30px; } #paper.page #known { font-size: 23px; } #who { font-size: 33px; } #cloth .say { font-size: 34px; } #mark { width: 78px; height: 78px; font-size: 23px; } }
+  @media (max-height: 719px) and (max-aspect-ratio: 1/1) { #paper { min-height: 166px; padding: 14px 18px 12px; font-size: 16px; line-height: 1.36; } #paper.page #known { font-size: 17px; } #who { font-size: 24px; margin-bottom: 4px; } #note { margin-top: 6px; } #mark { width: 54px; height: 54px; font-size: 16px; } }
+  /* on a wide screen the envelope sits to one side, so the whole door shows */
+  @media (min-aspect-ratio: 1/1) { h1 { font-size: min(13vh, 80px); top: 30px; } #paper { left: max(24px, env(safe-area-inset-left)); margin-left: 0; width: min(390px, 34vw); } }
+  @media (max-height: 520px) { #paper { min-height: 0; padding: 12px 16px 10px; font-size: 15.5px; line-height: 1.34; } #paper.page #known { font-size: 16.5px; } #who { font-size: 22px; margin-bottom: 3px; min-height: 24px; } #note { margin-top: 4px; min-height: 22px; } #mark { width: 50px; height: 50px; font-size: 15px; } #cloth .say { font-size: 19px; } #cloth .do { margin-top: 6px; } #cloth .lead { margin-bottom: 2px; } h1 { font-size: 52px; top: 12px; } }
+  @media (min-width: 900px) and (min-height: 521px) { #cloth .say { font-size: 27px; } }
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js"}}</script>
+</head>
+<body>
+<div id="still"></div>
+<canvas id="gl" aria-label="A curved hotel corridor at night with seven doors"></canvas>
+<canvas id="flat" aria-hidden="true"></canvas>
+<div id="cloth" aria-live="polite"></div>
+<h1 id="title">Who’s Human?</h1>
+<div id="paper" class="page" tabindex="0"><svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0 L50 21 L100 0"/></svg>
+  <div id="mark" aria-hidden="true">11:40</div><div id="who"></div><p id="known">For a year you’ve run a team of six and never seen their faces. Some of them may be agents: software that does a person’s job. The company won’t say which, and asking isn’t allowed.</p><p id="note" aria-live="polite"></p></div>
+<div id="dark"></div>
+<button id="sound" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500z" fill="currentColor"/><path class="waves" d="M15.500 9a4 4 0 0 1 0 6M18 6.500a7.500 7.500 0 0 1 0 11"/><path class="off" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
+
+<script src="sim.js"></script><script src="words.js"></script><script src="people.js"></script><script src="breakfast.js"></script><script src="corridor.js"></script><script src="lid.js"></script><script src="sound.js"></script>
+<script type="module">
+const $ = id => document.getElementById(id), paper = $('paper'), who = $('who'), known = $('known'), note = $('note'), mark = $('mark'), cloth = $('cloth'), glc = $('gl'), flat = $('flat'), dark = $('dark'), title = $('title');
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+let THREE, R;
+const sorry = m => { known.textContent = m; };
+try { THREE = await import('three'); } catch (e) { sorry('The hotel didn’t load. Check your connection and try again.'); throw e; }
+try { R = new THREE.WebGLRenderer({ canvas: glc, antialias: true, powerPreference: 'high-performance' }); } catch (e) { sorry('This hotel is built in 3D, and this browser can’t show it. It should open on a newer phone or laptop.'); throw e; }
+R.toneMapping = THREE.NoToneMapping; R.outputColorSpace = THREE.LinearSRGBColorSpace;
+await Promise.race([Promise.all([document.fonts.load('40px Gloock', '401'), document.fonts.load('17px "Instrument Sans"', 'a')]), new Promise(r => setTimeout(r, 2500))]).catch(() => {});
+const C = makeCorridor(THREE), B = makeBreakfast(flat), sound = makeSound(); let L = null;
+const lid = () => { if (!L) { L = makeLid(THREE, C); L.resize(innerWidth, innerHeight); } return L; };
+
+// ---------- the state of play
+let S, mode = 'pages', page = 0, pages = WORDS.OPEN, time = 0, nightAcc = 0, at = 6, goal = 6, vel = 0, look = -1, pose = 'stand', poseT = 0, ear = false, rings = [], ringNext = 0, noteText = '', noteFor = 0, saysSeen = 0, used = {}, env = null, sent = null, beats = [], bi = -1, beatT = 0, choice = null, lidF = 0, lidHold = 0, lidEnd = 0, high = 0, closing = [], stepAcc = 0, force = null, seedNext = null, nights = 0, warned = false;
+try { nights = +localStorage.getItem('whos-human-nights') || 0; } catch (e) {}
+const newSeed = () => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0]; };
+const words = (el, t) => { if (el.textContent !== t) el.textContent = t; };
+const mouse = matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+function open(again) {
+  S = SIM.make(seedNext == null ? newSeed() : seedNext, force); seedNext = null; mode = 'pages'; page = 0; pages = again ? ['Another night, and the same six names. Each room has been given out again, to a person or an agent, on the toss of a coin.', WORDS.OPEN[2]] : WORDS.OPEN;
+  at = goal = 6; vel = 0; look = -1; pose = 'stand'; ear = false; env = sent = choice = null; rings = []; saysSeen = 0; used = again ? { walk: 1 } : {}; warned = false; nightAcc = 0; high = 0; bi = -1; noteFor = 0; if (L) L.reset();
+  glc.style.display = 'block'; flat.style.display = 'none'; cloth.style.display = 'none'; cloth.innerHTML = ''; paper.style.display = 'block'; paper.style.opacity = 1; paper.style.transform = ''; title.style.opacity = again ? 0 : 1; showPage(); sound.scene('night'); C.drawEnvelope('');
+}
+function showPage() { paper.classList.add('page'); words(known, pages[page]); words(note, page === 0 && !nights ? (mouse ? 'Click to turn it over.' : 'Tap to turn it over.') : ''); }
+function turn() { page++; sound.paper(); title.style.opacity = 0; paper.classList.remove('flip'); void paper.offsetWidth; paper.classList.add('flip'); if (page >= pages.length) { mode = 'night'; paper.classList.remove('page'); label(); } else showPage(); }
+let labelled = -2; function label() { const d = clamp(Math.round(goal), 0, 6); labelled = d; words(who, d === 6 ? '407, your room' : S.guests[d].room + ' ' + S.guests[d].name); words(known, WORDS.KNOWN[d]); C.drawEnvelope(d === 6 ? 'You' : S.guests[d].name); }
+const tell = (t, secs = 4) => { noteText = t; noteFor = secs; };
+
+paper.addEventListener('animationend', () => paper.classList.remove('flip'));
+
+// ---------- hands
+let P = null, tapT = 0;
+const doorNow = () => Math.abs(at - goal) < .04 && goal === Math.round(goal) ? goal : -1;
+function walk(to) { to = clamp(to, 0, 6); if (to === goal) return; goal = to; used.walk = 1; stand(); }
+function stand() { if (pose !== 'stand') { pose = 'stand'; poseT = 0; } ear = false; }
+function listen() { const d = doorNow(); if (d < 0 || d === 6 || pose === 'ear') return; pose = 'ear'; poseT = 0; ear = true; used.listen = 1; rings = []; ringNext = time + .35; noteFor = 0; }
+function crouch() { const d = doorNow(); if (d < 0) return; if (pose !== 'low') { pose = 'low'; poseT = 0; used.low = 1; noteFor = 0; } }
+function knock() { const d = doorNow(); if (d < 0 || d === 6) return; if (pose !== 'stand') { stand(); return; } if (time - tapT < 1.2) return; tapT = time; SIM.knock(S); used.knock = 1; sound.knock(); [0, .17, .34].forEach((w, i) => rings.push({ x: .16, y: 1.38, age: -w, k: 1.1 })); }
+glc.addEventListener('pointerdown', e => { if (P) return; P = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), kind: '', at0: at }; try { glc.setPointerCapture(e.pointerId); } catch (_) {}
+  if (mode === 'night') P.hold = setTimeout(() => { if (P && !P.kind && pose === 'stand') { P.kind = 'ear'; listen(); } }, 300); });
+glc.addEventListener('pointermove', e => { if (!P || e.pointerId !== P.id) return; const dx = e.clientX - P.x0, dy = e.clientY - P.y0; P.vx = e.clientX - P.x; P.x = e.clientX; P.y = e.clientY;
+  if (mode === 'lid') { if (!P.kind && Math.abs(dx) > 6) P.kind = 'scrub', P.f0 = lidF; if (P.kind) { lidF = clamp(P.f0 - dx * 1.1, 0, S.tape.length - 1); lidHold = 2.2; used.scrub = 1; } return; }
+  if (mode !== 'night' || sent) return;
+  if (!P.kind && Math.hypot(dx, dy) > 14) { clearTimeout(P.hold); if (Math.abs(dx) > Math.abs(dy)) { P.kind = 'walk'; if (!used.walk) { walk(5); P.kind = 'done'; } else stand(); } else if (dy > 0) { P.kind = 'done'; crouch(); } else { P.kind = 'done'; stand(); } }
+  if (P.kind === 'walk') { const step = Math.max(130, Math.min(innerWidth * .42, 260)), n = Math.round(clamp(-dx / step + Math.sign(-dx) * .28, -6, 6)); walk(clamp(Math.round(P.at0) + n, 0, 6)); } });
+const lift = e => { if (!P || e.pointerId !== P.id) return; clearTimeout(P.hold); const p = P; P = null; const quick = performance.now() - p.t < 420 && !p.kind;
+  if (p.kind === 'ear') { stand(); return; } if (mode === 'pages') { if (quick) turn(); return; }
+  if (mode === 'lid') { if (quick && ended) again(); else if (quick) skipOn(); return; }
+  if (mode === 'night' && quick && !sent) { if (!used.walk) { walk(5); return; } const hit = C.doorAt(e.clientX, e.clientY), d = doorNow(); if (hit && hit.door !== goal) walk(hit.door); else if (d >= 0) knock(); } };
+glc.addEventListener('pointerup', lift); glc.addEventListener('pointercancel', lift);
+// the envelope: push it up the screen and it goes along the carpet and under the door
+let E = null;
+paper.addEventListener('pointerdown', e => { E = { id: e.pointerId, y0: e.clientY, x0: e.clientX, t: performance.now(), on: false }; try { paper.setPointerCapture(e.pointerId); } catch (_) {} });
+paper.addEventListener('pointermove', e => { if (!E || E.id !== e.pointerId || mode !== 'night' || sent) return; const up = E.y0 - e.clientY; if (!E.on && up > 14 && doorNow() >= 0) { E.on = true; pose = 'push'; poseT = 0; ear = false; paper.style.opacity = 0; sound.paper(.6); } if (E.on) { const span = Math.min(innerHeight * .42, 340); push(clamp(up / span, 0, 1.05)); } else if (Math.abs(e.clientX - E.x0) > 60) { walk(goal + (e.clientX < E.x0 ? 1 : -1)); E.x0 = e.clientX; E.moved = 1; } });
+const drop = e => { if (!E || E.id !== e.pointerId) return; const q = E; E = null; if (mode === 'pages') { if (e.type === 'pointerup') turn(); return; } if (mode === 'lid') { if (ended) again(); else skipOn(); return; } if (q.on && !sent) { env = null; paper.style.opacity = 1; stand(); } };
+paper.addEventListener('pointerup', drop); paper.addEventListener('pointercancel', drop);
+function push(u) { const d = doorNow(); if (d < 0) return; const z = 1.02 - u * 1.42; if (d < 6 && S.guests[d].towel && z < .06) { env = { s: d * C.GAP, d: .06 }; tell('Somebody has pushed a towel along the gap. It won’t go under.', 5); return; } env = { s: d * C.GAP, d: z }; if (z < -.30) send(d); }
+function send(d) { if (sent) return; if (SIM.slide(S, d) !== 'gone') return; env.d = -.40; sent = { door: d, t: 0 }; E = null; sound.paper(1.4); sound.low(); }
+
+flat.addEventListener('pointerdown', e => { P = { id: e.pointerId, x: e.clientX, x0: e.clientX, y0: e.clientY, t: performance.now(), kind: '' }; try { flat.setPointerCapture(e.pointerId); } catch (_) {} if (choice && !choice.done) { choice.down = performance.now(); choice.acc = 0; } });
+flat.addEventListener('pointermove', e => { if (!P || P.id !== e.pointerId) return; const dx = e.clientX - P.x, dy = e.clientY - P.y0; P.x = e.clientX; if (!P.kind && Math.hypot(e.clientX - P.x0, dy) > 14) { P.kind = Math.abs(dy) > Math.abs(e.clientX - P.x0) ? 'y' : 'x'; if (choice) choice.down = 0; } if (P.kind === 'x') B.look(dx); if (P.kind === 'y' && dy > 24 && choice && !choice.done) decide(false); });
+const flatUp = e => { if (!P || P.id !== e.pointerId) return; const p = P; P = null; if (choice && !choice.done) { choice.down = 0; return; } if (!p.kind && e.type === 'pointerup') nextBeat(); };
+flat.addEventListener('pointerup', flatUp); flat.addEventListener('pointercancel', flatUp);
+function decide(yes) { choice.done = true; if (P) P.kind = 'said'; beatT = -9; /* lifting the thumb must not turn the page */ choice.down = 0; const b = choice.b; if (yes) { sound.chord(); setTimeout(() => say({ cam: b.yes.i, who: b.yes.who, say: b.yes.say, act: 'talk' }), 350); } else { B.downTo = 1; say({ cam: 'all', say: b.no, act: 'down' }, true); setTimeout(() => { B.downTo = 0; }, 2600); } choice = null; }
+addEventListener('keydown', e => { const k = e.key; if (e.target === $('sound') && (k === ' ' || k === 'Enter')) return; if (mode === 'pages') { if (k === ' ' || k === 'Enter' || k === 'ArrowRight') { turn(); e.preventDefault(); } return; }
+  if (mode === 'night' && !sent) { if (k === 'ArrowLeft') walk(goal - 1); else if (k === 'ArrowRight') walk(goal + 1); else if (k === 'ArrowDown') crouch(); else if (k === 'ArrowUp') stand(); else if (k === ' ') { if (!e.repeat) listen(); } else if (k === 'Enter') { if (!e.repeat) knock(); } else if (k === 'e' && doorNow() >= 0 && !e.repeat) { pose = 'push'; paper.style.opacity = 0; keyPush = .01; } else return; e.preventDefault(); return; }
+  if (mode === 'breakfast' && !e.repeat) { if (choice) { if (k === 'ArrowDown') decide(false); else if (k === ' ' || k === 'Enter') decide(true); } else if (k === ' ' || k === 'Enter' || k === 'ArrowRight') nextBeat(); }
+  if (mode === 'lid') { if (k === 'ArrowLeft') { lidF = Math.max(0, lidF - 20); lidHold = 2; } if (k === 'ArrowRight') { lidF = Math.min(S.tape.length - 1, lidF + 20); lidHold = 2; } if ((k === 'Enter' || k === ' ') && !e.repeat) ended ? again() : skipOn(); } });
+let keyPush = 0; addEventListener('keyup', e => { if (e.key === ' ' && ear) stand(); if (e.key === 'e' && keyPush && !sent) { keyPush = 0; env = null; paper.style.opacity = 1; stand(); } });
+$('sound').addEventListener('click', () => { $('sound').setAttribute('aria-pressed', sound.toggle()); });
+addEventListener('contextmenu', e => e.preventDefault());
+
+// ---------- from one part to the next
+const fadeTo = (f, wait = 1100) => { dark.style.opacity = 1; later(() => { f(); dark.style.opacity = 0; }, wait); };
+let queue = []; const later = (f, ms) => queue.push({ at: time + ms / 1000, f });
+function toBreakfast() { mode = 'fade'; fadeTo(() => { mode = 'breakfast'; glc.style.display = 'none'; flat.style.display = 'block'; paper.style.display = 'none'; cloth.style.display = 'block'; B.begin(S); beats = WORDS.breakfast(S); bi = -1; sound.scene('dawn'); size(); nextBeat(); }); }
+function say(b, keep) { beatT = 0; if (!keep) B.play(b); cloth.classList.remove('in'); cloth.innerHTML = ''; const p = (c, t) => { const q = document.createElement('p'); q.className = c; q.textContent = t; cloth.append(q); }; if (b.lead) p('lead', b.lead); p('say', b.say); if (b.hand) p('do', 'Hold to say it was you. Pull down to look at your plate instead.'); else if (bi < 2) p('do', mouse ? 'Click to go on.' : 'Tap to go on.'); void cloth.offsetWidth; cloth.classList.add('in'); if (b.act === 'arrive' || b.act === 'phone') sound.cup(); if (b.act === 'stare' || b.act === 'last') sound.low(); }
+function nextBeat() { if (mode !== 'breakfast' || (beatT < .45 && bi >= 0)) return; if (choice) return; bi++; if (bi >= beats.length) { toLid(); return; } const b = beats[bi]; if (b.hand) choice = { b, down: 0 }; say(b); }
+let ended = false;
+function skipOn() { const T = S.tape, d = T[Math.floor(lidF)].you.door; let i = Math.floor(lidF); while (i < T.length - 1 && (T[i].you.door === d || T[i].you.door < 0)) i++; lidF = i; lidHold = 0; }
+function toLid() { mode = 'fade'; fadeTo(() => { lid().reset(); mode = 'lid'; lidF = 0; lidHold = .8; ended = false; high = 0; closing = WORDS.closing(S); flat.style.display = 'none'; cloth.style.display = 'none'; glc.style.display = 'block'; paper.style.display = 'block'; paper.style.opacity = 1; paper.classList.remove('page'); words(who, 'Last night'); sound.scene('lid'); nights++; try { localStorage.setItem('whos-human-nights', nights); } catch (e) {} }); }
+function again() { ended = false; mode = 'fade'; fadeTo(() => open(true), 900); }
+
+// ---------- frame by frame
+function size() { const w = innerWidth, h = innerHeight; R.setPixelRatio(pr); R.setSize(w, h, false); C.resize(w, h); if (L) L.resize(w, h); B.resize(w, h, Math.min(devicePixelRatio || 1, 2)); cloth.style.top = Math.round(B.clothTop()) + 'px'; }
+let pr = Math.min(devicePixelRatio || 1, 2), slow = 0; addEventListener('resize', size);
+const robotAt = t => { const c = (t + 25) % 86; if (c > 44) return null; const u = c / 44, dir = Math.floor((t + 25) / 86) % 2; return (dir ? u : 1 - u) * (6 * C.GAP + 5) - 2.5; };
+const hearing = { keys: [.17, .055], steps: [.62, .56], breath: [3.3, 2.94], water: [.34, .34], voice: [.27, .30], tv: [.55, .5] };
+function nightStep(dt) {
+  const arrived = doorNow();
+  if (!sent && !S.over) { nightAcc += dt; while (nightAcc >= SIM.STEP) { nightAcc -= SIM.STEP; SIM.tick(S, { door: arrived, at, pose: pose === 'push' ? 'stand' : pose }); if (S.over) break; } if (S.over && !sent) { SIM.company(S); sent = { door: -1, t: 0 }; env = null; toBreakfast(); return; } }
+  if (sent) { sent.t += dt; if (sent.t > 1.1 && pose !== 'low') { pose = 'low'; poseT = 0; } if (sent.t > (S.envelope.awake ? 5.2 : 3.4) && mode === 'night') toBreakfast(); }
+  if (keyPush && !sent) { keyPush += dt * .8; push(Math.min(1.05, keyPush)); }
+  // walking
+  const gap = goal - at, max = 1.25, want = clamp(gap * 3.2, -max, max); vel += (want - vel) * (1 - Math.exp(-dt * 6)); if (Math.abs(gap) < .012 && Math.abs(vel) < .1) { at = goal; vel = 0; } else at += vel * dt;
+  if (used.walk) { const lw = clamp(vel * 1.05, -1, 1) * clamp(Math.abs(gap) * 1.6, 0, 1); look += (lw - look) * (1 - Math.exp(-dt * 4.5)); }
+  stepAcc += Math.abs(vel) * dt; if (stepAcc > .3) { stepAcc = 0; sound.step(); }
+  poseT += dt; noteFor -= dt; if (labelled !== goal) label();
+  // what comes through the door
+  const d = arrived, g = d >= 0 && d < 6 ? S.guests[d] : null, st = g && SIM.state(S, g);
+  for (const r of rings) r.age += dt * (r.slow || 1); rings = rings.filter(r => r.age < 2.4);
+  if (g && st.sound && time > ringNext && !sent) { const near = pose === 'ear' ? 1 : .12, [mean, wob] = hearing[st.sound], loose = 1 - st.even; let w = mean + (Math.random() * 2 - 1) * wob * loose * 1.5; if (st.sound === 'keys' && Math.random() < loose * .16) w += .5 + Math.random() * 1.6 * loose; if (st.sound === 'voice' && Math.random() < .12) w += .8; if (st.sound === 'breath' && Math.random() < loose * .25) w += loose * 2.5; ringNext = time + Math.max(.06, w); sound.through(st.sound, near); if (pose === 'ear' && poseT > .3) { const spot = { breath: [-.14, 1.22], keys: [.10, 1.26], steps: [-.05, 1.05], water: [-.22, 1.40], voice: [-.02, 1.38], tv: [.16, 1.32] }[st.sound], sp = st.sound === 'water' || st.sound === 'tv' ? .1 : .02; rings.push({ x: spot[0] + (Math.random() - .5) * sp * 2, y: spot[1] + (Math.random() - .5) * sp * 2, age: 0, k: { breath: 1.2, keys: .55, steps: .9, water: .42, voice: .6, tv: .5 }[st.sound], slow: st.sound === 'breath' ? .6 : 1.25 }); } }
+  if (rings.length > 8) rings.splice(0, rings.length - 8);
+  while (saysSeen < S.says.length) { const s = S.says[saysSeen++]; if (g && s.i === g.i) { tell('“' + s.text + '”', 6); sound.hello(); for (let i = 0; i < 2; i++) rings.push({ x: 0, y: 1.4, age: -i * .22, k: 1.2 }); } }
+  // one line at a time on the envelope
+  let n = ''; const tapw = mouse ? 'Click the door to knock.' : 'Tap the door to knock.';
+  if (sent) n = sent.door === 6 ? '' : S.envelope.awake && sent.t > 2.8 ? 'Somebody is standing there.' : ''; else if (noteFor > 0) n = noteText; else if (!used.walk) n = mouse ? 'Drag sideways to walk.' : 'Swipe to walk.';
+  else if (g && pose === 'ear') n = poseT > 1.3 ? WORDS.HEAR[st.sound || 'none'] : ''; else if (g && pose === 'low') n = poseT < .9 ? '' : st.towel ? WORDS.SEE.towel : st.feet ? WORDS.SEE.feet : st.act === 'pace' && st.awake && st.lamp ? WORDS.SEE.pace : st.lamp ? WORDS.SEE.lamp : st.tv ? WORDS.SEE.tv : WORDS.SEE.dark;
+  else if (g && st.eye) n = 'The little hole in the door has gone dark.'; else if (g && pose === 'stand') { if (!used.listen) n = 'Hold the door to listen.'; else if (!used.low) n = 'Pull down to look under it.'; else if (!used.knock) n = tapw; else if (S.t > 300 && !g.dnd) n = 'At six the company chooses, if you haven’t.'; else if (S.visits.length > 2 && !used.told) n = 'When you’re sure, push this envelope up, under a door.'; }
+  words(note, n); words(mark, SIM.clock(S.t));
+}
+const v = { rooms: [...Array(7)].map(() => ({})) };
+function drawCorridor(dt) {
+  const d = doorNow(), t = S.t; for (let i = 0; i < 6; i++) { const g = S.guests[i], s = SIM.state(S, g), r = v.rooms[i]; const up = sent && sent.door === i && S.envelope.awake; r.lamp = s.lamp || (up && sent.t > 1.5); r.tv = s.tv; r.feet = s.feet || (sent && sent.door === i && S.envelope.awake && sent.t > 2.3 && !s.towel); r.eye = s.eye; r.dnd = s.dnd; r.towel = s.towel; r.pace = s.act === 'pace' && s.awake; } v.rooms[6].lamp = true;
+  Object.assign(v, { s: at * C.GAP, look: used.walk || mode !== 'pages' && look > -.99 ? look : -1, pose: pose === 'push' && sent ? 'low' : pose, dt, time, dark: t > 14, dawn: clamp((t - 290) / 90, 0, 1), hush: (pose === 'ear' || pose === 'low') && poseT > 1.2, ring: [...Array(8)].map((_, i) => rings[i] && rings[i].age >= 0 ? rings[i] : { x: 0, y: 0, age: -1, k: 0 }), ringDoor: d, env, robot: mode === 'night' ? robotAt(t) : null, still: calm && pose !== 'stand' ? false : false, step: Math.abs(vel) > .1 ? Math.abs(Math.sin(at * Math.PI * 2.6)) * .028 : 0 });
+  if (!used.walk) v.look = -1; C.update(v); R.render(C.scene, C.camera); if (v.robot != null) sound.robot(Math.abs(v.robot - v.s)); else sound.robot(99);
+}
+function lidStep(dt) {
+  const T = S.tape, last = T.length - 1; if (lidHold > 0) lidHold -= P && P.kind === 'scrub' ? 0 : dt; else if (lidF < last && !(P && P.kind)) lidF = Math.min(last, lidF + dt * (T[Math.floor(lidF)].you.door >= 0 ? 15 : 9));
+  const fr = T[Math.floor(lidF)], end = lidF >= last - .01; if (end && lidHold <= 0) { lidEnd += dt; } else if (!end) { lidEnd = 0; ended = false; }
+  const E2 = S.envelope; words(mark, SIM.clock(fr.t));
+  if (lidEnd > 2.6) { high += (1 - high) * (1 - Math.exp(-dt * 1.4)); if (!ended) { ended = true; sound.chord(); } words(who, 'Last night'); words(known, closing.join(' ')); words(note, mouse ? 'Click for another night.' : 'Tap for another night.'); }
+  else { high += (0 - high) * (1 - Math.exp(-dt * 4)); const d = fr.you.door; words(who, d >= 0 && d < 6 ? (S.guests[d].human ? S.guests[d].name : S.guests[d].first + ', an agent') : 'Last night'); words(known, end ? (E2.how === 'corridor' || E2.how === 'drawn' ? `Six o’clock. The company takes the envelope to ${S.guests[E2.door].room}.` : E2.door === 6 ? 'You push the envelope under your own door.' : `You push the envelope under the door of ${S.guests[E2.door].room}.` + (S.guests[E2.door].human ? '' : ' There is nobody to pick it up.')) : WORDS.moment(S, fr)); words(note, used.scrub ? '' : 'Drag to go back and forth through the night.'); }
+  lid().update({ S, f: lidF, time, dt, env: end ? { door: E2.door } : null, high: high * high * (3 - 2 * high), sway: calm ? 0 : undefined }); R.render(L.scene, L.camera); sound.robot(99);
+}
+let flatAcc = 0;
+function frame(dt) {
+  time += dt; if (queue.length) { const due = queue.filter(q => q.at <= time); queue = queue.filter(q => q.at > time); due.forEach(q => q.f()); }
+  sound.tick();
+  if (mode === 'pages') drawCorridor(dt); else if (mode === 'night') { nightStep(dt); drawCorridor(dt); }
+  else if (mode === 'breakfast') { beatT += dt; if (choice && choice.down) { choice.acc += dt; if (choice.acc > .75) decide(true); } flatAcc += dt; if (flatAcc > 1 / 31) { B.step(Math.min(.1, flatAcc)); flatAcc = 0; B.draw(); cloth.style.transform = B.dip > .5 ? `translateY(${-B.dip}px)` : ''; } }
+  else if (mode === 'lid') lidStep(dt); else if (glc.style.display !== 'none' && !L) drawCorridor(dt); else if (L && glc.style.display !== 'none') { if (S.envelope && bi >= beats.length) { L.update({ S, f: lidF, time, dt, high, env: null }); R.render(L.scene, L.camera); } else drawCorridor(dt); }
+}
+let lastT = 0, manual = false; function loop(now) { requestAnimationFrame(loop); if (manual || document.hidden) { lastT = now; return; } const raw = (now - lastT) / 1000, dt = Math.min(.05, raw); lastT = now; frame(dt); if (mode !== 'breakfast') { slow = slow * .95 + (raw > .030 ? 1 : 0) * .05; if (slow > .7 && pr > .8) { pr = Math.max(.8, pr * .82); slow = 0; size(); } } }
+document.addEventListener('visibilitychange', () => sound.hidden(document.hidden));
+// for tests: stop the clock, move it by hand, choose who is human (six 1s and 0s) and the seed
+window.__test = { manual(b) { manual = b; }, step(sec, each = .05) { for (let t = 0; t < sec - 1e-6; t += each) { const last = t + each >= sec - 1e-6; if (last) frame(each); else quiet(each); } }, start(seed, h) { seedNext = seed; force = h || null; queue = []; dark.style.opacity = 0; open(false); }, get s() { return { S, mode, at, goal, pose, page, beat: beats[bi], bi, beats: beats.length, lidF, ended, note: note.textContent, choice: !!choice, envelope: S.envelope, pr }; }, go: d => { goal = d; used.walk = 1; }, push: u => { pose = 'push'; push(u); }, size };
+function quiet(dt) { const r = R.render, b = B.draw; R.render = () => {}; B.draw = () => {}; try { frame(dt); } finally { R.render = r; B.draw = b; } }
+open(false); size(); frame(.016); $('still').style.opacity = 0; setTimeout(() => $('still').remove(), 1200); requestAnimationFrame(t => { lastT = t; loop(t); }); window.__ready = true;
+</script>
+</body>
+</html>

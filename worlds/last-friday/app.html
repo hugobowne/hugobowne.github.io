@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Last Friday</title>
+<meta name="robots" content="noindex">
+<meta name="claude:search" content="A 3D game about a handover. Bernie has run a night flower hall beside an airport for 31 years and leaves on Friday; from Monday the robot carts run it with only the book and what you wrote down. Follow her round, hold to keep her talking, and see what the carts make of every note you finished or cut short. A long steel hall of cut flowers, stop-motion puppets and dawn over a runway.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/barlow@5.3.1/500.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/barlow-condensed@5.3.1/700.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/covered-by-your-grace@5.3.1/400.css">
+<style>
+:root{--orange:#ff5a1f;--ink:#14262b;--tape:#f6ecc6;--blue:#2347f0;--cream:#fff8ea;--pad:max(14px,env(safe-area-inset-left))}
+*{box-sizing:border-box;margin:0}html,body{height:100%;overflow:hidden;background:#8fa9c0;color:var(--ink);font:500 19px/1.35 Barlow,"Helvetica Neue",Arial,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:none}
+#stage,#stage canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#poster{position:fixed;inset:0;background:#9db4c6 url(poster-tall.jpg) center/cover;transition:opacity .9s}@media(min-aspect-ratio:1/1){#poster{background-image:url(poster-wide.jpg)}}
+.cond{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700}
+#top{position:fixed;left:var(--pad);right:var(--pad);top:max(12px,env(safe-area-inset-top));display:flex;gap:10px;align-items:flex-start;pointer-events:none}
+#clock{background:var(--ink);color:var(--cream);padding:6px 12px 9px;min-width:148px;opacity:0;transition:opacity .3s}#clock.on{opacity:1}#clock b{font:700 38px/1 "Barlow Condensed","Arial Narrow",sans-serif;font-variant-numeric:tabular-nums;display:block}#clock span{font-size:16px;line-height:1.2;display:block}#clock i{display:block;height:5px;background:#3d5358;margin-top:6px}#clock i u{display:block;height:100%;background:#ffc81f;width:0}#clock.late b{color:#ffc81f}
+#snd{margin-left:auto;pointer-events:auto;background:var(--ink);color:var(--cream);border:0;width:48px;height:48px;padding:11px;cursor:pointer}#snd svg{display:block;width:26px;height:26px}#snd:focus-visible,#go:focus-visible{outline:3px solid #ffc81f;outline-offset:2px}
+#low{position:fixed;left:var(--pad);right:var(--pad);bottom:max(18px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:9px;align-items:flex-start;pointer-events:none}
+#low>div{transition:opacity .25s,transform .3s cubic-bezier(.2,.9,.3,1.2)}.off{opacity:0;transform:translateY(12px);position:absolute;visibility:hidden}
+#book{background:#fff;padding:9px 14px 11px;max-width:100%;box-shadow:0 2px 10px #0003}#book small{display:block;font-size:16px;color:#5b6b6e}#book p{font-size:21px;line-height:1.25}
+#tape{background:var(--tape);color:#22304f;padding:13px 22px 12px 16px;font:400 29px/1.08 "Covered By Your Grace","Marker Felt","Comic Sans MS",cursive;min-height:58px;max-width:100%;transform-origin:20% 50%;rotate:-.7deg;box-shadow:0 2px 9px #0003;clip-path:polygon(0 0,calc(100% - 4px) 0,100% 12%,calc(100% - 5px) 25%,100% 38%,calc(100% - 4px) 50%,100% 63%,calc(100% - 5px) 76%,100% 88%,calc(100% - 4px) 100%,0 100%,4px 88%,0 74%,5px 60%,0 48%,4px 34%,0 20%)}
+#tape.torn{clip-path:polygon(0 0,calc(100% - 13px) 0,calc(100% - 2px) 15%,calc(100% - 17px) 31%,calc(100% - 5px) 47%,calc(100% - 20px) 60%,calc(100% - 3px) 77%,calc(100% - 14px) 100%,0 100%,4px 88%,0 74%,5px 60%,0 48%,4px 34%,0 20%)}#tape.live::after{content:"";display:inline-block;width:.5em;height:.12em;background:#22304f;margin-left:.18em;animation:pen .5s infinite alternate}@keyframes pen{to{opacity:.15}}
+#tape.gone{transform:translate(18vw,-34vh) scale(.12) rotate(5deg)!important;opacity:0;transition:transform .5s ease-in,opacity .15s .4s!important}
+#says{background:var(--orange);color:#1d0d04;padding:9px 14px 11px;font-size:23px;line-height:1.25;max-width:100%}
+#did{background:var(--blue);color:#fff;padding:12px 16px 14px;font-size:21px;line-height:1.32;max-width:100%}
+#hint{background:var(--ink);color:var(--cream);padding:9px 14px 10px;font-size:20px;display:flex;gap:10px;align-items:center}#hint::before{content:"";flex:none;width:18px;height:18px;border-radius:50%;background:#ffc81f;animation:press 1.5s infinite}@keyframes press{0%,100%{transform:scale(.6)}45%,70%{transform:scale(1.15)}}
+#sheet{position:fixed;left:0;right:0;bottom:0;background:var(--orange);color:#1d0d04;padding:30px max(22px,env(safe-area-inset-left)) max(26px,env(safe-area-inset-bottom));opacity:.996;transition:transform .5s cubic-bezier(.2,.85,.3,1);max-height:92%;display:flex;flex-direction:column}#sheet::before{content:"";position:absolute;left:0;right:0;top:9px;height:9px;background:repeating-linear-gradient(90deg,#dfe3dd 0 9px,#cfd5cf 9px 18px)}
+@media(max-aspect-ratio:1/1){#sheet.tall{max-height:66%}#sheet.tall h1{font-size:52px;margin-bottom:8px}}#sheet.down{transform:translateY(102%);visibility:hidden;transition:transform .4s ease-in,visibility 0s .4s}
+#sheet h1{font:700 clamp(58px,19vw,92px)/.86 "Barlow Condensed","Arial Narrow",sans-serif;letter-spacing:-.015em;margin-bottom:14px}#sheet p{font-size:21px;line-height:1.36;margin-bottom:12px;max-width:34em}#go{pointer-events:auto;align-self:flex-start;background:#1d0d04;color:var(--cream);border:0;font:700 25px/1 "Barlow Condensed","Arial Narrow",sans-serif;padding:14px 20px 15px;margin-top:4px;cursor:pointer}#go.none{display:none}
+#wall{overflow-y:auto;touch-action:pan-y;margin:2px -22px 14px;padding:4px 22px;display:flex;flex-direction:column;gap:8px;align-items:flex-start;-webkit-overflow-scrolling:touch}#wall:empty{display:none}#wall div{font:400 23px/1.1 "Covered By Your Grace","Marker Felt","Comic Sans MS",cursive;background:var(--tape);color:#22304f;padding:9px 18px 8px 13px;flex:none}#wall div.torn{clip-path:polygon(0 0,calc(100% - 9px) 0,100% 20%,calc(100% - 12px) 40%,calc(100% - 2px) 60%,calc(100% - 14px) 80%,calc(100% - 4px) 100%,0 100%)}#wall div.blank{background:none;border:2px dashed #7d2a0b;min-width:62%;height:36px;padding:0}
+@media(min-width:760px) and (min-aspect-ratio:1/1){#low{width:min(430px,40vw);right:auto;left:max(34px,env(safe-area-inset-left));bottom:34px}#top{left:max(34px,env(safe-area-inset-left));right:max(34px,env(safe-area-inset-right));top:24px}#sheet{left:0;top:0;right:auto;width:min(460px,42vw);max-height:none;justify-content:flex-end;padding:34px 30px 34px max(34px,env(safe-area-inset-left))}#sheet::before{left:auto;right:9px;top:0;bottom:0;width:9px;height:auto;background:repeating-linear-gradient(0deg,#dfe3dd 0 9px,#cfd5cf 9px 18px)}#sheet.down{transform:translateX(-102%)}#sheet h1{font-size:clamp(64px,7.4vw,98px)}#wall{margin:2px 0 14px;padding:4px 14px 4px 0}#tape{font-size:31px}}
+@media(max-height:480px) and (min-aspect-ratio:1/1){#low{bottom:12px;gap:6px;width:46vw;left:max(16px,env(safe-area-inset-left))}#top{top:10px;left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right))}#clock{padding:4px 10px 6px}#clock b{font-size:28px}#clock span{display:none}#book p,#did{font-size:18px}#book,#did{padding:6px 12px 8px}#says{font-size:20px;padding:6px 12px}#tape{font-size:24px;padding:8px 20px 7px 14px;min-height:42px}#hint{font-size:18px;padding:6px 12px}#sheet{padding:16px 30px 16px max(20px,env(safe-area-inset-left));width:52vw}#sheet h1{font-size:54px;margin-bottom:8px}#sheet p{font-size:18px;margin-bottom:8px;line-height:1.28}#go{font-size:21px;padding:10px 16px}}
+@media(prefers-reduced-motion:reduce){#hint::before,#tape.live::after{animation:none}#low>div,#sheet{transition-duration:.01s!important}}
+</style></head><body>
+<div id="poster"></div><div id="stage"></div>
+<div id="top"><div id="clock"><b>4:10</b><span>trucks leave at 5:00</span><i><u></u></i></div><button id="snd" aria-label="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/><path class="w" d="M15.5 9a4.5 4.5 0 010 6M18.3 6.5a8 8 0 010 11" style="display:none"/></svg></button></div>
+<div id="low" aria-live="polite"><div id="hint" class="off"></div><div id="did" class="off"></div><div id="says" class="off"></div><div id="tape" class="off"></div><div id="book" class="off"><small>The book says</small><p></p></div></div>
+<div id="sheet"><h1>Last Friday</h1><p id="s1">Bernie has run this flower hall for 31 years. On Friday she leaves.</p><p id="s2">From Monday the blue carts run it on their own. They’ll have the book, and whatever you get her to tell you this week.</p><div id="wall"></div><button id="go">Opening up…</button></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/"}}</script>
+<script defer src="things.js"></script><script defer src="sound.js"></script><script defer src="shade.js"></script><script defer src="puppet.js"></script><script defer src="hall.js"></script><script defer src="stations.js"></script><script defer src="puppets-bernie.js"></script>
+<script type="module">
+import*as THREE from'three';import{RoundedBoxGeometry}from'three/addons/geometries/RoundedBoxGeometry.js';
+const $=q=>document.querySelector(q),reduce=matchMedia('(prefers-reduced-motion:reduce)').matches,touch=matchMedia('(pointer:coarse)').matches;
+const el={clock:$('#clock'),time:$('#clock b'),bar:$('#clock u'),book:$('#book'),tape:$('#tape'),says:$('#says'),did:$('#did'),hint:$('#hint'),sheet:$('#sheet'),go:$('#go'),wall:$('#wall')};
+let renderer;try{renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'})}catch(e){}
+if(!renderer){$('#s1').textContent='Bernie’s flower hall is drawn in 3D, and this browser can’t draw it.';$('#s2').textContent='It works in a current version of Chrome, Safari, Firefox or Edge.';el.go.className='none'}else boot();
+function boot(){
+let dpr=Math.min(devicePixelRatio||1,touch?1.75:2),low=false;renderer.setPixelRatio(dpr);renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;renderer.shadowMap.autoUpdate=false;$('#stage').append(renderer.domElement);
+const shade=makeShade(THREE),pup=makePuppetry(THREE,shade.patch),H=makeHall(THREE,shade),S=makeStations(THREE,shade,H,pup.Puppet,RoundedBoxGeometry),snd=makeSound();
+const scene=new THREE.Scene();scene.fog=H.fog;scene.add(H.G,S.root);const cam=new THREE.PerspectiveCamera(50,1,.05,700);
+const V=THREE.Vector3,T=Object.fromEntries(THINGS.map(t=>[t.id,t]));Object.assign(T,BYTHEBOOK);
+function size(){const w=innerWidth,h=innerHeight,wide=w>=h;renderer.setSize(w,h);cam.aspect=w/h;cam.fov=wide?41:50;cam.userData.wide=wide;lift=-1;frame(true)}let lift=-1;function frame(now){const w=innerWidth,h=innerHeight,up=!el.sheet.classList.contains('down'),want=cam.userData.wide?.17:up?Math.min(.3,el.sheet.offsetHeight/h*.5):.095;if(Math.abs(want-lift)<.0005)return;lift=now||lift<0?want:lift+(want-lift)*.08;if(cam.userData.wide)cam.setViewOffset(w,h,-w*lift,0,w,h);else cam.setViewOffset(w,h,0,h*lift,w,h);cam.updateProjectionMatrix()}size();addEventListener('resize',size);
+// ---- state
+const G={t:0,stop:null,mode:'day',st:0,lvl:0,notes:{},letgo:0,heard:0,asked:0,phase:'title'};let down=false,tapped=false,talking=false;
+const note=id=>G.notes[id]??={n:0,words:[],w1:0};const words=id=>{const t=T[id],a=t.what.split(' '),b=t.why?t.why.replace('|','').split(' '):[],k=t.why?t.why.split('|')[0].split(' ').length:0;return{all:a.concat(b),w1:a.length,key:a.length+k}};
+const level=id=>{const n=note(id).n,w=words(id);return n>=w.key?2:n>=w.w1?1:0};
+const written=id=>{const n=note(id),w=words(id);if(!n.n)return'';return w.all.slice(0,n.n).join(' ')+(n.n<w.all.length?' —':'')};
+// ---- words on the screen
+const show=(e,on)=>e.classList.toggle('off',!on);const clear=()=>{for(const e of[el.book,el.tape,el.says,el.did,el.hint])show(e,false);el.tape.className='off'};
+const book=t=>{el.book.lastElementChild.textContent=t;show(el.book,true)};const tape=(t,c='')=>{el.tape.textContent=t;el.tape.className=c};
+const hint=t=>{if(t)el.hint.textContent=t;show(el.hint,!!t)};
+function sheet(h,p1,p2,btn,wall){if(h===null){el.sheet.classList.add('down');return}$('#sheet h1').textContent=h;const a=$('#s1'),b=$('#s2');a.textContent=p1||'';a.style.display=p1?'':'none';b.textContent=p2||'';b.style.display=p2?'':'none';el.wall.replaceChildren(...(wall||[]));el.go.textContent=btn||'';el.go.className=btn?'':'none';el.sheet.classList.remove('down')}
+// ---- the camera travels between shots
+const from={p:new V(1.1,2.0,3.2),l:new V(-.2,1.6,-9)},cur={p:from.p.clone(),l:from.l.clone()};const sm=x=>x<=0?0:x>=1?1:x*x*x*(x*(6*x-15)+10);
+function shot(id,close=0,yr=0){const o=S.D[id],c=o.cam,w=cam.userData.wide,k=(w?.9:1.1)*(yr?1.15:1),sx=(w?0:.07)-(yr?.13:0);const p=new V(c[0]+sx,c[1],c[2]*k),l=new V(c[3]+sx,c[4],c[5]);o.g.localToWorld(p);o.g.localToWorld(l);const b=S.people.bernie;if(close&&b){const h=b.g.position.clone();h.y+=1.2;const d=new V(Math.sin(o.g.rotation.y),0,Math.cos(o.g.rotation.y));h.addScaledVector(d,.0);p.lerp(h,.3*close);l.lerp(h,.62*close)}return{p,l}}
+let sway=0;function place(){sway+=.016;cam.position.copy(cur.p);cam.position.x+=Math.sin(G.t*.5)*.018;cam.position.y+=Math.sin(G.t*.37)*.012;cam.lookAt(cur.l)}
+// ---- time runs as a story that waits a frame at a time
+const wait=function*(s,until){for(let t=0;t<s;){t+=yield;if(until&&until())return true}return false};
+const tap=function*(min=.25){yield*wait(min);tapped=false;while(!tapped)yield;tapped=false};
+function setStop(id,mode,l=0){if(G.stop)S.reset(S.D[G.stop]);G.stop=id;G.mode=mode;G.st=0;G.lvl=l}
+function*glide(id,mode,l,onTick){const a={p:cur.p.clone(),l:cur.l.clone()},b=shot(id,0,mode==='yr'),far=a.p.distanceTo(b.p);snd.whoosh();const dur=reduce?.8:Math.min(3.1,1.55+far*.045),mid=new V((a.p.x+b.p.x)/2*.25,2.1+Math.min(1.1,far*.03),(a.p.z+b.p.z)/2);let set=false;
+ for(let t=0;t<dur;){const dt=yield;t+=dt;if(onTick&&onTick(dt))return false;const k=sm(t/dur);if(!set&&(k>.55||far<14)){set=true;setStop(id,mode,l)}if(reduce){cur.p.copy(k<.5?a.p:b.p);cur.l.copy(k<.5?a.l:b.l);continue}const q=1-k;cur.p.set(0,0,0).addScaledVector(a.p,q*q).addScaledVector(mid,2*q*k).addScaledVector(b.p,k*k);const kl=sm(Math.min(1,t/dur*1.12));const ahead=new V(0,1.35,cur.p.z-7);cur.l.copy(a.l).lerp(b.l,kl).lerp(ahead,Math.sin(Math.PI*kl)*.62*Math.min(1,far/14))}
+ if(!set)setStop(id,mode,l);return true}
+const CLK=(e,D)=>{const m=Math.min(50,Math.floor(50*e/D))+10;el.time.textContent=m>=60?'5:00':'4:'+m;el.bar.style.width=Math.min(100,100*e/D)+'%';el.clock.classList.toggle('late',e/D>.8)};
+const HOLD=touch?'Hold your thumb down to ask her why':'Hold the mouse button down to ask her why';
+let taught=false;
+function*day(i){const d=WEEK[i];G.day=i;G.phase='day';H.day(i);snd.mood(0);S.end();clear();CLK(0,1);el.clock.classList.remove('on');sheet(d.name,d.left);
+ let e=0;const D=d.secs;let over=false;const tick=dt=>{e+=dt;CLK(e,D);if(e>=D){over=true;return true}};let seen=0;const real=d.stops.filter(s=>!BYTHEBOOK[s]).length;let met=0;
+ cur.p.set(.3,2.1,6);cur.l.set(0,1.7,-8);setStop(d.stops[0],'day');yield*wait(reduce?1.4:2.0);sheet(null);el.clock.classList.add('on');
+ for(const id of d.stops){clear();const th=T[id],by=!!BYTHEBOOK[id];if(!(yield*glide(id,'day',0,tick)))break;if(!by)met++;book(th.book);
+  const N=by?{n:0}:note(id),W=words(id),had=N.n,done=!by&&N.n>=W.all.length;const lesson=!taught;
+  if(had)tape(written(id),done?'':'torn');let W0=lesson?1e9:done?2.6:5.4,t=0,asked=false;const base=shot(id),near={p:base.p.clone(),l:base.l.clone()};let z=0;
+  // she works; you watch, or press and hold
+  while(t<W0){const dt=yield;t+=dt;if(!lesson&&tick(dt))break;if(lesson&&t>2.2)hint(HOLD);else if(!lesson&&i===0&&t>1.4&&!asked&&!by)hint(HOLD);if(down&&!done&&t>.25){asked=true;hint('');{const n=shot(id,1);near.p.copy(n.p);near.l.copy(n.l)}
+     let gap=0,nextIn=.18,fresh=true;G.asked++;show(el.book,false);
+     talk:while(true){const dt=yield;if(tick(dt))break;if(down){talking=true;snd.talk(nextIn<.6);gap=0;z=Math.min(1,z+dt*1.6);nextIn-=dt;tape(W.all.slice(0,N.n).join(' ')||' ','live');if(nextIn<=0){if(N.n<W.all.length){const w=W.all[N.n++];snd.word();nextIn=.17+w.length*.028+(/[.?]$/.test(w)?.42:/,$/.test(w)?.2:0)+(N.n===W.w1&&!by?.5:0)}else{G.heard++;talking=false;snd.talk(false);tape(W.all.join(' '));if(!by){snd.stick();S.D[id].setTape(W.all.join(' '),false)}yield*wait(by?.7:.85,()=>tick(1/60)&&over);break talk}}}
+      else{if(talking){talking=false;snd.talk(false);snd.rip();tape(W.all.slice(0,N.n).join(' ')+(N.n<W.all.length?' —':''),'torn');if(!by&&N.n)S.D[id].setTape(written(id),true)}gap+=dt;if(gap>1.05)break}
+      {const n=shot(id,1);near.p.lerp(n.p,.12);near.l.lerp(n.l,.12)}cur.p.lerpVectors(base.p,near.p,sm(z));cur.l.lerpVectors(base.l,near.l,sm(z))}
+     talking=false;snd.talk(false);if(!by&&N.n<W.all.length&&!over)G.letgo++;if(lesson)taught=true;W0=0}}
+  if(over){if(!by&&N.n)S.D[id].setTape(written(id),N.n<W.all.length);if(asked&&N.n<W.all.length){tape(W.all.slice(0,N.n).join(' ')+' —','torn');yield*wait(.8)}break}
+  if(asked){el.tape.classList.add('gone');yield*wait(.35,()=>tick(1/60)&&over)}if(over)break}
+ hint('');show(el.book,false);const missed=d.stops.slice(d.stops.indexOf(G.stop)+1).filter(s=>!BYTHEBOOK[s]).length+(met===0?1:0);
+ if(over){snd.horn();yield*wait(.5);clear();sheet('5:00','The trucks are gone.',missed?(missed===1?'She did one more thing you weren’t there for.':`She did ${['','','two','three','four','five'][missed]} more things you weren’t there for.`):'');el.clock.classList.remove('on');yield*wait(2.9,()=>tapped);tapped=false}else{clear();sheet('Done','She’s finished with time to spare.');el.clock.classList.remove('on');yield*wait(1.9)}}
+function*bye(){H.day(4);clear();yield*wait(.1);const k=shot('bye');cur.p.copy(k.p);cur.l.copy(k.l);setStop('bye','day');G.phase='bye';const half=THINGS.filter(t=>level(t.id)===1).length,full=THINGS.filter(t=>level(t.id)===2).length;
+ const line=G.asked<5?'“You didn’t ask me much, love.”':G.letgo>G.heard?'“You were always off before I’d finished.”':G.letgo<2?'“Nobody ever let me finish before.”':'“There’s more. There’s always more.”';sheet('Bernie',line,'She gives you her keys and goes for her bus.','Monday');yield*tap(.6)}
+const setKnow=()=>THINGS.forEach((t,i)=>{const o=S.D[t.id],p=o.g.localToWorld(new V(...o.K)),n=note(t.id),L=level(t.id);shade.U.uK.value[i].set(p.x,p.y,p.z,L===2?(t.id==='camera'?8:5.6):L===1?1.15:0)});
+function*monday(){G.phase='monday';clear();setKnow();cur.p.set(.2,2.7,5.5);cur.l.set(0,1.7,-14);setStop('cold','mon',level('cold'));S.reset(S.D.cold);H.day(4);sheet(null);yield*wait(.5);snd.mood(1);let sw=false;for(let t=0;t<2.3;){t+=yield;shade.U.uWhite.value=sm(t/2);if(t>1&&!sw){sw=true;H.day(5)}cur.p.z=5.5-t*.7}
+ const n=THINGS.filter(t=>level(t.id)>0).length;sheet('Monday',n?'Bernie’s gone. This is the hall as the carts know it. The colour is what you wrote down.':'Bernie’s gone. This is the hall as the carts know it. You wrote nothing down.','Everywhere else, they go by the book.','Do her round');yield*tap(.4);sheet(null);
+ let ok=0;for(let i=0;i<THINGS.length;i++){const t=THINGS[i],l=level(t.id);clear();yield*glide(t.id,'mon',l);if(l||note(t.id).n)tape(written(t.id),l===2?'':'torn');else book(t.book);yield*wait(.9);snd.blip(t.ok[l]);el.did.textContent=t.mon[l];show(el.did,true);ok+=t.ok[l];if(i<2){yield*wait(2.6,()=>tapped);if(!tapped)hint(touch?'Tap to walk on':'Click to walk on')}while(!tapped)yield;tapped=false;hint('')}
+ G.ok=ok;clear();sheet('Monday',`${ok} of 12 things went right.`,ok>=10?'Head office calls it a perfect handover.':ok>=6?'Head office calls it a smooth handover.':ok>=3?'Head office calls it teething trouble.':'Head office asks if anybody has Bernie’s number.','A year goes by');yield*tap(.5)}
+const ASK=['“Why do they do that?”','“Who told them to do that?”','“And what’s that for?”','“Still?”'];
+function*year(){G.phase='year';clear();sheet(null);cur.p.set(.2,2.9,5);cur.l.set(0,1.8,-14);setStop('cold','yr',level('cold'));snd.mood(2);yield*wait(.4);H.season('year');H.day(6);for(let t=0;t<2.6;){t+=yield;shade.U.uWhite.value=1-sm(t/2.3);cur.p.z=5-t*.6}
+ sheet('A year later','Bernie comes in to buy flowers. The trucks go at five, same as ever.','She walks her old round, to see how you’re getting on.','Go with her');yield*tap(.4);sheet(null);let q=0;
+ for(let i=0;i<THINGS.length;i++){const t=THINGS[i],l=level(t.id);clear();yield*glide(t.id,'yr',l);yield*wait(.6);el.did.textContent=t.year[l];show(el.did,true);snd.blip(l===2);yield*wait(l===1?2.2:1.2,()=>tapped);tapped=false;
+  if(t.id==='jar'&&l<2){yield*wait(.6);el.says.textContent=l?'“It’s for Ruth.”':'“There was a desk here.”';show(el.says,true)}
+  else if(l===1){el.says.textContent=ASK[Math.min(q++,ASK.length-1)];show(el.says,true);yield*wait(1.3,()=>tapped);tapped=false;tape(written(t.id),'torn')}
+  if(i<1){yield*wait(2,()=>tapped);if(!tapped)hint(touch?'Tap to walk on':'Click to walk on')}else yield*wait(.3);while(!tapped)yield;tapped=false;hint('')}}
+function*end(){G.phase='end';clear();const c=[0,1,2].map(l=>THINGS.filter(t=>level(t.id)===l).length);const N=n=>['none','one','two','three','four','five','six','seven','eight','nine','ten','eleven','all twelve'][n];
+ const wall=THINGS.map(t=>{const d=document.createElement('div'),w=written(t.id);d.textContent=w;d.className=!w?'blank':level(t.id)<2?'torn':'';return d});
+ const a=`Bernie knew twelve things that weren’t in the book. The carts understood ${N(c[2])}${c[1]?` and copied ${N(c[1])}`:''}.${c[0]?` ${c[0]===12?'All twelve':N(c[0])[0].toUpperCase()+N(c[0]).slice(1)} left with her.`:''}`;
+ el.sheet.classList.add('tall');sheet('Last Friday',a,c[1]?(c[1]===1?'They’re still doing the one they copied.':`They’re still doing the ${N(c[1]).replace('all ','')} they copied.`):'','Work that week again',wall);el.wall.scrollTop=0;yield*tap(.8);el.sheet.classList.remove('tall')}
+function fresh(){G.notes={};G.letgo=G.heard=G.asked=0;shade.U.uWhite.value=0;H.season('week');for(const t of THINGS)S.D[t.id].setTape('')}
+function*game(){G.phase='title';H.day(0);setStop('post','day');cur.p.set(.55,1.75,-20.6);cur.l.set(-.05,1.75,-27);G.freeze=2.9;yield*tap(0);G.freeze=0;while(true){fresh();for(let i=0;i<5;i++)yield*day(i);yield*bye();yield*monday();yield*year();yield*end()}}
+// ---- one step of the world
+const run=game();run.next();
+function step(dt){G.t+=dt;G.st+=dt;run.next(dt);if(G.phase!=='end'&&tapped&&G.phase==='day')tapped=false}
+function stage(){frame();place();const o=S.D[G.stop];const A=S.A;S.begin();if(o){A.g=o.g;A.title=G.phase==='title';A.selfK=G.mode==='mon'?(G.lvl===2?1:0):-1;A.cam.copy(cam.position);const t=G.freeze||Math.floor(G.st*12)/12;A.t=t;if(G.mode==='day')o.day(A,t);else if(G.mode==='mon')o.mon(A,G.lvl,t);else o.yr(A,G.lvl,t);
+   if(talking){const b=S.people.bernie;b.lookAt=cam.position;b.talk=1;b.tilt=.04}else if(S.people.bernie){S.people.bernie.tilt=0}
+   if(G.stop==='bye'&&S.people.bernie){const b=S.people.bernie;b.keys.position.copy(b.arms[1].t).add(new V(-.01,-.045,.05))}else if(S.people.bernie)S.people.bernie.keys.position.set(0,.165,.212);
+   S.show(cur.p.z-4,G.stop);const yaw=o.g.rotation.y;H.focus(o.g.position.x,o.g.position.z,yaw);const ps=S.used;for(const n of ps){const p=S.people[n];p.update(G.t,p.lookAt)}}
+ S.end()}
+function draw(sh=true){stage();H.update(G.t,cam,low);if(sh)renderer.shadowMap.needsUpdate=true;renderer.render(scene,cam)}
+// ---- hands
+const isUI=e=>e.target.closest&&e.target.closest('#snd,#wall');
+addEventListener('pointerdown',e=>{if(isUI(e))return;if(G.phase==='end'&&!e.target.closest('#go'))return;down=true;tapped=true});for(const n of['pointerup','pointercancel','blur'])addEventListener(n,()=>down=false);
+addEventListener('contextmenu',e=>e.preventDefault());addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat&&e.target.id!=='snd'){down=true;tapped=true;e.preventDefault()}});addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter')down=false});
+$('#snd').addEventListener('click',()=>{const on=snd.toggle();$('#snd .x').style.display=on?'none':'';$('#snd .w').style.display=on?'':'none';$('#snd').setAttribute('aria-label',on?'Sound is on':'Sound is off')});
+// ---- run
+let last=0,slow=0,fr=0,manual=false;function loop(now){requestAnimationFrame(loop);if(manual||document.hidden){last=now;return}const raw=(now-last)/1000;last=now;const dt=Math.min(.05,raw||.016);step(dt);draw(fr++%2===0);snd.tick();if(fr>30&&raw<.5){slow=slow*.96+raw*.04;if(slow>.03&&fr>90&&dpr>.9){dpr=Math.max(.9,dpr*.82);low=true;renderer.setPixelRatio(dpr);size();fr=31;slow=.016}}}
+document.addEventListener('visibilitychange',()=>{down=false;snd.hush(document.hidden)});
+window.__test={note:id=>{const w=words(id);return{n:note(id).n,w1:w.w1,key:w.key,all:w.all.length}},G,S,H,cam,cur,THINGS,manual(v=true){manual=v},step(s,dt=1/30){for(let t=0;t<s-1e-6;t+=dt){step(dt);place();if((G.t*30|0)%3===0)stage()}},draw:()=>{for(let i=0;i<7;i++){for(const n in S.people)S.people[n].last=-1;if(i<6){place();}}draw();draw()},hold(b){down=b;if(b)tapped=true},tap(){tapped=true},level,
+ // jump straight to a place: go('cold','day'|'mon'|'yr',level,seconds)
+ go(id,mode='day',l=0,t=1.5,white=0,d=0){manual=true;G.freeze=0;setStop(id,mode,l);const k=shot(id,0,mode==='yr');cur.p.copy(k.p);cur.l.copy(k.l);H.day(d);H.season(mode==='yr'?'year':'week');shade.U.uWhite.value=white;const a=.0;for(let i=0;i<14;i++){G.st=t-(13-i)/12;G.t+=1/12;for(const n in S.people)S.people[n].blinkAt=1e9;draw(i===13)}return renderer.info.render},talk(b){talking=b},
+ setNotes(a){THINGS.forEach((t,i)=>{const w=words(t.id),l=a[i%a.length];note(t.id).n=l===2?w.all.length:l===1?w.w1+1:0;S.D[t.id].setTape(written(t.id),l<2)});setKnow()}};
+draw();requestAnimationFrame(()=>{draw();const more=document.createElement('script');more.src='puppets-others.js';more.onload=()=>{window.__test.ready=true};document.body.append(more);$('#poster').style.opacity=0;setTimeout(()=>$('#poster').remove(),1000);el.go.textContent='Start on Monday';requestAnimationFrame(loop)});
+document.fonts&&Promise.all(['700 40px "Barlow Condensed"','40px "Covered By Your Grace"'].map(f=>document.fonts.load(f))).then(()=>{H.G.userData.sign();for(const o of Object.values(S.D))o.g.traverse(m=>m.userData.draw&&m.userData.draw(m.userData.fn))}).catch(()=>{});
+}
+</script></body></html>

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Hibernian House gets up</title>
+<meta name="robots" content="noindex">
+<meta name="claude:search" content="A 3D animation of Hibernian House on Elizabeth Street, Surry Hills, Sydney. The building splits along its real walls, stands up as a giant mech robot and stomps around the block, crushing parked cars. Drag to look around, slow it down, turn on sound. Giant robot, kaiju, transformer, building comes alive.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&display=swap">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#d9d3c0;font:500 17px/1.45 "Barlow Condensed","Arial Narrow",sans-serif;color:#fff}
+[hidden]{display:none!important}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#load{position:fixed;inset:0;display:grid;place-items:center;color:#22302c;font-size:24px;pointer-events:none}
+h1{position:fixed;left:16px;top:12px;margin:0;font-weight:600;font-size:clamp(24px,3.4vw,38px);line-height:1;text-shadow:0 1px 10px #0009;pointer-events:none}
+nav{position:fixed;left:0;right:0;bottom:10px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:0 10px}
+button{min-height:44px;padding:0 12px;border:0;border-radius:6px;background:#22302ce0;color:#f6f2e2;font:600 17px/1 inherit;font-family:inherit;cursor:pointer}
+button:hover{background:#33483c}button[aria-pressed=true]{background:#f0a52e;color:#1b1509}button:focus-visible,a:focus-visible{outline:3px solid #f0a52e;outline-offset:2px}
+#about{position:fixed;inset:auto 0 0 0;max-height:78%;overflow:auto;background:#22302c;padding:20px 20px 28px;font:400 16px/1.5 system-ui,sans-serif}
+#about>div{max-width:640px;margin:auto}#about h2{font:600 28px/1.1 "Barlow Condensed",sans-serif;margin:0 0 10px}#about p{margin:0 0 12px}#about a{color:#ffc869}#about button{background:#f0a52e;color:#1b1509}
+@media(max-width:480px){nav{gap:5px}nav button{font-size:16px;padding:0 10px}#cam{flex-basis:140px;margin:0 28%}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js"}}</script>
+</head><body>
+<canvas id="view" aria-label="Hibernian House stands up as a giant robot and stomps around Surry Hills"></canvas>
+<div id="load">Loading…</div>
+<h1>Hibernian House</h1>
+<nav><button id="cam" hidden>Follow camera</button><button id="pause">Pause</button><button id="again">Restart</button><button id="slow" aria-pressed="false">Slow-mo</button><button id="snd" aria-pressed="false">Sound</button><button id="info">About</button></nav>
+<section id="about" hidden aria-label="About"><div>
+<h2>Built from the real floor plan</h2>
+<p>The walls, stairs, lifts and steel beams on the ground come from a 2025 site survey of 328–344 Elizabeth Street, redrawn here. The Elizabeth Street front becomes the chest. The Kippax Street corner becomes the right arm. The halls at the back fold out into legs.</p>
+<p>It stands about 70 metres tall. Falling bricks, hopping cars and the feet themselves drop at normal gravity, which is why something this big looks slow. Every step is worked out so its balance point stays over the foot on the ground.</p>
+<p>Room heights, the inside colours and the neighbouring buildings are approximate.</p>
+<p>Plans: <a href="https://www.planningportal.nsw.gov.au/major-projects/projects/mixed-use-development-328-344-elizabeth-street-surry-hills">NSW Planning Portal</a> (survey by Axiom Spatial, drawings by Tonkin Zulaikha Greer).</p>
+<button id="close">Close</button></div></section>
+<script type="module" src="main.js"></script>
+</body></html>

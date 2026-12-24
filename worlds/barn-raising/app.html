@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Barn Raising</title>
+<meta name="robots" content="noindex">
+<meta name="claude:search" content="A 3D game about running a crew of three people and three AI agents. You have one day to put the last ten floors on a glass skyscraper, and you decide who can read whose notes by tying builder's string between them. The glass takes the colour of whoever really looked at it, and at dusk the wind finds every bad pane that all six of them signed.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/six-caps@5.3.1/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/familjen-grotesk@5.3.1/500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/familjen-grotesk@5.3.1/700.css">
+<style>
+:root{--ink:#191a22;--paper:#fbf7ee;--yel:#dcff2e;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#cfe0ec;color:var(--ink);font:500 19px/1.36 "Familjen Grotesk",system-ui,sans-serif;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#poster,#c{position:fixed;inset:0;width:100%;height:100%}
+#poster{background:url(still-tall.jpg) center/cover,linear-gradient(#a9c6ec,#c9d8ea 40%,#c9b9a6);transition:opacity .9s}
+@media (min-aspect-ratio:1/1){#poster{background:url(still-wide.jpg) center/cover,linear-gradient(#a9c6ec,#c9d8ea 40%,#c9b9a6)}}
+#c{touch-action:none;opacity:0;transition:opacity .9s;outline:none}
+.ready #c{opacity:1}.ready #poster{opacity:0}
+.big{font-family:"Six Caps",Impact,"Arial Narrow",sans-serif;font-weight:400;letter-spacing:.015em;line-height:.86}
+#title{position:fixed;left:0;right:0;top:calc(var(--st) + 3.5vh);text-align:center;pointer-events:none;transition:opacity .7s,transform .9s;color:var(--ink)}
+#title h1{font-size:min(21vh,46vw);text-transform:uppercase}
+#go{position:fixed;left:50%;bottom:calc(var(--sb) + 5vh);transform:translateX(-50%);width:min(430px,88vw);background:var(--paper);padding:17px 22px 18px;text-align:center;transition:opacity .5s;pointer-events:none}
+#go b{display:block;margin-top:9px;font-size:21px}
+#go b i{font-style:normal;background:var(--yel);padding:2px 9px}
+.play #title,.play #go{opacity:0}.play #title{transform:translateY(-30px)}
+#hud{position:fixed;left:14px;top:calc(var(--st) + 14px);background:var(--paper);padding:9px 13px 7px;display:flex;gap:13px;align-items:flex-end;opacity:0;transition:opacity .6s;pointer-events:none}
+#hud .big{font-size:52px}#hud span{font-size:17px;line-height:1.15;padding-bottom:3px}
+.live #hud{opacity:1}
+#snd{position:fixed;right:10px;top:calc(var(--st) + 10px);width:52px;height:52px;border:0;background:var(--paper);border-radius:50%;padding:13px;cursor:pointer;color:var(--ink)}
+#snd svg{display:block;width:26px;height:26px}#snd .w{opacity:.0}#snd .x{opacity:1}#snd[aria-pressed=true] .w{opacity:1}#snd[aria-pressed=true] .x{opacity:0}
+#say{position:fixed;left:50%;bottom:calc(var(--sb) + 20px);width:min(540px,calc(100vw - 24px));transform:translate(-50%,14px);background:var(--paper);padding:14px 18px 15px 20px;opacity:0;transition:opacity .28s,transform .28s;pointer-events:none;border-left:9px solid var(--ink)}
+#say.on{opacity:1;transform:translate(-50%,0)}
+#say b{display:block;font-size:17px;line-height:1.2;margin-bottom:2px}#say p{font-size:20px;line-height:1.32}
+#tally{display:flex;gap:26px;margin:2px 0 8px}#tally div{display:flex;align-items:flex-end;gap:8px;font-size:17px;line-height:1.2}#tally .big{font-size:74px}
+#tally:empty{display:none}
+#end{position:fixed;left:50%;bottom:calc(var(--sb) + 14px);transform:translate(-50%,24px);width:min(560px,calc(100vw - 20px));max-height:calc(100vh - 90px);overflow:auto;background:var(--paper);padding:17px 19px 17px;opacity:0;pointer-events:none;transition:opacity .5s,transform .5s}
+#end.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#end h2{font-size:20px;line-height:1.28;font-weight:700;margin-bottom:9px}
+#end table{width:100%;border-collapse:collapse;font-size:18px}#end td,#end th{padding:5px 0;text-align:right;font-weight:500;border-top:1px solid #19193022}#end th{font-size:16px;border:0;vertical-align:bottom;line-height:1.15;padding-left:10px}#end td:first-child,#end th:first-child{text-align:left;padding-left:0}
+#end td.n{font-size:22px;font-weight:700;width:76px}#end td i{display:inline-block;width:13px;height:13px;border-radius:50%;margin-right:9px}
+#end tr.me td{font-weight:700}
+#end p{font-size:17px;line-height:1.36;margin-top:11px}
+#end .go{display:flex;gap:9px;margin-top:14px}#end button{flex:1;border:0;font:700 18px/1.2 "Familjen Grotesk",system-ui,sans-serif;padding:15px 8px;background:var(--yel);color:var(--ink);cursor:pointer}#end button+button{background:var(--ink);color:var(--paper)}
+#end .on1{float:right;font-weight:700;background:var(--yel);padding:2px 10px;margin-top:12px}
+#ghost{position:fixed;left:0;top:0;width:46px;height:46px;margin:-23px;border-radius:50%;border:4px solid var(--ink);background:#dcff2ecc;pointer-events:none;opacity:0;transition:opacity .3s}
+#no{display:none;position:fixed;inset:auto 24px 20vh;background:var(--paper);padding:20px;text-align:center}
+@media (max-height:480px){#title{top:2vh;left:0;right:50%}#title h1{font-size:46vh}#go{left:auto;right:16px;transform:none;width:34vw;bottom:14px;padding:12px 16px 13px;font-size:17px}#say{width:min(430px,56vw);left:14px;transform:translate(0,14px);bottom:12px}#say.on{transform:none}#end{left:auto;right:74px;transform:translate(0,24px);width:min(400px,50vw);bottom:10px;max-height:calc(100vh - 20px);padding:12px 15px}#end.on{transform:none}#end td,#end th{padding:2px 0}#hud .big{font-size:40px}#tally .big{font-size:52px}}
+@media (min-width:900px) and (min-height:481px){#title{right:46vw;top:7vh}#title h1{font-size:min(34vh,24vw)}#go{left:27vw;bottom:7vh}#end{left:auto;right:40px;bottom:40px;transform:translate(0,24px);width:470px}#end.on{transform:none}}
+</style>
+</head>
+<body>
+<div id="poster"></div>
+<canvas id="c" tabindex="0" aria-label="A glass tower going up over a city. Drag from one worker to another to tie a string between them."></canvas>
+<div id="title"><h1 class="big">Barn<br>Raising</h1></div>
+<div id="go">Ten floors of glass to raise before dark. Your crew is three people and three AI agents.<b><i id="tapw">Waking the crew…</i></b></div>
+<div id="hud"><span class="big" id="clock">6:00</span><span id="flo">Floor 1<br>of 10</span></div>
+<div id="say" role="status" aria-live="polite"><div id="tally"></div><b id="who"></b><p id="txt"></p></div>
+<div id="end"></div>
+<div id="ghost"></div>
+<button id="snd" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10v6h4l6 5V5L7 10z" fill="currentColor"/><path class="w" d="M17 9.5q2.6 3.5 0 7M20 6.5q5 6.5 0 13"/><path class="x" d="M17.5 10l6 6m0-6l-6 6"/></svg></button>
+<div id="no">This game is a 3D world, and this browser can't draw one just now. It should run in an up-to-date Safari, Chrome or Firefox.</div>
+<script src="sim.js" defer></script>
+<script src="people.js" defer></script>
+<script src="world.js" defer></script>
+<script src="crew.js" defer></script>
+<script src="sound.js" defer></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const $ = i => document.getElementById(i), B = window.BarnSim, Snd = window.BarnSound, TAU = Math.PI * 2, { FLOORS, PANES, DAY, LANDING } = B;
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, mouse = matchMedia('(hover: hover) and (pointer: fine)').matches, Tap = mouse ? 'Click' : 'Tap';
+let renderer; try { renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, powerPreference: 'high-performance' }); } catch (e) { $('no').style.display = 'block'; $('go').style.display = 'none'; throw e; }
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+const W = window.BarnWorld(THREE), { scene, U, R, H, BASE, LEAN, APO } = W, cam = new THREE.PerspectiveCamera(50, 1, 1, 1600), v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+const tower = new W.Tower(false); scene.add(tower.group);
+const people = new (window.BarnCrew(THREE, W).Crew)(); scene.add(people.group);
+const ease = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }, mix = (a, b, t) => a + (b - a) * t, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+const NAMES = B.CREW.map(c => c.name), HE = ['She', 'He', 'She', 'It', 'It', 'It'], HERS = ['herself', 'himself', 'herself', 'itself', 'itself', 'itself'], NUM = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'], num = n => NUM[n] || String(n), Cap = s => s[0].toUpperCase() + s.slice(1), pl = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+
+// ---- the crane, the hook and the next floor's pull ring
+const lit = c => W.dress(new THREE.MeshLambertMaterial({ color: c })), bx = new THREE.BoxGeometry(1, 1, 1);
+const crane = new THREE.InstancedMesh(bx, lit('#f4f1ea'), 260); crane.frustumCulled = false; scene.add(crane);
+const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), UP = v3(0, 1, 0);
+const beam = (im, i, a, b, w) => { const d = b.clone().sub(a), l = d.length(); Q.setFromUnitVectors(UP, d.divideScalar(l || 1)); im.setMatrixAt(i, M.compose(a.clone().add(b).multiplyScalar(.5), Q, v3(w, l, w))); };
+let craneTop = 0; const CX = 15.6 * Math.cos(2.36 + 4.6), CZ = 15.6 * Math.sin(2.36 + 4.6);
+function buildCrane(y) { craneTop = y; let i = 0; const c = [[-1, -1], [1, -1], [1, 1], [-1, 1]], s = 1.0; for (const [a, b] of c) beam(crane, i++, v3(CX + a * s, 0, CZ + b * s), v3(CX + a * s, y + 5, CZ + b * s), .22); const n = Math.ceil(y / 4.2); for (let k = Math.max(0, n - 22); k < n; k++) for (let q = 0; q < 4; q++) { const [a, b] = c[q], [e, f] = c[(q + 1) % 4], o = k % 2; beam(crane, i++, v3(CX + (o ? a : e) * s, k * 4.2, CZ + (o ? b : f) * s), v3(CX + (o ? e : a) * s, k * 4.2 + 4.2, CZ + (o ? f : b) * s), .13); }
+  const D = v3(-CX, 0, -CZ).normalize(), A = v3(CX, y + 1.5, CZ), P = (d, h) => A.clone().addScaledVector(D, d).add(v3(0, h, 0)); beam(crane, i++, P(-9, 0), P(26, 0), .5); beam(crane, i++, P(-2, 2), P(26, .4), .16); for (let k = 0; k < 14; k++) { beam(crane, i++, P(k * 1.9 - .5, .2), P(k * 1.9 + .45, 1.85 - k * .115), .1); beam(crane, i++, P(k * 1.9 + .45, 1.85 - k * .115), P(k * 1.9 + 1.4, .2), .1); } beam(crane, i++, P(0, 0), P(0, 7), .3); beam(crane, i++, P(0, 7), P(18, 1), .09); beam(crane, i++, P(0, 7), P(-8, .3), .09); for (let k = 0; k < 3; k++) beam(crane, i++, P(-8.8 + k * 1.2, -2.2), P(-8.8 + k * 1.2, .1), 1.05); crane.count = i; crane.instanceMatrix.needsUpdate = true; }
+const cables = new THREE.InstancedMesh(bx, lit('#55585f'), 6); cables.frustumCulled = false; scene.add(cables);
+const ring = new THREE.Group(), yellow = new THREE.MeshBasicMaterial({ color: W.STRING }); { const t = new THREE.Mesh(new THREE.TorusGeometry(.78, .16, 12, 40), yellow); t.position.y = -.9; const e = new THREE.Mesh(new THREE.TorusGeometry(.78, .235, 12, 40), new THREE.MeshBasicMaterial({ color: '#191a22', side: THREE.BackSide })); e.position.y = -.9; const l = new THREE.Mesh(new THREE.CylinderGeometry(.07, .07, 2.6, 8).translate(0, 1.3, 0), yellow); ring.add(t, e, l); } scene.add(ring);
+const lift = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.75, .16, 40), lit('#c9c2b4')); scene.add(lift);
+// notes that travel along the string: slips of paper in the sender's colour
+const slips = new THREE.InstancedMesh(new THREE.BoxGeometry(.52, .36, .05), new THREE.MeshBasicMaterial({ color: '#fff' }), 40); slips.frustumCulled = false; slips.renderOrder = 7; scene.add(slips);
+
+// ---- state
+let mode = 'title', sim, seed = (Date.now() ^ 0x5bd1e995) >>> 0, t = 0, day = .105, dayGoal = null, strs = new Map(), crackM = [], runs = 0, tallySeen = {}, spare = [];
+let moduleY = 0, modRest = 0, pull = 0, pulling = null, view = { az: 0, off: 0, y: null, idle: 0 }, shot = null, freeze = 0, slow = 1, order = [], tab = null, readT = {}, hold = null, drag = null, liftY = BASE;
+const AZ0 = 2.36, SUN0 = AZ0 + 1.88, slabTop = f => BASE + f * H, GAP = 7.6;
+const cur = { p: v3(60, 130, 60), l: v3(0, 90, 0), f: 50, tilt: 0 };
+const tasks = []; const wait = s => new Promise(r => tasks.push({ at: t + s, r })); let tapR = null; const waitTap = (s, min = .35) => new Promise(r => { const k = { at: t + s, r: () => { if (tapR === k) tapR = null; r(); }, min: t + min }; tapR = k; tasks.push(k); });
+
+// ---- words
+let sayUntil = 0, sayPri = 0;
+function say(who, text, { hold: h = 3.4, pri = 1, tally = null } = {}) { if (pri < sayPri && t < sayUntil) return false; sayUntil = t + h; sayPri = pri; if (text === say.last && !tally && who == null && $('say').classList.contains('on')) return true; say.last = tally ? null : text; const nm = who != null && mode === 'play'; $('who').textContent = nm ? NAMES[who] : ''; $('who').style.display = nm ? 'block' : 'none'; $('txt').textContent = text; $('say').style.borderLeftColor = who == null ? '#191a22' : W.HUES[who]; $('tally').innerHTML = tally ? tally.map(([n, w]) => `<div><span class="big">${n}</span>${w}</div>`).join('') : ''; $('say').classList.add('on'); return true; }
+const hush = () => { $('say').classList.remove('on'); sayUntil = 0; sayPri = 0; };
+const LINES = {
+  read: [(f) => `${NAMES[f]}'s signed it. Saves me the walk.`, (f) => `${NAMES[f]} signed that one? Good enough for me.`, (f) => `${NAMES[f]} has it. I'll put my name on it too.`, f => `${NAMES[f]} has checked this pane. Signed.`],
+  doubt: ["I don't like the ring of this one.", "Is that a scratch? Or is it just the light?", "Hang on. Give me a minute with this one.", "Not certain about this pane."],
+  flag: ["Rubbish glass. Get it off my floor.", "Whoa. This one's bad. Swap it!", "There's a flaw right through it. Swap it out.", "Flaw found. Replacing the pane."],
+  drop: ["Well, nobody else is worried. Signed.", "They all say it's fine. Must be me.", "Nobody else saw anything. All right.", "Others report no problem. Signed."],
+  clash: ["Were you doing this one?", "Oh. Sorry. Were you on this?", "We can't both be on this pane.", "This pane is taken."],
+};
+const line = (k, who, a) => { const l = LINES[k][Math.min(3, who)]; return typeof l === 'function' ? l(a) : l; };
+
+// ---- starting
+function setStr(k, on, a, b) { if (on && !strs.has(k)) { const s = spare.pop() || new W.Str(); s.a = a; s.b = b; s.pluck = 1; scene.add(s.mesh); strs.set(k, s); } else if (!on && strs.has(k)) { const s = strs.get(k); scene.remove(s.mesh); spare.push(s); strs.delete(k); } }
+function clearCracks() { for (const m of crackM) { m.parent && m.parent.remove(m); m.geometry.dispose(); } crackM = []; }
+function titleTower() { sim = B.raise(20261223, [[0, 1], [1, 2], [0, 2], [3, 4], [4, 5], [3, 5]]); const n = tower.finished(sim); U.uFloors.value = n; U.uTop.value = 900; U.uLean.value = 0; people.group.visible = ring.visible = cables.visible = slips.visible = false; lift.position.y = -20; buildCrane(slabTop(n) + 12); }
+async function begin(sd) {
+  Snd.wind(.5); runs++; const from = sim.height(), startDay = day; mode = 'intro'; document.body.classList.add('play'); $('end').classList.remove('on'); hush(); shot = null; view = { az: 0, off: 0, y: null, idle: 0 }; for (const o of others) scene.remove(o.group); others = []; clearCracks(); tower.mat.uniforms.uSee.value = 0; tower.mat.uniforms.uDots.value = 0; people.group.visible = false; U.uNight.value = 0;
+  const T0 = t, D = calm ? .3 : 2.6; dayGoal = null;
+  while (t - T0 < D) { const k = (t - T0) / D; day = mix(startDay > 1.05 ? 1.05 : startDay, .015, ease(k)); for (let f = 0; f < from; f++) { const q = Math.max(0, k * 1.5 - (from - 1 - f) / from * .62); const y = slabTop(f) + q * q * 170; tower.y[f] = y; tower.slabY[f + 1] = y + H; if (y > slabTop(f) + 120) { tower.show[f] = 0; tower.slabOn[f + 1] = 0; } } U.uFloors.value = Math.max(0, from * (1 - k * 1.4)); tower.core.scale.y = .01; await wait(.001); }
+  seed = sd; sim = new B.Sim(seed); sim.waiting = runs === 1; tallySeen = {};
+  for (let f = 0; f <= FLOORS; f++) { tower.show[f] = f === 0 ? 1 : 0; tower.lean[f] = 0; tower.y[f] = slabTop(f); } for (let i = 0; i < FLOORS + 2; i++) { tower.slabOn[i] = i === 0 ? 1 : 0; tower.slabY[i] = slabTop(i); } tower.tex.image.data.fill(0); tower.extra.image.data.fill(0); tower.pop.fill(0);
+  U.uFloors.value = 0; U.uTop.value = BASE; tower.mat.uniforms.uDots.value = 1; tower.mat.uniforms.uLit.value = 0; people.group.visible = cables.visible = slips.visible = true; first = true; hangNext(slabTop(1) + 34); mode = 'play'; document.body.classList.add('live'); day = .015; coach();
+}
+let first = true, modFrom = 0, modT = 0;
+function hangNext(from) { const n = sim.floors.length; modRest = slabTop(n) + GAP; modFrom = from; modT = t; pull = 0; tower.slabOn[n] = 1; if (n < FLOORS) { tower.show[n] = 1; tower.lean[n] = 0; } buildCrane(slabTop(n) + 25); }
+
+// ---- first-time help: it waits for the player, and says each thing once
+async function coach() {
+  if (runs > 1) { say(null, 'New day. ' + (sameGlass ? 'The same glass is bad in the same places.' : 'New glass.'), { hold: 4 }); return; }
+  const me = sim, live = () => sim === me && !sim.over && mode === 'play';
+  say(null, 'Every pane has to be checked before the next floor goes on top. Some of it is bad glass.', { hold: 5.2, pri: 5 }); await wait(5.2); if (!live()) return;
+  const ask = async (text, done, max = 1e9) => { const t0 = t; while (live() && !done() && t - t0 < max) { say(null, text, { hold: 1, pri: 2 }); await wait(.25); } hush(); };
+  if (!sim.links.size) { ghostOn = true; await ask('Nobody can see what the others have checked. Drag from one of them to another and tie a string.', () => sim.links.size, 25); ghostOn = false; } if (!live()) return; sim.waiting = false;
+  if (sim.links.size) { say(null, `Tied together, they read each other's notes. If one has signed a pane, the other signs it too. ${Tap} a string to cut it.`, { hold: 6.5, pri: 5 }); await wait(6.5); }
+  while (live() && sim.floors.length === 1 && !sim.anySigned() && !sim.landing) await wait(.25); if (!live()) return;
+  if (sim.floors.length === 1 && !sim.landing) { ringHint = true; await ask('When you think this floor is sound, take the yellow ring and pull the next one down.', () => sim.floors.length > 1 || sim.landing); ringHint = false; }
+  while (live() && (sim.floors.length < 2 || sim.landing)) await wait(.2); if (!live()) return; await wait(1.2);
+  say(null, 'You can check a pane yourself. Keep your ' + (mouse ? 'mouse button down on it' : 'finger on it') + '. You never miss, but there is only one of you.', { hold: 6, pri: 5 });
+  while (live() && (sim.floors.length < 3 || sim.landing)) await wait(.3); if (!live()) return; await wait(1);
+  say(null, 'Glass takes the colour of whoever looked at it. The dots along the foot are signatures.', { hold: 5.5, pri: 3 });
+  while (live() && (sim.floors.length < 4 || sim.landing)) await wait(.3); if (!live()) return; await wait(1);
+  say(null, 'The three agents share one mind. A flaw that one of them misses, the other two will miss.', { hold: 5.5, pri: 3 });
+}
+let ghostOn = false, ringHint = false, sameGlass = false;
+
+// ---- what the simulation just did, turned into light, sound and speech
+const said = {}; function once(k, gap) { if (said[k] != null && t - said[k] < gap) return false; said[k] = t; return true; }
+function hear(e) {
+  const P = e.f != null ? sim.floors[e.f].panes[e.p] : null;
+  if (e.type === 'tie') { setStr(B.key(e.a, e.b), true, e.a, e.b); Snd.pluck(sim.links.size); }
+  else if (e.type === 'cut') { setStr(B.key(e.a, e.b), false); Snd.snip(); }
+  else if (e.type === 'sign') { if (e.how === 'look') Snd.look(e.p); else { Snd.sign(e.p); readT[e.who] = t; if (once('read', 9)) say(e.who, line('read', e.who, e.from), { hold: 2.6 }); } }
+  else if (e.type === 'doubt') { Snd.doubt(); if (once('doubt', 5)) say(e.who, line('doubt', e.who), { hold: 2.8, pri: 2 }); }
+  else if (e.type === 'dropped') { if (once('drop', 5)) say(e.who, line('drop', e.who), { hold: 3, pri: 2 }); }
+  else if (e.type === 'flag') { Snd.flag(); if (once('flag', 6)) say(e.who, line('flag', e.who), { hold: 2.6, pri: 2 }); }
+  else if (e.type === 'swap') { Snd.swap(e.p); tower.pop[e.f * PANES + e.p] = 1; }
+  else if (e.type === 'clash') { Snd.clash(); if (once('clash', 10)) say(e.a, line('clash', e.a), { hold: 2.2 }); }
+  else if (e.type === 'note') Snd.note(e.from, e.to);
+  else if (e.type === 'floor') { hangNext(slabTop(sim.floors.length) + 30); first = false; view.y = null; }
+  else if (e.type === 'crack') cracked(P, e.final);
+}
+function cracked(P, final) {
+  const m = W.crackMesh(sim, P, seed); m.userData.pane = P; m.geometry.setDrawRange(0, 0); tower.group.add(m); crackM.push(m); if (final) { m.userData.wait = true; return; }
+  m.userData.at = t + (crackM.length - 1) * .01; const n = Object.keys(P.signed).length, firstOne = !tallySeen.crack; tallySeen.crack = 1; Snd.crack();
+  const w = n === 6 ? 'All six of them had signed it.' : n === 0 ? 'Nobody had signed it.' : n === 1 ? 'One of them had signed it.' : `${Cap(num(n))} of them had signed it.`;
+  say(null, `Crack! A pane on floor ${P.f + 1} has gone. ${w}`, { hold: firstOne ? 5.5 : 3.6, pri: 4 });
+  if (firstOne) { freeze = 4.2; const a = W.paneAng(P.p); shot = { p: v3(Math.cos(a) * 30, slabTop(P.f) + 9, Math.sin(a) * 30), l: v3(Math.cos(a) * 5, slabTop(P.f) + 1.4, Math.sin(a) * 5), f: portrait() ? 46 : 36, tilt: 0, until: t + 4.2, k: 3.2 }; }
+}
+
+// ---- the end of the day
+let others = [], endT = 0;
+const portrait = () => cam.aspect < .8;
+function wide(y0, y1, az, el, f, room = 1) { const h = y1 - y0, c = (y0 + y1) / 2, vf = f * Math.PI / 180, d = Math.max(h / (2 * Math.tan(vf / 2)) * 1.25 * room, 20 / (2 * Math.tan(vf / 2) * cam.aspect)); return { p: v3(Math.cos(az) * Math.cos(el) * d, c + Math.sin(el) * d, Math.sin(az) * Math.cos(el) * d), l: v3(0, c, 0), f }; }
+const sunAz = () => Math.atan2(U.uSun.value.z, U.uSun.value.x);
+let tableau = null;
+async function ending() {
+  mode = 'end'; document.body.classList.remove('live'); for (const k of [...strs.keys()]) setStr(k, false); hush(); hold = drag = pulling = null; ghostOn = ringHint = false; $('ghost').style.opacity = 0; ring.visible = false; const me = sim, n = sim.height(), cr = sim.cracks(), tied = sim.log.some(e => e.type === 'tie');
+  if (!sim.topped) { const f = sim.floors.length; tower.slabOn[f] = 0; if (f <= FLOORS) tower.show[f] = 0; cables.visible = false; } else cables.visible = false;
+  const az = SUN0 + 1.75 + Math.PI + .02; dayGoal = { from: day, to: .985, t0: t, d: 5 }; const az2 = az + .12; const sh = wide(slabTop(0) - 16, slabTop(Math.max(n, 3)) + 9, az2, .16, portrait() ? 50 : 40); shot = { ...sh, tilt: portrait() ? -.03 : 0, k: .9 }; Snd.wind(1);
+  say(null, sim.topped ? 'The roof is on. It gets dark, and the wind comes up.' : 'It gets dark. The wind comes up.', { hold: 9, pri: 9 }); await wait(4.6);
+  const late = crackM.filter(m => m.userData.wait); for (let i = 0; i < late.length; i++) { late[i].userData.wait = false; late[i].userData.at = t; Snd.crack(); await wait(Math.max(.22, .7 - i * .06)); if (sim !== me) return; }
+  if (cr.length) await wait(.8); else Snd.chord([0, 7, 12, 16, 19], .05, 7);
+  say(null, n === 0 ? 'No floor was finished today.' : cr.length ? '' : 'The tower holds.', { hold: 60, pri: 9, tally: [[n, n === 1 ? 'floor' : 'floors'], [cr.length, cr.length === 1 ? 'crack' : 'cracks']] }); await waitTap(5.5, 1.2); if (sim !== me) return;
+  // the pane with the most names on it and the fewest eyes
+  const val = p => Object.keys(p.signed).length * 2 - p.looks.length * 1.5 + p.doubts.length * 3 + (p.heldT ? -20 : 0); const worst = cr.slice().sort((a, b) => val(b) - val(a))[0];
+  if (worst) await inquest(worst, me); else if (n) await closeCall(me); if (sim !== me) return;
+  await ledger(me, worst); if (sim !== me) return; await skyline(me);
+}
+function pose6(f, p, ids, front) {   // the crew behind one pane, looking out at you
+  const a = W.paneAng(p), nx = Math.cos(a), nz = Math.sin(a), tx = -nz, tz = nx, rest = ids.filter(i => !front.includes(i)), lay = {}; const off = [-2.65, 2.65, -4.2, 4.2, -1.2, 1.2];
+  front.forEach((i, k) => lay[i] = [(k - (front.length - 1) / 2) * 1.25, front.length > 4 ? 1.0 + (k % 2) * .9 : 1.0]); rest.forEach((i, k) => lay[i] = front.length > 2 ? [(k - (rest.length - 1) / 2) * 1.5, 2.9] : [off[k] || 0, k < 2 ? 1.7 : k < 4 ? 2.3 : 3.0]);
+  tableau = { f, a, want: ids.map((_, i) => { const [o, d] = lay[i]; return { x: nx * (APO - d) + tx * o, y: slabTop(f), z: nz * (APO - d) + tz * o, face: a - o * .05, pose: 'stand', snap: true }; }), n: v3(nx, 0, nz), t: v3(tx, 0, tz) };
+}
+function frame(i, d = 6.6, k = 2.2) { const w = tableau.want[i], y = w.y + (i < 3 ? 2.35 : 2.2), side = portrait() ? 0 : .32; const pos = v3(w.x, y + .55, w.z).addScaledVector(tableau.n, d).addScaledVector(tableau.t, d * .16); shot = { p: pos, l: v3(w.x, y, w.z).addScaledVector(tableau.t, -side * 0), f: portrait() ? 44 : 34, tilt: portrait() ? -.13 : -.05, k }; }
+const group = (d = 17) => { const c = v3(Math.cos(tableau.a) * (APO - 1.6), slabTop(tableau.f) + 1.7, Math.sin(tableau.a) * (APO - 1.6)); d *= portrait() ? 1 : .8; shot = { p: c.clone().addScaledVector(tableau.n, d).add(v3(0, 1.2, 0)), l: c, f: portrait() ? 50 : 40, tilt: portrait() ? -.16 : -.10, k: 1.6 }; };
+async function inquest(P, me) {
+  const ids = [0, 1, 2, 3, 4, 5], sg = ids.filter(i => P.signed[i]).sort((a, b) => P.signed[a].t - P.signed[b].t), look = sg.filter(i => P.signed[i].how === 'look'), read = sg.filter(i => P.signed[i].how === 'read'); dayGoal = { from: day, to: .955, t0: t, d: 2.5 };
+  pose6(P.f, P.p, ids, look.length ? look : [0]); people.group.visible = true; tower.mat.uniforms.uSee.value = 1; tab = { lines: [] }; group(20); hush(); await wait(.7);
+  say(null, `Floor ${P.f + 1}. This pane.`, { hold: 60, pri: 9, tally: [[0, 'signed'], [0, 'looked']] }); await waitTap(3.2); if (sim !== me) return; let s = 0, l = 0; const T = () => [[s, 'signed'], [l, 'looked']];
+  if (!sg.length) { say(null, 'None of them got to it. The next floor went on top anyway.', { hold: 60, pri: 9, tally: T() }); await waitTap(5); }
+  for (const i of look) { if (sim !== me) return; s++; l++; frame(i); const nm = i < 3 ? 'looked at it, and missed the flaw.' : "looked at it. It is the sort of flaw the agents can't see."; tableau.want[i].pose = 'point'; Snd.look(P.p); say(i, `${NAMES[i]} ${i >= 3 && !P.blind ? 'looked at it, and missed the flaw.' : nm}`, { hold: 60, pri: 9, tally: T() }); await waitTap(4.2); const d = P.doubts.find(d => d.who === i); if (d) { if (sim !== me) return; tableau.want[i].pose = 'doubt'; Snd.doubt(); const nb = d.by.length, w = nb === 1 ? `${NAMES[d.by[0]]} said it was fine. ` + (d.looked ? '' : `${NAMES[d.by[0]]} hadn't looked.`) : `${Cap(num(nb))} of the others said it was fine. ` + (d.looked === 0 ? 'None of them had looked.' : `${Cap(num(d.looked))} of them had looked.`); say(i, `${NAMES[i]} had a doubt, and asked around. ${w}`, { hold: 60, pri: 9, tally: T() }); await waitTap(6); } }
+  for (const i of read) { if (sim !== me) return; s++; const f = P.signed[i].from; frame(i, 6.6, 3); tableau.want[i].pose = 'read'; tab.lines.push([f, i, t]); Snd.pluck(s); say(i, `${NAMES[i]} read ${NAMES[f]}'s note, and signed.`, { hold: 60, pri: 9, tally: T() }); await waitTap(2.9, .3); }
+  if (sim !== me) return; group(15); const h = me.log.filter(e => e.type === 'held').length; const sum = !sg.length ? '' : l === 1 && s > 1 ? `${Cap(num(s))} names on it. One pair of eyes. ` : l > 1 && s > l ? `${Cap(num(s))} names on it. ${Cap(num(l))} had looked. ` : l > 1 ? `${Cap(num(l))} of them looked, and all of them missed it. ` : '';
+  const yours = h ? (h === 1 ? 'You held one pane to the light today. It was a different one.' : `You held ${num(h)} panes to the light today. This wasn't one of them.`) : "You didn't hold any panes to the light yourself today."; say(null, sum + yours, { hold: 60, pri: 9, tally: T() }); await waitTap(7.5);
+}
+async function closeCall(me) {   // nothing cracked: show the pane that nearly got through
+  let best = null, bs = 0; for (const f of me.floors) for (const p of f.panes) if (p.wasFlawed && p.swapped !== null && f.t1 != null) { const k = Object.keys(p.signed).length; if (k > bs) { bs = k; best = p; } } if (!best) return; const w = best.swapped, names = Object.keys(best.signed).map(Number);
+  pose6(best.f, best.p, [0, 1, 2, 3, 4, 5], [w < 6 ? w : names[0]]); people.group.visible = true; tower.mat.uniforms.uSee.value = 1; tab = { lines: [] }; group(18); say(null, `Floor ${best.f + 1}. ${bs === 1 ? NAMES[names[0]] + ' had' : Cap(num(bs)) + ' of them had'} signed this pane, and it was bad glass.`, { hold: 60, pri: 9 }); await waitTap(5); if (sim !== me) return; if (w < 6) { frame(w); tableau.want[w].pose = 'fold'; say(w, `${NAMES[w]} looked for ${HERS[w]}, and had it taken out.`, { hold: 60, pri: 9 }); } else say(null, 'You held it to the light yourself, and had it taken out.', { hold: 60, pri: 9 }); await waitTap(6);
+}
+async function ledger(me, P) {
+  if (!tableau) { pose6(Math.max(0, me.height() - 1), 3, [0, 1, 2, 3, 4, 5], [0]); people.group.visible = true; tower.mat.uniforms.uSee.value = 1; tab = { lines: [] }; } hush(); tableau.want.forEach((w, i) => w.pose = i % 2 ? 'fold' : 'stand'); group(portrait() ? 20 : 18); shot.tilt = portrait() ? -.27 : -.05; if (cam.aspect > 1.2) shot.sx = -.28; dayGoal = { from: day, to: 1.0, t0: t, d: 5 };
+  $('end').innerHTML = `<h2>What they put their names to today</h2><table><tr><th></th><th>panes signed</th><th>looked at first</th></tr>${me.crew.map(c => `<tr><td><i style="background:${W.HUES[c.id]}"></i>${c.name}</td><td class="n">${c.tally.looked + c.tally.read}</td><td class="n">${c.tally.looked}</td></tr>`).join('')}</table><span class="on1">${Tap} to go on</span>`; $('end').classList.add('on'); await waitTap(1e6, .8); $('end').classList.remove('on');
+}
+const KIND = [[0, 1], [1, 2], [0, 2], [3, 4], [4, 5], [3, 5]], MIXED = [[0, 1], [1, 3], [0, 3], [2, 4], [4, 5], [2, 5]], ALL = []; for (let a = 0; a < 6; a++) for (let b = a + 1; b < 6; b++) ALL.push([a, b]);
+async function skyline(me) {
+  tab = null; hush(); const mine = (me.floor.links || [...me.links.values()].map(l => [l.a, l.b])), same = q => q.length === mine.length && q.every(([a, b]) => mine.some(l => l[0] === a && l[1] === b));
+  const ways = [['All six tied', ALL], ['Nobody tied', []], ['Six strings, just so', KIND], ['Six strings, some other way', MIXED]].filter(w => !same(w[1])).slice(0, 3), alt = ways.map(w => B.raise(seed, w[1])); people.group.visible = false; tower.mat.uniforms.uSee.value = 0; tower.mat.uniforms.uDots.value = 0; tower.lean.fill(0); if (!me.topped) { for (let f = me.height(); f <= FLOORS; f++) tower.show[f] = 0; for (let i = me.height() + 1; i < FLOORS + 2; i++) tower.slabOn[i] = 0; } tower.paint(sim, -1); crane.visible = cables.visible = false; lift.position.y = -20;
+  const az = SUN0 + 1.75 + Math.PI + .3, side = v3(-Math.sin(az), 0, Math.cos(az)), sp = 20; others = alt.map((s, i) => { const o = new W.Tower(true); o.finished(s); o.group.position.copy(side).multiplyScalar(-(i + 1) * sp); o.mat.uniforms.uDots.value = 0; for (const p of s.cracks()) { const m = W.crackMesh(s, p, seed); o.group.add(m); } scene.add(o.group); return o; });
+  const mid = side.clone().multiplyScalar(-1.5 * sp), f = portrait() ? 50 : 38, free = cam.aspect < 1.2 ? 1 : Math.max(.4, 1 - ($('end').offsetWidth + 60 + (innerHeight < 481 ? 60 : 0)) / innerWidth), need = 4 * sp * 1.10 / free, d = Math.max(need / (2 * Math.tan(f * Math.PI / 360) * cam.aspect), 88), el = .10; const c = mid.clone().setY(slabTop(5)); shot = { p: c.clone().add(v3(Math.cos(az) * Math.cos(el) * d, Math.sin(el) * d, Math.sin(az) * Math.cos(el) * d)), l: c.clone(), f, tilt: portrait() ? -.24 : cam.aspect > 1 ? 0 : -.12, k: 1.3, sx: free - 1 }; dayGoal = { from: day, to: 1.3, t0: t, d: 5 }; Snd.wind(.25); Snd.chord([-12, 0, 7, 11, 16, 19], .05, 9);
+  await wait(3.8); if (sim !== me) return;
+  const row = (n, s, c) => `<tr class="${c}"><td>${n}</td><td class="n">${s.height()}</td><td class="n">${s.cracks().length}</td></tr>`;
+  $('end').innerHTML = `<h2>The same crew and the same glass, tied four ways</h2><table><tr><th>left to right</th><th>floors</th><th>cracks</th></tr>${row('Yours', me, 'me')}${ways.map((w, i) => row(w[0], alt[i], '')).join('')}</table><p>On the other three, nobody held a pane to the light, and each floor went on once all six had signed.</p><span class="on1">${Tap} to go on</span>`; $('end').classList.add('on'); await waitTap(1e6, .8); if (sim !== me) return; $('end').classList.remove('on'); await wait(1.4); if (sim !== me) return;
+  $('end').innerHTML = `<p style="margin-top:0">Real AI agents do this. In one experiment, pairs who read each other's work at every step gave the same wrong answer 33% of the time, against 11% for pairs kept apart. They gave the same right answer more often too: 44% against 28%. <span style="white-space:nowrap">(agent-sciences.org, 2026)</span></p><div class="go"><button id="again">Same glass, new strings</button><button id="fresh">New glass</button></div>`;
+  $('end').scrollTop = 0; $('end').classList.add('on'); mode = 'done'; $('again').onclick = () => restart(true); $('fresh').onclick = () => restart(false);
+}
+function restart(same) { sameGlass = same; tableau = null; tab = null; crane.visible = true; begin(same ? seed : (Math.random() * 2 ** 31) | 0); }
+
+// ---- hands
+const scr = p => { const q = p.clone().project(cam); return { x: (q.x * .5 + .5) * innerWidth, y: (.5 - q.y * .5) * innerHeight, z: q.z }; };
+function hitCrew(x, y, r = 40) { let b = -1, bd = r; for (const m of people.m) { const lo = scr(v3(m.pos.x, m.pos.y + .5, m.pos.z)), hi = scr(m.top.clone().add(v3(0, -.3, 0))); const k = Math.max(0, Math.min(1, ((x - lo.x) * (hi.x - lo.x) + (y - lo.y) * (hi.y - lo.y)) / ((hi.x - lo.x) ** 2 + (hi.y - lo.y) ** 2 || 1))), d = Math.hypot(x - lo.x - (hi.x - lo.x) * k, y - lo.y - (hi.y - lo.y) * k); if (d < bd) { bd = d; b = m.id; } } return b; }
+function hitStr(x, y, r = 20) { let b = null, bd = r; for (const [k, s] of strs) { let q = null; for (const p of s.pts) { const c = scr(p); if (q) { const l = (c.x - q.x) ** 2 + (c.y - q.y) ** 2 || 1, u = Math.max(0, Math.min(1, ((x - q.x) * (c.x - q.x) + (y - q.y) * (c.y - q.y)) / l)), d = Math.hypot(x - q.x - (c.x - q.x) * u, y - q.y - (c.y - q.y) * u); if (d < bd) { bd = d; b = s; } } q = c; } } return b; }
+const ray = new THREE.Raycaster();
+function hitPane(x, y) {
+  ray.setFromCamera(new THREE.Vector2(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2), cam); const o = ray.ray.origin, d = ray.ray.direction, n = sim.floors.length - 1; let best = null, bt = 1e9;
+  for (let f = 0; f <= n; f++) for (let p = 0; p < PANES; p++) { const a = W.paneAng(p), L = tower.lean[f], ca = Math.cos(a), sa = Math.sin(a), X = v3(-sa, 0, ca), Y = v3(ca * Math.sin(L), Math.cos(L), sa * Math.sin(L)), N = v3().crossVectors(X, Y), O = v3(ca * APO, tower.y[f], sa * APO), dn = d.dot(N); if (Math.abs(dn) < 1e-4) continue; const q = O.clone().sub(o).dot(N) / dn; if (q < 0) continue; const w = o.clone().addScaledVector(d, q).sub(O), u = w.dot(X), v = w.dot(Y); if (Math.abs(u) > W.PW / 2 || v < 0 || v > H) continue; if (f < n && d.dot(v3(ca, 0, sa)) > 0) continue; const score = q - (f === n ? 6 : 0); if (score < bt) { bt = score; best = { f, p }; } } return best;
+}
+const rubber = new W.Str(); rubber.mesh.visible = false; scene.add(rubber.mesh);
+const cv = $('c'); let ptr = null;
+function down(x, y) {
+  if (mode === 'title') { sameGlass = false; begin(seed); return; } if (mode !== 'play') { if (tapR && t > tapR.min) tapR.at = 0; return; } ptr = { x, y, x0: x, y0: y, t0: t, moved: false }; const w = hitCrew(x, y);
+  const rg = scr(ring.position.clone().add(v3(0, -.9, 0))); const mod = scr(v3(0, moduleY + 2, 0)); if (!sim.landing && !shot && (Math.hypot(x - rg.x, y - rg.y) < 46 || (Math.abs(x - mod.x) < 90 && y < rg.y && y > mod.y - 70 && w < 0))) { pulling = { y0: y, p0: pull }; return; }
+  if (sim.landing) { drag = { az: view.off, y: view.y }; return; }
+  if (w >= 0) { ptr.crew = w; return; } const s = hitStr(x, y); if (s) ptr.str = s; const p = hitPane(x, y); if (p) ptr.pane = p; drag = { az: view.off, y: view.y == null ? topY() : view.y };
+}
+const topY = () => slabTop(sim.floors.length - 1);
+function move(x, y) {
+  if (!ptr || mode !== 'play') return; ptr.x = x; ptr.y = y; const d = Math.hypot(x - ptr.x0, y - ptr.y0); if (d > 9) ptr.moved = true; if (pulling) { const u = scr(v3(0, 0, 0).setY(topY())), v = scr(v3(0, topY() + 5, 0)); pull = Math.max(0, pulling.p0 + (y - pulling.y0) / Math.max(4, (u.y - v.y) / 5)); if (pull > (modRest - slabTop(sim.floors.length)) * .62) letGo(); return; }
+  if (ptr.crew != null) return; if (ptr.moved && !hold && drag) { view.off = drag.az + (x - ptr.x0) / innerWidth * 2.6; const dy = (y - ptr.y0); if (Math.abs(dy) > 26 && sim.floors.length > 1) { const ny = drag.y + (dy - Math.sign(dy) * 26) * .055; view.y = Math.max(BASE, Math.min(topY(), ny)); if (view.y > topY() - 1.2) view.y = null; } view.idle = 0; }
+}
+function letGo() { pulling = null; if (sim.land()) { modFrom = moduleY; modT = t; Snd.lift(); } }
+function up() {
+  if (!ptr) return; const p = ptr; ptr = null; drag = null; if (pulling) { pulling = null; return; }
+  if (hold) { hold.pane.held = false; hold = null; return; }
+  if (p.crew != null) { const b = hitCrew(p.x, p.y, 52); rubber.mesh.visible = false; if (b >= 0 && b !== p.crew) { if (!sim.tie(p.crew, b)) { const s = strs.get(B.key(p.crew, b)); if (s) s.pluck = 1; } } else if (!p.moved) greet(p.crew); return; }
+  if (!p.moved && p.str) sim.cut(p.str.a, p.str.b);
+}
+function greet(i) { const c = sim.crew[i], nb = sim.neighbours(i), l = c.tally; const lines = i >= 3 ? [`Three of us, one mind. ${nb.length ? 'Reading notes from ' + nb.map(n => NAMES[n]).join(', ') + '.' : 'No strings on this unit.'}`] : i === 0 ? ['Forty years of glass. You tap it, and you listen.'] : i === 1 ? ['Third week! I got my own vest and everything.'] : ['I drew this building. I would like it to stay up.']; say(i, lines[0], { hold: 3.4, pri: 3 }); if (people.m[i].p) readT[i] = -9; }
+cv.addEventListener('pointerdown', e => { if (ptr && ptr.id != null) return; e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (_) {} down(e.clientX, e.clientY); if (ptr) ptr.id = e.pointerId; }); cv.addEventListener('pointermove', e => { if (ptr && ptr.id !== e.pointerId) return; move(e.clientX, e.clientY); }); for (const k of ['pointerup', 'pointercancel']) cv.addEventListener(k, e => { if (ptr && ptr.id !== e.pointerId) return; up(); }); cv.addEventListener('contextmenu', e => e.preventDefault());
+$('end').addEventListener('click', e => { if (mode === 'end' && tapR && t > tapR.min) tapR.at = 0; });
+addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.tagName !== 'BUTTON') { if (mode === 'title') begin(seed); else if (tapR && mode === 'end') tapR.at = 0; } });
+$('snd').onclick = () => $('snd').setAttribute('aria-pressed', Snd.toggle());
+
+// ---- one frame
+const HOLD = 1.5, vt = v3();
+function tick(dt) {
+  t += dt; for (let i = tasks.length - 1; i >= 0; i--) if (t >= tasks[i].at) tasks.splice(i, 1)[0].r();
+  if (mode === 'play') {
+    let sd = freeze > 0 ? 0 : ptr && ptr.crew != null && ptr.moved ? dt * .3 : dt; freeze = Math.max(0, freeze - dt); while (sd > 0 && !sim.over) { const q = Math.min(.05, sd); sim.step(q); sd -= q; } const ev = sim.events.splice(0); ev.forEach(hear); day = .015 + Math.min(1, sim.clock / DAY) * .935;
+    if (sim.over) ending(); else {
+      if (ptr && ptr.pane && !ptr.moved && !hold && t - ptr.t0 > .32) { const pane = sim.floors[ptr.pane.f].panes[ptr.pane.p]; ptr.str = null; hold = { ...ptr.pane, pane, k: 0 }; if (pane.f === sim.floor.f) pane.held = true; }
+      if (hold) { hold.k += dt / HOLD; if (hold.k >= 1.35 && !hold.done) { hold.done = true; const bad = sim.hold(hold.f, hold.p), crackd = hold.pane.cracked; say(null, crackd ? 'This one has already gone.' : bad ? 'Bad glass. Out it goes.' : 'Good glass.', { hold: 2.2, pri: 6 }); if (!bad) Snd.look(hold.p); hold = null; if (ptr) ptr.pane = null; } }
+      const m = Math.floor(sim.clock / DAY * 810) + 360, hh = Math.floor(m / 60), mm = Math.floor(m % 60 / 10) * 10; const s = `${(hh + 11) % 12 + 1}:${mm < 10 ? '0' + mm : mm}`; if ($('clock').textContent !== s) $('clock').textContent = s; const fs = sim.floors.length; if (tallySeen.fl !== fs) { tallySeen.fl = fs; $('flo').innerHTML = `Floor ${fs}<br>of ${FLOORS}`; }
+    }
+  }
+  if (sayUntil && t > sayUntil) hush();
+  if (dayGoal) { const k = (t - dayGoal.t0) / dayGoal.d; day = mix(dayGoal.from, dayGoal.to, ease(k)); if (k >= 1) dayGoal = null; }
+  W.setDay(day, SUN0); W.shadowStep(day); if (!calm) W.moveCars(t); U.uTime.value = calm ? 0 : t;
+  // floors
+  if (mode === 'play') {
+    const n = sim.floors.length - 1, L = sim.landing ? LANDING - sim.landing : -1; let y = slabTop(n);
+    if (L >= 0) { tower.lean[n] = LEAN * (1 - ease(L / .6)); moduleY = mix(modFrom, slabTop(n + 1), ease(L / .95) ** 1.3); if (L > .92 && !tallySeen['l' + n]) { tallySeen['l' + n] = 1; Snd.land(n); view.bump = .5; } U.uFloors.value = L > .8 ? n + 1 : n; liftY = mix(y, slabTop(n + 1), ease((L - 1.15) / 1.5)); tower.core.scale.y = Math.max(.01, liftY - BASE); }
+    else { const fo = sim.t - sim.floor.t0; tower.lean[n] = LEAN * ease((fo - (n ? 0 : .3)) / .8) * (1 + .05 * Math.sin(fo * 7) * Math.exp(-fo * 2)); const k = ease((t - modT) / 2.2); const rest = modRest + (calm ? 0 : Math.sin(t * .9) * .12); if (!pulling && pull > 0) pull = Math.max(0, pull - dt * 14); moduleY = mix(modFrom, rest, k) - pull; U.uFloors.value = n; liftY = y; tower.core.scale.y = Math.max(.01, n * H); }
+    U.uTop.value = L > .8 ? slabTop(n + 1) : y; U.uLean.value = L > .8 ? 0 : tower.lean[n]; if (L > .8) U.uLean.value = .0;
+    tower.y[n + 1] = tower.slabY[n + 1] = moduleY; lift.position.y = liftY + .02; ring.visible = L < 0; const rs = ringHint || (sim.allSigned() && L < 0) ? 1 + .14 * Math.sin(t * 6) : 1; ring.scale.setScalar(rs); ring.position.set(0, moduleY - 2.9, 0); ring.rotation.y = -cam.rotation.y * 0 + Math.atan2(cam.position.x, cam.position.z);
+    cables.visible = true; const hk = v3(0, moduleY + H + 7, 0); for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + .4; beam(cables, i, v3(Math.cos(a) * 6.4, moduleY, Math.sin(a) * 6.4), hk, .07); } beam(cables, 4, hk, v3(0, Math.max(hk.y + 1, craneTop + 1.2), 0), .12); beam(cables, 5, hk.clone().add(v3(0, -.4, 0)), hk.clone().add(v3(0, .7, 0)), .5); cables.instanceMatrix.needsUpdate = true;
+  }
+  for (const f of sim.floors) for (const p of f.panes) if (p.fill < 1) p.fill = Math.min(1, p.fill + dt * 1.6); for (let i = 0; i < tower.pop.length; i++) if (tower.pop[i] > 0) tower.pop[i] = Math.max(0, tower.pop[i] - dt * 2.2);
+  if (mode === 'play' || mode === 'end') tower.paint(sim, mode === 'play' ? sim.floors.length - 1 : -1);
+  U.uFill.value += ((tableau ? 1 : 0) - U.uFill.value) * Math.min(1, dt * 3); tower.mat.uniforms.uLit.value = U.uNight.value; for (const o of others) o.mat.uniforms.uLit.value = U.uNight.value;
+  const ho = tower.mat.uniforms.uHold.value; if (hold) ho.set(hold.p, hold.f, Math.min(1, hold.k), hold.pane.flawed ? 1 : 0); else ho.set(-1, -1, 0, 0);
+  for (const m of crackM) { const u = m.userData; if (u.at != null && t >= u.at) { u.t = Math.min(1, u.t + dt * 1.5); m.geometry.setDrawRange(0, Math.floor(u.n / 6 * u.t) * 6); } }
+  // crew
+  if (people.group.visible) {
+    let want; if (tableau) { want = tableau.want.map(w => ({ ...w })); for (const w of tableau.want) w.snap = false; }
+    else { const L = sim.landing ? LANDING - sim.landing : -1, n = sim.floors.length - 1, all = sim.allSigned(); want = sim.crew.map((c, i) => { let r = c.r, a = c.a, y = slabTop(n), face = c.a, pose = 'stand'; if (L >= 0) { const s = i / 6 * TAU + .3; const k = ease(L / 1.1); r = mix(r, 1.12, k); a = c.a + wrap(s - c.a) * k; y = liftY; face = s; } else if (mode === 'end') { r = 3; a = i / 6 * TAU + .3; pose = 'fold'; face = sunAz(); } else { const busy = c.state !== 'idle' && c.state !== 'walk'; if (c.state === 'walk') r = Math.min(r, 4.1 + i * .22); if (busy) { r = c.kind === 'person' ? 5.72 : 4.9; if (c.state === 'clash') { r = 4.3; pose = 'clash'; a -= .16; } else pose = c.state; } else if (readT[i] != null && t - readT[i] < .7) pose = 'read'; else if (c.state === 'idle' && all) pose = 'fold'; if (c.state === 'idle') { r = Math.min(r, 4.2); } if (ptr && ptr.crew === i) { const v = Math.atan2(cam.position.z, cam.position.x); face = v; } } return { x: Math.cos(a) * r, y: y + .02, z: Math.sin(a) * r, face, pose }; }); }
+    people.update(want, t, dt);
+  }
+  // camera
+  const pt = portrait(); if (mode === 'title') { const az = sunAz() - (pt ? .16 : .25) + (calm ? 0 : Math.sin(t * .09) * .05), s = pt ? wide(slabTop(3), slabTop(10) + 34, az, .44, 50) : wide(slabTop(0) - 16, slabTop(10) + 12, az, .40, 42); aim(s.p, s.l, s.f, 0, 2, dt); view.sx = pt || cam.aspect < 1 ? 0 : .20; }
+  else if (mode === 'intro' || (mode === 'play' && !(shot && t < shot.until))) {
+    if (shot && shot.until && t >= shot.until) shot = null; view.sx = 0; const n = mode === 'play' ? sim.floors.length - 1 : 0, L = mode === 'play' && sim.landing ? ease((LANDING - sim.landing - .7) / 1.8) : 0; view.az = day * 3.5; if (view.y != null) { view.idle += dt; if (view.idle > 7 && !hold && !ptr) view.y = null; } const ty = view.y == null ? slabTop(n) + L * H : view.y, az = AZ0 + view.az + view.off, f = pt ? 52 : 42, hf = Math.tan(f * Math.PI / 360) * cam.aspect, d = pt ? Math.min(60, 10.6 / hf) : Math.max(33, 11 / hf), low = view.y == null ? 0 : 1, el = pt ? .52 : .50; let e2 = low ? .22 : el; view.bump = (view.bump || 0) * Math.exp(-dt * 9);
+    const lk = v3(0, ty + 1.2 - view.bump, 0); vt.set(Math.cos(az) * Math.cos(e2) * d, ty + 1.2 + Math.sin(e2) * d, Math.sin(az) * Math.cos(e2) * d); let lf = f; if (hold) { const a = W.paneAng(hold.p), pp = v3(Math.cos(a) * 8.6, slabTop(hold.f) + 2, Math.sin(a) * 8.6); lk.lerp(pp, .55 * ease(hold.k)); lf = f * (1 - .42 * ease(hold.k)); } aim(vt, lk, lf, low ? 0 : pt ? .135 : .10, mode === 'intro' ? 1.5 : 4.5, dt);
+  } else if (shot) { view.sx = shot.sx || 0; aim(shot.p, shot.l, shot.f, shot.tilt || 0, shot.k || 2, dt); }
+  // strings, slips, the ghost hand
+  let c = 0; for (const s of strs.values()) { s.pluck *= Math.exp(-dt * 4); s.set(people.m[s.a].hand, people.m[s.b].hand, cam.position, t); }
+  if (mode === 'play') for (const n of sim.notes) { const s = strs.get(B.key(n.from, n.to)); if (!s || c >= 40) continue; let k = Math.max(0, Math.min(1, 1 - (n.at - sim.t) / B.P.noteFlight)); if (s.a !== n.from) k = 1 - k; const f = k * (s.N - 1), i = Math.min(s.N - 2, f | 0); vt.lerpVectors(s.pts[i], s.pts[i + 1], f - i); s.pluck = Math.max(s.pluck, .12); slips.setMatrixAt(c, M.compose(vt, cam.quaternion, v3(1, 1, 1))); slips.setColorAt(c++, new THREE.Color(W.HUES[n.from])); }
+  if (tab && tableau) { while (tab.strs && tab.strs.length > tab.lines.length) scene.remove(tab.strs.pop().mesh); tab.strs = tab.strs || []; tab.lines.forEach(([a, b], i) => { let s = tab.strs[i]; if (!s) { s = tab.strs[i] = new W.Str(); scene.add(s.mesh); tabStr.push(s); } s.pluck *= Math.exp(-dt * 4); s.set(people.m[a].hand, people.m[b].hand, cam.position, t, .03); }); } else if (tabStr.length) { for (const s of tabStr) scene.remove(s.mesh); tabStr.length = 0; }
+  slips.count = c; if (c) { slips.instanceMatrix.needsUpdate = true; slips.instanceColor.needsUpdate = true; }
+  if (ptr && ptr.crew != null && ptr.moved) { rubber.mesh.visible = true; ray.setFromCamera(new THREE.Vector2(ptr.x / innerWidth * 2 - 1, 1 - ptr.y / innerHeight * 2), cam); const o = hitCrew(ptr.x, ptr.y, 52), h = people.m[ptr.crew].hand; if (o >= 0 && o !== ptr.crew) vt.copy(people.m[o].hand); else { const k = (h.y - ray.ray.origin.y) / ray.ray.direction.y; vt.copy(ray.ray.origin).addScaledVector(ray.ray.direction, k > 0 && k < 90 ? k : 45); } rubber.pluck = .05; rubber.set(h, vt, cam.position, t, .075); } else rubber.mesh.visible = false;
+  if (ghostOn && !(ptr && ptr.crew != null)) { const a = scr(people.m[1].hand), b = scr(people.m[4].hand), k = (t * .42) % 1, q = ease(k * 1.35); $('ghost').style.opacity = k < .82 ? .95 : 0; $('ghost').style.transform = `translate(${mix(a.x, b.x, q)}px,${mix(a.y, b.y, q)}px)`; } else if (ringHint && !pulling) { const a = scr(ring.position.clone().add(v3(0, -.9, 0))), k = (t * .5) % 1; $('ghost').style.opacity = k < .8 ? .9 : 0; $('ghost').style.transform = `translate(${a.x}px,${a.y + ease(k * 1.3) * 90}px)`; } else $('ghost').style.opacity = 0;
+}
+const tabStr = [];
+function aim(p, l, f, tilt, k, dt) { const q = aim.snap ? 1 : 1 - Math.exp(-dt * k); aim.snap = false; cur.p.lerp(p, q); cur.l.lerp(l, q); cur.f = mix(cur.f, f, q); cur.tilt = mix(cur.tilt, tilt, q); cur.sx = mix(cur.sx || 0, view.sx || 0, q); cam.position.copy(cur.p); if (cam.fov !== cur.f) cam.fov = cur.f; cam.lookAt(cur.l); cam.rotateX(cur.tilt); cam.updateProjectionMatrix(); if (Math.abs(cur.sx) > .001) cam.projectionMatrix.elements[8] -= -cur.sx * 1 * -1; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); cam.updateMatrixWorld(); }
+function render() { tower.place(cam.position); for (const o of others) o.place(cam.position); renderer.render(scene, cam); }
+function size() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, w * h > 700000 ? 1.5 : 2)); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); aim.snap = true; }
+addEventListener('resize', size); size(); titleTower(); tick(.016); render(); $('tapw').textContent = Tap + ' to start the day'; document.body.classList.add('ready');
+let last = 0, slowF = 0, ratio = null; function loop(now) { if (!window.__hold) { const dt = Math.min(.1, (now - last) / 1000 || .016); last = now; tick(Math.min(dt, .05)); render(); slowF = dt > .034 ? slowF + 1 : Math.max(0, slowF - 1); if (slowF > 90) { slowF = 0; const r = renderer.getPixelRatio(); if (r > 1) { renderer.setPixelRatio(Math.max(1, r * .8)); } } } requestAnimationFrame(loop); } requestAnimationFrame(loop);
+document.addEventListener('visibilitychange', () => { last = performance.now(); Snd.sleep(document.hidden); });
+// For testing: stop the clock with __hold=true, then step it and draw single frames.
+window.__test = { step: async (s, dt = .05) => { for (let i = 0; i < s / dt; i++) { tick(dt); await null; await null; await null; await null; } }, draw: render, get sim() { return sim; }, get mode() { return mode; }, get t() { return t; }, crewAt: i => scr(people.m[i].hand), ringAt: () => scr(ring.position.clone().add(v3(0, -.9, 0))), paneAt: (f, p) => { const a = W.paneAng(p), L = tower.lean[f], q = 2.6; return scr(v3(Math.cos(a) * (APO + Math.sin(L) * q), tower.y[f] + Math.cos(L) * q, Math.sin(a) * (APO + Math.sin(L) * q))); }, down, move, up, info: renderer.info, cam, setDay: d => { day = d; }, say, set seed(s) { seed = s; } };
+</script>
+</body>
+</html>

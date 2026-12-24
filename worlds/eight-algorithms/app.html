@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eight algorithms in 32 dots</title>
+<meta name="robots" content="noindex">
+<meta name="claude:search" content="An interactive page that shows eight classic computer science algorithms with the same 32 dots: binary search, quicksort, merge sort, hashing, breadth-first search, depth-first search, Dijkstra's algorithm and dynamic programming. You drag to run or rewind each one, tap dots to make choices, and paint mud on a map. White page, black dots, one bright red. An algorithm visualizer or explorable explanation.">
+<meta name="description" content="The same 32 dots sort, search and find their way. Drag to run each algorithm, drag back to rewind it.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#000);--ink:light-dark(#000,#fff);--mute:light-dark(#6a6a6a,#a0a0a0);--faint:light-dark(#dcdcdc,#383838);--grey:light-dark(#b9b9b9,#5c5c5c);--mud:light-dark(#e4e4e4,#303030);--hot:#ff1f5a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;position:relative;background:var(--bg);color:var(--ink);font:500 17px/1.45 "Red Hat Display",ui-rounded,"Avenir Next",Avenir,"Segoe UI",sans-serif;overflow-x:clip}
+#c{position:absolute;left:0;top:0;pointer-events:none;z-index:1}
+section{min-height:100vh;min-height:100svh;max-width:1240px;margin:auto;padding:28px clamp(16px,4vw,56px);display:grid;grid-template:"a" auto "s" minmax(300px,1fr) "b" auto/minmax(0,1fr);align-content:center}
+.a{grid-area:a}.b{grid-area:b}.s{grid-area:s;display:flex;flex-direction:column;margin-top:14px}
+h1,h2{margin:0;font-weight:700;letter-spacing:-.025em;text-wrap:balance}
+h1{font-size:clamp(38px,10.5vw,68px);line-height:1}
+h2{font-size:clamp(27px,7.2vw,46px);line-height:1.06}
+h2 span{display:block;color:var(--mute)}
+p{margin:12px 0 0;max-width:34em;text-wrap:pretty}
+.b p{min-height:7.3em;opacity:0;transition:opacity .6s}
+.b.on p{opacity:1}
+.stage{flex:1;min-height:300px;touch-action:pan-y;cursor:grab;position:relative;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.stage.tap{cursor:pointer}.stage.paint{cursor:crosshair}
+.pin{position:absolute;width:52px;height:52px;margin:-26px;border-radius:50%;touch-action:none;cursor:grab;z-index:2}
+.bar{display:flex;align-items:center;gap:18px;height:52px;margin-top:6px}
+.track{flex:1;height:52px;position:relative;touch-action:pan-y;cursor:pointer;outline:0;user-select:none;-webkit-user-select:none;margin:0 20px}
+.track::before{content:"";position:absolute;left:-20px;right:-20px;top:25px;height:2px;background:var(--faint)}
+.fill{position:absolute;left:-20px;top:25px;height:2px;background:var(--ink)}
+.knob{position:absolute;top:6px;width:40px;height:40px;margin-left:-20px;border-radius:50%;background:var(--hot);cursor:grab}
+.track:focus-visible .knob{outline:3px solid var(--ink);outline-offset:3px}
+.knob svg{position:absolute;inset:0;width:40px;height:40px;fill:#fff}
+.knob .q{display:none}.playing .q{display:block}.playing .p{display:none}
+output{width:104px;text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)}
+#go{color:inherit;font-weight:700;font-size:clamp(20px,5vw,26px);text-underline-offset:.2em;text-decoration-thickness:2px;padding:10px 0;display:inline-block}
+a:focus-visible{outline:3px solid var(--hot);outline-offset:3px}
+#top .bar{gap:0}
+@media(min-width:900px),(max-height:520px) and (min-width:640px){
+section{grid-template:"a s" 1fr "b s" 1fr/minmax(0,5fr) minmax(0,8fr);column-gap:clamp(28px,5vw,80px);padding:40px clamp(24px,4vw,56px);align-content:stretch}
+.a{align-self:end}.b{align-self:start}h1{font-size:clamp(38px,5vw,68px)}h2{font-size:clamp(27px,3.4vw,46px)}}
+@media(min-width:900px) and (min-height:700px){.stage{max-height:640px}.s{justify-content:center}}
+@media(max-height:520px) and (min-width:640px){section{padding-block:12px;grid-template-rows:auto 1fr}.b p{min-height:0}.s{margin-top:0}.stage{min-height:270px}h1{font-size:38px}h2{font-size:26px}p{font-size:16px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-hidden="true"></canvas>
+<main>
+<section id="top"><div class="a"><h1>Eight algorithms, 32 dots</h1><p>An algorithm is a recipe a computer follows, step by step. Here the same dots follow eight of the best known. Red is what it’s looking at right now. Drag the red circle to flick through all eight, or scroll to play with each.</p></div><div class="s"></div><div class="b on"><a id="go" href="#quicksort">Quicksort</a></div></section>
+
+<section id="binary-search"><div class="a"><h2><span>Binary search</span>How do you find one thing in a million in 20 looks?</h2><p>The dots are lined up small to big, but you can’t see a size until you look. Tap one to see if it fits the ring.</p></div><div class="s"></div><div class="b"><p>Look in the middle. Too big? The bigger half can go. Too small? The smaller half can. Each look halves what’s left, so 32 dots take 6 looks at most, and a million take 20.</p></div></section>
+
+<section id="quicksort"><div class="a"><h2><span>Quicksort</span>How do you sort a mess fast?</h2><p>Tap any grey dot. Everything smaller goes to its left, everything bigger to its right. Comparing two dots counts as one look.</p></div><div class="s"></div><div class="b"><p>A black dot is in its final place for good. Do the same to each side until nothing’s left to split. Comparing every dot with every other would take 496 looks.</p></div></section>
+
+<section id="merge-sort"><div class="a"><h2><span>Merge sort</span>What if both halves were already sorted?</h2><p>Drag across the dots. Lines next to each other at the top zip into longer ones below. At first, each line is a single dot.</p></div><div class="s"></div><div class="b"><p>Then you’d only compare the two dots at the front and take the smaller, over and over. A single dot is already sorted, so start with 32 lines of one and keep zipping.</p></div></section>
+
+<section id="hashing"><div class="a"><h2><span>Hashing</span>Can you find something without searching?</h2><p>Tap a number to drop it in its slot. Once it’s in, tap it again to find it.</p></div><div class="s"></div><div class="b"><p>With hardly any searching. Divide the number by 8 and what’s left over is its slot. To find it later, do the same sum and go straight there. You only look through the few dots that share the slot.</p></div></section>
+
+<section id="breadth-first-search"><div class="a"><h2><span>Breadth-first search</span>What’s the fewest steps to anywhere?</h2><p>Tap any dot to start there. A step is one line to a neighbour.</p></div><div class="s"></div><div class="b"><p>Visit every neighbour, then all of their neighbours, and so on outwards. The first time the ripple reaches a dot, that’s the shortest way there. The number is how many steps it took.</p></div></section>
+
+<section id="depth-first-search"><div class="a"><h2><span>Depth-first search</span>How do you get out of a maze?</h2><p>Drag to walk the dots through. Tap anywhere to move the way out, marked by the ring.</p></div><div class="s"></div><div class="b"><p>Keep going until you’re stuck. Back up to the last turning you haven’t tried, and take it. The trail of dots remembers the way back. Grey is everywhere it’s been.</p></div></section>
+
+<section id="dijkstra"><div class="a"><h2><span>Dijkstra’s algorithm</span>How does a map find your route?</h2><p>Paint mud by dragging sideways across the map, or tap to drop some. Start on mud to wipe it off. Both ends of the route move too.</p></div><div class="s"></div><div class="b"><p>Spread out from the start, always taking the spot that’s quickest to reach next. When you touch the end, you have the fastest route. Mud here is six times slower, so the spread crawls through it.</p></div></section>
+
+<section id="dynamic-programming"><div class="a"><h2><span>Dynamic programming</span>Why do the same work twice?</h2><p>How many ways can you climb 6 stairs, one or two at a time? Each dot asks that for the stairs it has left. Tap one to answer every copy at once.</p></div><div class="s"></div><div class="b"><p>Answer each question once, write it down, and use it again. Follow the curves: each answer is the two before it added together, so 13 ways up 6 stairs. That’s 7 questions, not 25. For 50 stairs it’s 51, not 40 billion.</p></div></section>
+</main>
+<script>
+{
+/* ---------- numbers worth changing ---------- */
+const MUD=6;            // how many times slower mud is
+const FIRST_TARGET=20;  // which dot binary search looks for first (0 to 31)
+const HERO_HOLD=2.2;    // seconds each shape stays at the top of the page
+/* -------------------------------------------- */
+const N=32,TAU=Math.PI*2,$=s=>document.querySelector(s),clamp=(x,a,b)=>x<a?a:x>b?b:x,lerp=(a,b,f)=>a+(b-a)*f,sm=f=>f*f*(3-2*f);
+const tapWord=matchMedia('(hover:hover) and (pointer:fine)').matches,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const shuffle=(n,s)=>{const r=rng(s),a=[...Array(n).keys()];for(let i=n-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const R=[...Array(N).keys()],unit=(W,H)=>clamp(Math.min(W/361,H/330),.8,1.7);
+const plural=(n,w)=>n+' '+w+(n===1?'':'s');
+let col={};
+const px=(s)=>{const m=s.match(/[\d.]+/g).map(Number);return m.slice(0,3)};
+function theme(){const t=document.createElement('i');document.body.append(t);for(const k of['bg','ink','mute','faint','grey','mud','hot']){t.style.color=`var(--${k})`;col[k]=getComputedStyle(t).color;col['_'+k]=px(col[k])}t.remove();dirty=1}
+let dirty=1;
+const mix=(a,b,f)=>[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f];
+const font=(g,s,w=700)=>g.font=`${w} ${s}px "Red Hat Display",ui-rounded,"Avenir Next",sans-serif`;
+const text=(g,s,x,y,z,c,al='center')=>{font(g,z);g.textAlign=al;g.textBaseline='middle';g.fillStyle=c;g.fillText(s,x,y)};
+const line=(g,pts,w,c)=>{g.lineWidth=w;g.strokeStyle=c;g.lineCap=g.lineJoin='round';g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke()};
+const disc=(g,x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,TAU);g.fill()};
+const near=(pts,x,y)=>{let b=-1,m=1e9;pts.forEach((p,i)=>{if(!p)return;const d=Math.hypot(p.x-x,p.y-y);if(d<m){m=d;b=i}});return[b,m]};
+/* a sorted line: further right is later, higher and bigger is a bigger number */
+const curve=(pos,v,W,H,u)=>({x:16*u+(W-32*u)*pos/31,y:H-14*u-(H-34*u)*Math.pow(v/31,1.3),r:u*(2.7+5.6*v/31)});
+
+/* Every scene has frames (one per step). place(frame,dot,W,H) says where a dot goes. */
+
+/* ---- binary search ---- */
+const binary={rate:2.4,target:FIRST_TARGET,
+  start(){this.frames=this.auto([{lo:0,hi:31,look:-1,n:0,say:'',found:0}])},
+  look(s,m){const t=this.target,a={...s,look:m,n:s.n+1,say:m===t?'It fits':m>t?'Too big':'Too small'};
+    return[a,m===t?{...a,lo:m,hi:m,found:1}:{...a,look:-1,lo:m>t?s.lo:m+1,hi:m>t?m-1:s.hi}]},
+  auto(f){for(let s=f[f.length-1];!s.found;s=f[f.length-1])f.push(...this.look(s,s.lo+s.hi>>1));return f},
+  big:(d,u)=>u*(8+40*d/31),
+  place(s,d,W,H){const u=unit(W,H);
+    if(d===s.look)return{x:W/2,y:H*.27,r:this.big(d,u),hot:1};
+    if(d<s.lo||d>s.hi)return{x:16*u+(W-32*u)*d/31,y:H-10*u,r:3*u,grey:1};
+    const n=s.hi-s.lo,p=Math.min((W-32*u)/Math.max(1,n),34*u);
+    return{x:W/2+(d-(s.lo+s.hi)/2)*p,y:H*.68,r:(W-32*u)/31*.36}},
+  over(g,a,b,f,W,H){const u=unit(W,H),y=H*.27;g.lineWidth=2.5;g.strokeStyle=col.ink;g.beginPath();g.arc(W/2,y,this.big(this.target,u),0,TAU);g.stroke();
+    const s=f<.5?a:b;if(s.say){const k=a.say===b.say?1:Math.abs(f-.5)*2;g.globalAlpha*=k;text(g,s.say,W/2+62*u,y,Math.max(17,17*u),col.ink,'left');if(b.found){g.globalAlpha*=a.found?1:clamp(f*2-1,0,1);text(g,tapWord?'Click for a new ring':'Tap for a new ring',W/2,H*.68,17,col.mute)}}},
+  tap(x,y,k,W,H){let s=this.frames[k];if(s.found){let t;do t=Math.floor(Math.random()*32);while(t===this.target);this.target=t;this.start();return{t:0,to:0}}
+    if(s.look>=0)s=this.frames[++k];if(s.found)return;
+    const c=[];for(let d=s.lo;d<=s.hi;d++)c[d]=this.place(s,d,W,H);const[d]=near(c,x,H*.68);
+    this.frames=this.auto(this.frames.slice(0,k+1).concat(this.look(s,d)));return{t:k,to:k+2}},
+  count:s=>plural(s.n,'look')};
+
+/* ---- quicksort ---- */
+const quick={rate:4,
+  start(){this.frames=this.auto([this.mk(shuffle(N,11),Array(N).fill(false),-1,null,0)])},
+  mk(ord,set,piv,seg,n){const at=[];ord.forEach((v,i)=>at[v]=i);return{ord,set,piv,seg,n,at}},
+  segs(s){const o=[];let a=-1;for(let i=0;i<=N;i++){const open=i<N&&!s.set[s.ord[i]];if(open&&a<0)a=i;if(!open&&a>=0){o.push([a,i-1]);a=-1}}return o},
+  split(s,d){const[a,b]=this.segs(s).find(([a,b])=>s.at[d]>=a&&s.at[d]<=b),n=s.n+b-a,part=s.ord.slice(a,b+1),L=part.filter(v=>v<d),G=part.filter(v=>v>d),set=s.set.slice();
+    set[d]=true;if(L.length===1)set[L[0]]=true;if(G.length===1)set[G[0]]=true;
+    return[this.mk(s.ord,s.set,d,[a,b],s.n),this.mk([...s.ord.slice(0,a),...L,d,...G,...s.ord.slice(b+1)],set,-1,null,n)]},
+  auto(f){for(;;){const s=f[f.length-1],g=this.segs(s);if(!g.length)return f;const[a,b]=g.reduce((p,q)=>q[1]-q[0]>p[1]-p[0]?q:p);f.push(...this.split(s,s.ord[a+b>>1]))}},
+  place(s,d,W,H){const u=unit(W,H),c=curve(s.at[d],d,W,H,u);if(d===s.piv){c.hot=1;c.r*=1.35}else if(!s.set[d])c.grey=1;return c},
+  draw(g,a,b,f,W,H){const s=a.seg?a:b.seg?b:0;if(!s)return;const u=unit(W,H),p=curve(0,s.piv,W,H,u).y,x=i=>16*u+(W-32*u)*i/31;g.globalAlpha*=s===a?1-f:f;line(g,[[x(s.seg[0])-8*u,p],[x(s.seg[1])+8*u,p]],2,col.hot)},
+  tap(x,y,k,W,H){if(this.frames[k].seg)k++;const s=this.frames[k];if(!this.segs(s).length)return;const c=R.map(d=>s.set[d]?null:this.place(s,d,W,H)),[d]=near(c,x,y);
+    this.frames=this.auto(this.frames.slice(0,k+1).concat(this.split(s,d)));return{t:k,to:k+2}},
+  count:s=>plural(s.n,'look')};
+
+/* ---- merge sort ---- */
+const merge={rate:8,
+  start(){let ord=shuffle(N,5),n=0;const F=this.frames=[{band:Array(N).fill(0),pos:this.inv(ord),hot:[],s:1,n:0}];
+    for(let s=1;s<N;s*=2){const out=Array(N),ptr=[];for(let b=0;b<N;b+=2*s)ptr.push([b,b+s]);let band=Array(N).fill(0),pos=this.inv(ord);
+      for(let j=0;j<2*s;j++){band=band.slice();pos=pos.slice();const hot=[];ptr.forEach((p,i)=>{const b=i*2*s,la=p[0]<b+s,lb=p[1]<b+2*s;if(la&&lb)n++;const q=!lb||la&&ord[p[0]]<ord[p[1]]?0:1,v=ord[p[q]++];out[b+j]=v;band[v]=1;pos[v]=b+j;hot.push(v)});F.push({band,pos,hot,s,n})}
+      ord=out;F.push(2*s<N?{band:Array(N).fill(0),pos:this.inv(ord),hot:[],s:2*s,n}:{band:Array(N).fill(2),pos:this.inv(ord),hot:[],s,n})}},
+  inv:o=>{const a=[];o.forEach((v,i)=>a[v]=i);return a},
+  place(s,d,W,H){const u=unit(W,H),b=s.band[d],p=s.pos[d];if(b===2)return curve(p,d,W,H,u);
+    const run=b?2*s.s:s.s,gap=1.1,tot=31+gap*(N/run-1),h=H*.5;
+    return{x:16*u+(W-32*u)*(p+gap*Math.floor(p/run))/tot,y:(b?H*.5:0)+h-14*u-(h-34*u)*d/31,r:u*(2.4+4*d/31),hot:s.hot.includes(d)?1:0,grey:b?0:1}},
+  draw(g,a,b,f,W,H,D){const s=a;if(!D||s.band[0]===2)return;for(const q of[0,1]){const run=q?2*s.s:s.s,by={};for(let d=0;d<N;d++)if(s.band[d]===q)(by[Math.floor(s.pos[d]/run)]??=[]).push(d);for(const k in by)line(g,by[k].sort((x,y)=>s.pos[x]-s.pos[y]).map(D),2,q?col.ink:col.faint)}},
+  count:s=>plural(s.n,'look')};
+
+/* ---- hashing ---- */
+const hash={rate:3,order:shuffle(N,23),
+  start(){this.frames=this.auto([{st:R.slice(0,8).map(()=>[]),cur:-1,find:-1,n:0}])},
+  drop(s,d){const st=s.st.map(a=>a.slice());st[(d+1)%8].push(d);return{st,cur:d,find:-1,n:0}},
+  seek(s,d){const o=[],a=s.st[(d+1)%8];for(let i=0;i<=a.indexOf(d);i++)o.push({st:s.st,cur:a[i],find:d,n:i+1});return o},
+  auto(f){let s=f[f.length-1];for(const d of this.order)if(!s.st[(d+1)%8].includes(d))f.push(s=this.drop(s,d));if(f[f.length-1].find<0)f.push(...this.seek(s,s.st[5][3]));return f},
+  geo(W,H){const v=(H-30)/9.5,p=Math.min(W/8,v*1.35);return{v,p,k:Math.min(v,p)}},
+  place(s,d,W,H){const{v,p,k}=this.geo(W,H),h=(d+1)%8,i=s.st[h].indexOf(d),r=k*(.33+.13*d/31),o={r,label:d+1};
+    if(i<0){const q=this.order.indexOf(d);o.x=W/2+(q%8-3.5)*p;o.y=v*(.5+(q>>3))}
+    else{o.x=W/2+(h-3.5)*p;o.y=H-30-v*(.5+i);if(s.find>=0&&h!==(s.find+1)%8)o.grey=1}
+    if(d===s.cur)o.hot=1;return o},
+  draw(g,a,b,f,W,H){const{v,p}=this.geo(W,H),s=f<.5?a:b,m=s.find>=0?s.find:s.cur,h=m<0?-1:(m+1)%8;
+    for(let i=0;i<8;i++){const x=W/2+(i-3.5)*p;line(g,[[x-p*.36,H-28],[x+p*.36,H-28]],2.5,i===h?col.hot:col.faint);text(g,i,x,H-11,15,i===h?col.ink:col.mute)}
+    if(m>=0)text(g,`${m+1} ÷ 8 leaves ${h}`,W/2,v*4+(H-30-v*8)/2,Math.min(22,W/18),col.ink)},
+  tap(x,y,k,W,H){const s=this.frames[k],[d,m]=near(R.map(d=>this.place(s,d,W,H)),x,y);if(m>40)return;
+    if(s.st[(d+1)%8].includes(d)){const q=this.seek(s,d);this.frames=this.auto(this.frames.slice(0,k+1).concat(q));return{t:k,to:k+q.length}}
+    this.frames=this.auto(this.frames.slice(0,k+1).concat(this.drop(s,d)));return{t:k,to:k+1}},
+  count:s=>s.find>=0?plural(s.n,'look'):s.st.reduce((a,b)=>a+b.length,0)+' stored'};
+
+/* ---- breadth-first search ---- */
+const bfs={rate:1.8,src:0,
+  init(){const r=rng(8),P=[];[5,6,5,6,5,5].forEach((c,y)=>{for(let x=0;x<c;x++)P.push([(x+.5+(r()-.5)*.42)/c,(y+.5+(r()-.5)*.42)/6])});
+    let E=[];for(let a=0;a<N;a++)for(let b=a+1;b<N;b++){const mx=(P[a][0]+P[b][0])/2,my=(P[a][1]+P[b][1])/2,q=((P[a][0]-P[b][0])**2+(P[a][1]-P[b][1])**2)/4;if(P.every((c,i)=>i===a||i===b||(c[0]-mx)**2+(c[1]-my)**2>=q))E.push([a,b])}
+    const joined=E=>{const s=new Set([0]),q=[0];while(q.length){const c=q.pop();for(const[a,b]of E){const o=a===c?b:b===c?a:-1;if(o>=0&&!s.has(o)){s.add(o);q.push(o)}}}return s.size===N};
+    for(const e of E.slice())if(r()<.36){const t=E.filter(x=>x!==e);if(joined(t))E=t}
+    this.P=P;this.E=E},
+  start(){if(!this.P)this.init();const dist=Array(N).fill(-1),par=[];dist[this.src]=0;const q=[this.src];while(q.length){const c=q.shift();for(const[a,b]of this.E){const o=a===c?b:b===c?a:-1;if(o>=0&&dist[o]<0){dist[o]=dist[c]+1;par[o]=c;q.push(o)}}}
+    const m=Math.max(...dist);this.frames=[];for(let i=0;i<=m+1;i++)this.frames.push({i,m,dist,par})},
+  at(d,W,H,u){const p=20*u;return[p+(W-2*p)*this.P[d][0],p+(H-2*p)*this.P[d][1]]},
+  place(s,d,W,H){const u=unit(W,H),[x,y]=this.at(d,W,H,u),k=s.dist[d];return k>s.i?{x,y,r:6*u,grey:1}:{x,y,r:(k===s.i?16:12.5)*u,hot:k===s.i?1:0,label:k}},
+  draw(g,a,b,f,W,H){const u=unit(W,H),A=d=>this.at(d,W,H,u);for(const[p,q]of this.E)line(g,[A(p),A(q)],2,col.faint);
+    for(const s of[a])for(let d=0;d<N;d++){const k=s.dist[d];if(k<1||k>b.i)continue;const p=A(s.par[d]),q=A(d),z=k<=a.i?1:f;line(g,[p,[lerp(p[0],q[0],z),lerp(p[1],q[1],z)]],4,col.ink)}},
+  tap(x,y,k,W,H){const u=unit(W,H);[this.src]=near(R.map(d=>{const p=this.at(d,W,H,u);return{x:p[0],y:p[1]}}),x,y);this.start();return{t:0,to:this.frames.length-1}},
+  count:s=>plural(Math.min(s.i,s.m),'step')};
+
+/* ---- depth-first search ---- */
+const dfs={rate:9,C:9,Rw:8,out:71,
+  init(){const{C,Rw}=this,r=rng(11800),adj=Array.from({length:C*Rw},()=>[]),seen=new Set([0]),act=[0];
+    while(act.length){const i=r()<.7?act.length-1:Math.floor(r()*act.length),c=act[i],x=c%C,y=c/C|0,n=[[1,0],[0,1],[-1,0],[0,-1]].map(([a,b])=>[x+a,y+b]).filter(([a,b])=>a>=0&&b>=0&&a<C&&b<Rw&&!seen.has(b*C+a));
+      if(!n.length){act.splice(i,1);continue}const[a,b]=n[Math.floor(r()*n.length)],k=b*C+a;seen.add(k);adj[c].push(k);adj[k].push(c);act.push(k)}this.adj=adj},
+  start(){if(!this.adj)this.init();const st=[0],seen=new Set([0]),list=[0],F=this.frames=[{st:[0],list,l:1,n:0}];
+    while(st[st.length-1]!==this.out){const c=st[st.length-1],n=this.adj[c].find(k=>!seen.has(k));if(n===undefined)st.pop();else{seen.add(n);list.push(n);st.push(n)}F.push({st:st.slice(),list,l:list.length,n:F.length})}},
+  geo(W,H){const s=Math.min((W-6)/this.C,(H-6)/this.Rw);return{s,x:(W-s*this.C)/2,y:(H-s*this.Rw)/2}},
+  mid(c,G){return[G.x+G.s*(c%this.C+.5),G.y+G.s*((c/this.C|0)+.5)]},
+  place(s,d,W,H){const G=this.geo(W,H),top=s.st.length-1,j=Math.min(d,top),[x,y]=this.mid(s.st[j],G);return{x,y,r:G.s*(d>=top?.33:.21),hot:d>=top?1:0}},
+  draw(g,a,b,f,W,H){const G=this.geo(W,H),{C,Rw}=this,X=c=>G.x+c*G.s,Y=r=>G.y+r*G.s;
+    g.fillStyle=col.mud;for(let i=0;i<a.l;i++){const m=this.mid(a.list[i],G);g.fillRect(m[0]-G.s/2-.5,m[1]-G.s/2-.5,G.s+1,G.s+1)}
+    g.lineWidth=2.5;g.strokeStyle=col.ink;g.lineCap='round';g.beginPath();g.rect(X(0),Y(0),G.s*C,G.s*Rw);
+    for(let c=0;c<C*Rw;c++){const x=c%C,y=c/C|0;if(x<C-1&&!this.adj[c].includes(c+1)){g.moveTo(X(x+1),Y(y));g.lineTo(X(x+1),Y(y+1))}if(y<Rw-1&&!this.adj[c].includes(c+C)){g.moveTo(X(x),Y(y+1));g.lineTo(X(x+1),Y(y+1))}}g.stroke()},
+  over(g,a,b,f,W,H){const G=this.geo(W,H),m=this.mid(this.out,G);g.lineWidth=2.5;g.strokeStyle=col.ink;g.beginPath();g.arc(m[0],m[1],G.s*.33,0,TAU);g.stroke()},
+  tap(x,y,k,W,H){const G=this.geo(W,H),c=clamp(Math.floor((x-G.x)/G.s),0,this.C-1)+this.C*clamp(Math.floor((y-G.y)/G.s),0,this.Rw-1);if(!c||c===this.out)return;this.out=c;this.start();return{t:0,to:this.frames.length-1}},
+  count:s=>plural(s.n,'step')};
+
+/* ---- Dijkstra ---- */
+const X=30,Y=28,HOPS=[];for(let a=-2;a<3;a++)for(let b=-2;b<3;b++)if((a||b)&&!(a%2===0&&b%2===0))HOPS.push([a,b,Math.hypot(a,b)]);
+const dij={rate:14,A:[3,23],B:[26,4],mud:new Uint8Array(X*Y),K:50,
+  init(){this.ready=1;this.blob(15,13,4.2,1);this.blob(11,9,3.4,1);this.blob(18,18,3,1)},
+  blob(x,y,r,v){for(let j=0;j<Y;j++)for(let i=0;i<X;i++)if((i-x)**2+(j-y)**2<=r*r)this.mud[j*X+i]=v},
+  start(){if(!this.ready)this.init();const n=X*Y,D=new Float64Array(n).fill(1e9),from=new Int32Array(n).fill(-1),done=new Uint8Array(n),w=i=>this.mud[i]?MUD:1,s=this.A[1]*X+this.A[0],e=this.B[1]*X+this.B[0];
+    const h=[[0,s]],push=v=>{let i=h.push(v)-1;while(i){const p=i-1>>1;if(h[p][0]<=h[i][0])break;[h[p],h[i]]=[h[i],h[p]];i=p}},pop=()=>{const t=h[0],l=h.pop();if(h.length){h[0]=l;let i=0;for(;;){let c=2*i+1;if(c>=h.length)break;if(c+1<h.length&&h[c+1][0]<h[c][0])c++;if(h[i][0]<=h[c][0])break;[h[c],h[i]]=[h[i],h[c]];i=c}}return t};
+    D[s]=0;while(h.length){const[d,c]=pop();if(done[c])continue;done[c]=1;const x=c%X,y=c/X|0;for(const[a,b,l]of HOPS){const p=x+a,q=y+b;if(p<0||q<0||p>=X||q>=Y)continue;const k=q*X+p,v=d+l*(w(c)+w(k))/2;if(v<D[k]){D[k]=v;from[k]=c;push([v,k])}}}
+    let P=[];for(let c=e;c>=0;c=from[c])P.unshift([c%X,c/X|0,D[c]]);
+    /* the grid only allows 16 directions, so pull the route straight wherever a straight line is at least as quick */
+    const seg=(a,b)=>{const l=Math.hypot(a[0]-b[0],a[1]-b[1]),m=Math.ceil(l*3)||1;let c=0;for(let k=0;k<m;k++){const f=(k+.5)/m;c+=w(Math.round(lerp(a[1],b[1],f))*X+Math.round(lerp(a[0],b[0],f)))}return c*l/m};
+    const T=[0],via=[-1];for(let j=1;j<P.length;j++){T[j]=1e9;for(let i=0;i<j;i++){const c=T[i]+seg(P[i],P[j]);if(c<T[j]-1e-6){T[j]=c;via[j]=i}}}
+    const S=[];for(let j=P.length-1;j>=0;j=via[j])S.unshift([P[j][0],P[j][1],T[j]*D[e]/(T[P.length-1]||1)]);
+    const Q=[];S.forEach((p,i)=>{const q=S[i+1];if(!q)return Q.push(p);const m=Math.ceil(Math.hypot(p[0]-q[0],p[1]-q[1])*4)||1;for(let k=0;k<m;k++)Q.push(p.map((v,j)=>lerp(v,q[j],k/m)))});
+    P=Q;for(let z=0;z<3;z++)P=P.map((p,i)=>{const m=Math.min(3,i,P.length-1-i);let a=0,b=0;for(let k=-m;k<=m;k++){a+=P[i+k][0];b+=P[i+k][1]}return[a/(2*m+1),b/(2*m+1),p[2]]});
+    let L=0;P=P.map((p,i)=>[...p,L+=i?Math.hypot(p[0]-P[i-1][0],p[1]-P[i-1][1]):0]);
+    this.D=D;this.path=P;this.end=D[e];this.sorted=[...D].sort((a,b)=>a-b);
+    this.frames=[];for(let i=0;i<=this.K;i++)this.frames.push({i})},
+  geo(W,H){const s=Math.min(W/X,H/Y);return{s,x:(W-s*X)/2+s/2,y:(H-s*Y)/2+s/2}},
+  col(q,v){const P=this.path;let i=1;while(i<P.length-1&&P[i][q]<v)i++;const a=P[i-1],b=P[i]||a,d=b[q]-a[q];return[a,b,d?clamp((v-a[q])/d,0,1):0]},
+  place(s,d,W,H){const G=this.geo(W,H),[a,b,f]=this.col(2,this.end*s.i/this.K),L=lerp(a[3],b[3],f),[p,q,h]=this.col(3,L*d/31);return{x:G.x+G.s*lerp(p[0],q[0],h),y:G.y+G.s*lerp(p[1],q[1],h),r:G.s*(d===31||d===0?.62:.4),hot:d===31&&s.i<this.K?1:0}},
+  draw(g,a,b,f,W,H){const G=this.geo(W,H),p=this.end*lerp(a.i,b.i,f)/this.K,run=p<this.end-1e-6;g.fillStyle=col.mud;g.beginPath();
+    for(let c=0;c<X*Y;c++)if(this.mud[c]){const x=G.x+c%X*G.s,y=G.y+(c/X|0)*G.s;g.moveTo(x+G.s*.95,y);g.arc(x,y,G.s*.95,0,TAU)}g.fill();
+    const B=[[],[],[]];for(let c=0;c<X*Y;c++){const d=this.D[c];B[d>p?0:run&&p-d<1.7?2:1].push(c)}
+    [[col.grey,.07],[col.mute,.12],[col.hot,.24]].forEach(([k,r],i)=>{g.fillStyle=k;g.beginPath();for(const c of B[i]){const x=G.x+c%X*G.s,y=G.y+(c/X|0)*G.s,q=Math.max(.8,r*G.s);g.moveTo(x+q,y);g.arc(x,y,q,0,TAU)}g.fill()});
+    if([[13,12],[14,12],[15,12],[14,13]].every(([x,y])=>this.mud[y*X+x])){const x=G.x+14*G.s,y=G.y+12*G.s;g.fillStyle=col.mud;g.fillRect(x-24,y-11,48,22);text(g,'mud',x,y,16,col.mute)}},
+  over(g,a,b,f,W,H){const G=this.geo(W,H);for(const e of[this.A,this.B]){g.lineWidth=2.5;g.strokeStyle=col.ink;g.beginPath();g.arc(G.x+e[0]*G.s,G.y+e[1]*G.s,Math.max(11,G.s*1.05),0,TAU);g.stroke()}},
+  paint(x,y,W,H,v,big){const G=this.geo(W,H);this.blob((x-G.x)/G.s,(y-G.y)/G.s,big?3:1.9,v)},
+  isMud(x,y,W,H){const G=this.geo(W,H),i=Math.round((x-G.x)/G.s),j=Math.round((y-G.y)/G.s);return i>=0&&j>=0&&i<X&&j<Y&&this.mud[j*X+i]},
+  count(s){const p=this.end*s.i/this.K;let n=0;while(n<X*Y&&this.sorted[n]<=p+1e-9)n++;return plural(n,'spot')}};
+
+/* ---- dynamic programming ---- */
+const dp={rate:2.2,WAYS:[1,1,2,3,5,8,13],
+  init(){const T=[];let leaf=0;const mk=(n,z,up)=>{const o={n,z,up};T.push(o);if(n>1){const a=mk(n-1,z+1,o),b=mk(n-2,z+1,o);o.x=(a.x+b.x)/2}else o.x=leaf++;return o};mk(6,0,null);T.sort((a,b)=>a.z-b.z||a.x-b.x);this.T=T}, // 25 dots in the tree + 7 in the line = 32
+  start(){if(!this.T)this.init();this.frames=this.auto([{f:[],hot:-1,done:0}])},
+  fold(s,n){const o=[];for(let m=s.f.length;m<=n;m++){o.push({...s,hot:m});s={f:[...s.f,m],hot:-1,done:0};o.push(s)}if(n===6)o.push({...s,done:1});return o},
+  auto(f){for(let s=f[f.length-1];!s.done;s=f[f.length-1])f.push(...this.fold(s,R.find(n=>!s.f.includes(n))));return f},
+  place(s,d,W,H){const u=unit(W,H),w=W-28*u,t=this.T[d],n=t?t.n:d-25,on=s.f.includes(n),p=W/7;
+    if(on)return{x:p*(n+.5),y:s.done?H*.66:H-42*u,r:s.done?u*(11+10*n/6):13*u,label:this.WAYS[n]};
+    if(!t)return{x:p*(n+.5),y:H-42*u,r:3.5*u,grey:1};
+    return{x:14*u+w*t.x/12,y:15*u+(H-104*u)*t.z/5,r:Math.min(w/12*.46,14*u),label:n,hot:s.hot===n?1:0}},
+  draw(g,a,b,f,W,H,D){const u=unit(W,H);this.T.forEach((t,i)=>{if(!t.up)return;const j=this.T.indexOf(t.up),v=s=>s.f.includes(t.n)||s.f.includes(t.up.n)?0:1,k=lerp(v(a),v(b),f);if(k<.02)return;const G=g.globalAlpha;g.globalAlpha*=k;line(g,D?[D(i),D(j)]:[i,j].map(d=>{const p=this.place(a,d,W,H);return[p.x,p.y]}),2.5,col.grey);g.globalAlpha=G});
+    const k0=g.globalAlpha*(1-lerp(a.done,b.done,f));if(k0>.02){const G=g.globalAlpha;g.globalAlpha=k0;for(let n=0;n<7;n++)text(g,n,W/7*(n+.5),H-13*u,15,col.mute);g.globalAlpha=G}
+    const k=lerp(a.done,b.done,f);if(k>.02){g.globalAlpha*=k;const p=W/7,y=H*.66,r=n=>u*(11+10*n/6);
+      for(let n=2;n<7;n++)for(const q of[n-1,n-2]){const x0=p*(q+.5),x1=p*(n+.5),h=q===n-1?44*u:H*.4;g.strokeStyle=q===n-1?col.ink:col.hot;g.lineWidth=2.5;g.beginPath();g.moveTo(x0,y-r(q));g.quadraticCurveTo((x0+x1)/2,y-r(n)-h,x1,y-r(n)-2);g.stroke()}
+      for(let n=0;n<7;n++)text(g,n,p*(n+.5),y+42*u,16,col.mute);text(g,'ways up, over how many stairs',W/2,y+42*u+24,15,col.mute)}},
+  tap(x,y,k,W,H){if(this.frames[k].hot>=0)k++;const s=this.frames[k];if(s.done)return;const c=R.map(d=>this.T[d]&&!s.f.includes(this.T[d].n)?this.place(s,d,W,H):null),[d]=near(c,x,y);if(d<0)return;const q=this.fold(s,this.T[d].n);this.frames=this.auto(this.frames.slice(0,k+1).concat(q));return{t:k,to:k+q.length}},
+  count(s){return plural(this.T.filter(t=>!s.f.includes(t.n)).length+s.f.length,'question')}};
+
+const eight=[binary,quick,merge,hash,bfs,dfs,dij,dp];eight.forEach(s=>s.start());
+/* the top of the page: one frozen moment from each algorithm */
+const last=s=>s.frames[s.frames.length-1];
+const shots=[binary.frames[1],last(quick),merge.frames[27],hash.frames[20],last(bfs),last(dfs),last(dij),dp.frames[0]];
+const names=eight.map((_,i)=>document.querySelectorAll('h2 span')[i].textContent),ids=[...document.querySelectorAll('section')].slice(1).map(s=>s.id);
+const hero={hero:1,rate:1/HERO_HOLD,frames:eight.map((_,i)=>i),start(){},place:(i,d,W,H)=>eight[i].place(shots[i],d,W,H),
+  draw(g,a,b,f,W,H){for(const[i,k]of[[a,1-f*2],[b,f*2-1]])if(k>0){g.save();g.globalAlpha*=k;eight[i].draw?.(g,shots[i],shots[i],0,W,H);g.restore()}},
+  over(g,a,b,f,W,H){for(const[i,k]of[[a,1-f*2],[b,f*2-1]])if(k>0){g.save();g.globalAlpha*=k;eight[i].over?.(g,shots[i],shots[i],0,W,H);g.restore()}},count:()=>''};
+const scenes=[hero,...eight];
+
+/* ---------- controls ---------- */
+if(tapWord)document.querySelectorAll('.a p').forEach(p=>p.textContent=p.textContent.replace(/Tap/g,'Click').replace(/\btap\b/g,'click'));
+document.querySelectorAll('section').forEach((sec,i)=>{const s=scenes[i],name=i?names[i-1]:'Algorithms';Object.assign(s,{sec,t:0,to:0,playing:false,fade:i?0:1,ans:sec.querySelector('.b')});
+  sec.querySelector('.s').innerHTML=`<div class="stage"></div><div class="bar"><div class="track" tabindex="0" role="slider" aria-label="${name}: drag to run or rewind" aria-valuemin="0"><div class="fill"></div><div class="knob"><svg class="p" viewBox="0 0 40 40"><path d="M15.5 12.2v15.6a1 1 0 0 0 1.5.9l12.6-7.8a1 1 0 0 0 0-1.8L17 11.3a1 1 0 0 0-1.5.9z"/></svg><svg class="q" viewBox="0 0 40 40"><rect x="13" y="12" width="5" height="16" rx="1.5"/><rect x="22" y="12" width="5" height="16" rx="1.5"/></svg></div></div>${i?'<output></output>':''}</div>`;
+  s.el=sec.querySelector('.stage');s.track=sec.querySelector('.track');s.knob=sec.querySelector('.knob');s.fill=sec.querySelector('.fill');s.num=sec.querySelector('output');
+  const T=()=>s.frames.length-1,stop=()=>{s.playing=false},settle=()=>{s.to=Math.round(s.t)};
+  const play=()=>{if(s.playing){stop();settle();return}if(s.t>=T()-.01){s.t=0}s.playing=true;s.to=T()};
+  const jump=r=>{if(!r)return;stop();s.t=r.t;s.to=r.to;dirty=1};
+  if(s.tap)s.el.classList.add('tap');
+  /* the knob: tap to play or pause, drag to run or rewind */
+  let kd=null;s.track.addEventListener('pointerdown',e=>{const r=s.track.getBoundingClientRect(),x=e.clientX-r.left,kx=s.t/T()*r.width;kd={x:e.clientX,on:Math.abs(x-kx)<26,t:s.t,m:0,w:r.width};s.track.setPointerCapture(e.pointerId)});
+  s.track.addEventListener('pointermove',e=>{if(!kd)return;const dx=e.clientX-kd.x;if(!kd.m&&Math.abs(dx)<4)return;if(!kd.m){kd.m=1;stop();if(!kd.on)kd.t=(kd.x-s.track.getBoundingClientRect().left)/kd.w*T()}s.t=s.to=clamp(kd.t+dx/kd.w*T(),0,T());s.held=1});
+  const ku=e=>{if(!kd)return;if(e.type==='pointerup'&&!kd.m){if(kd.on)play();else{stop();s.to=Math.round(clamp((e.clientX-s.track.getBoundingClientRect().left)/kd.w,0,1)*T())}}else if(kd.m)settle();s.held=0;kd=null};
+  s.track.addEventListener('pointerup',ku);s.track.addEventListener('pointercancel',ku);
+  s.track.addEventListener('keydown',e=>{const k=e.key,d=k==='ArrowRight'||k==='ArrowUp'?1:k==='ArrowLeft'||k==='ArrowDown'?-1:0;if(d){stop();s.to=clamp(Math.round(s.to)+d,0,T())}else if(k==='Home'||k==='End'){stop();s.to=k==='End'?T():0}else if(k===' '||k==='Enter')play();else return;e.preventDefault()});
+  /* the picture itself: tap makes a choice, a sideways drag runs or rewinds (or paints, on the map) */
+  let pd=null;const xy=e=>{const r=s.el.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top,r.width,r.height]};
+  const live=()=>{s.start();stop();s.t=s.to=T();dirty=1};
+  s.el.addEventListener('pointerdown',e=>{if(e.target!==s.el||e.button)return;const p=xy(e);pd={x:p[0],y:p[1],t:s.t,m:0,v:s.paint&&s.isMud(...p)?0:1};if(e.pointerType==='mouse')e.preventDefault()});
+  s.el.addEventListener('pointermove',e=>{if(!pd)return;const[x,y,W,H]=xy(e),dx=x-pd.x,dy=y-pd.y;
+    if(!pd.m){if(Math.hypot(dx,dy)<7)return;if(e.pointerType==='touch'&&Math.abs(dy)>Math.abs(dx)){pd=null;return}/* a scroll, so leave the picture alone */pd.m=1;pd.lx=pd.x;pd.ly=pd.y;s.el.setPointerCapture(e.pointerId);stop()}
+    if(s.paint){const n=Math.ceil(Math.hypot(x-pd.lx,y-pd.ly)/6)||1;for(let i=1;i<=n;i++)s.paint(lerp(pd.lx,x,i/n),lerp(pd.ly,y,i/n),W,H,pd.v);pd.lx=x;pd.ly=y;s.stale=1}
+    else{s.held=1;s.t=s.to=clamp(pd.t+dx/(W*.92)*T(),0,T())}});
+  s.el.addEventListener('pointerup',e=>{if(!pd)return;const[x,y,W,H]=xy(e);if(!pd.m){if(s.paint){s.paint(x,y,W,H,pd.v,1);s.stale=1}else if(s.tap)jump(s.tap(x,y,clamp(Math.round(s.t),0,T()),W,H));else play()}else if(!s.paint)settle();s.held=0;pd=null});
+  s.el.addEventListener('pointercancel',()=>{if(pd?.m&&!s.paint)settle();s.held=0;pd=null});
+  s.live=live;
+  if(s.paint){s.el.classList.add('paint');s.pins=[s.A,s.B].map(E=>{const p=document.createElement('div');p.className='pin';s.el.append(p);let on=0;p.addEventListener('pointerdown',e=>{on=1;p.setPointerCapture(e.pointerId);e.preventDefault()});p.addEventListener('pointermove',e=>{if(!on)return;const[x,y,W,H]=xy(e),G=s.geo(W,H);E[0]=clamp(Math.round((x-G.x)/G.s),1,X-2);E[1]=clamp(Math.round((y-G.y)/G.s),1,Y-2);s.stale=1;layout()});p.addEventListener('pointerup',()=>on=0);p.addEventListener('pointercancel',()=>on=0);return p})}
+});
+let touched=calm;for(const e of['pointerdown','keydown'])$('#top .s').addEventListener(e,()=>touched=true,true);
+hero.t=hero.to=1;
+
+/* ---------- drawing ---------- */
+const cv=$('#c'),g=cv.getContext('2d');let vw,vh,ch,ctop=0,dpr,cur=hero,since=9;
+const dots=R.map(()=>({x:0,y:0,r:0,hot:0,grey:0,la:0,label:'',lag:Math.random()}));
+function layout(){vw=document.documentElement.clientWidth;vh=innerHeight;for(const s of scenes){const r=s.el.getBoundingClientRect();s.x=r.left+scrollX;s.y=r.top+scrollY;s.W=r.width;s.H=r.height;if(s.pins){const G=s.geo(s.W,s.H);[s.A,s.B].forEach((E,i)=>{s.pins[i].style.left=G.x+E[0]*G.s+'px';s.pins[i].style.top=G.y+E[1]*G.s+'px'})}}
+  const d=Math.min(2,devicePixelRatio||1),h=Math.round(vh*1.8);if(cv.width!==Math.round(vw*d)||ch!==h||dpr!==d){dpr=d;ch=h;cv.width=Math.round(vw*d);cv.height=Math.round(ch*d);cv.style.width=vw+'px';cv.style.height=ch+'px'}
+  dirty=1}
+function aim(s,d){const T=s.frames.length-1,k=clamp(Math.floor(s.t),0,T),a=s.place(s.frames[k],d,s.W,s.H),f=s.t-k;if(f<.001||k===T)return a;const b=s.place(s.frames[k+1],d,s.W,s.H),e=s.hero?sm(clamp((f-.55)/.45,0,1)):sm(f);
+  return{x:lerp(a.x,b.x,e),y:lerp(a.y,b.y,e),r:lerp(a.r,b.r,e),hot:lerp(a.hot||0,b.hot||0,e),grey:lerp(a.grey||0,b.grey||0,e),label:(e<.5?a:b).label}}
+let then=0,shown=-1;
+function tick(now){requestAnimationFrame(tick);const dt=Math.min(.05,(now-then)/1000||.016);then=now;
+  /* which picture is nearest the middle of the screen? The dots go there. */
+  const mid=scrollY+vh/2;let best=cur,bd=Math.abs(cur.y+cur.H/2-mid)-40;for(const s of scenes){const d=Math.abs(s.y+s.H/2-mid);if(d<bd){bd=d;best=s}}
+  if(best!==cur){if(!cur.hero&&cur.playing){cur.playing=false;cur.to=Math.round(cur.t)}cur=best;since=0;dirty=1}since+=dt;
+  const s=cur,T=s.frames.length-1;
+  if(s.stale){s.stale=0;s.live()}
+  if(s.hero&&!touched&&!s.playing){s.t+=dt*s.rate;if(s.t>=T+.5)s.t=0;s.to=s.t;dirty=1}
+  else if(!s.held&&s.t!==s.to){const far=Math.abs(s.to-s.t),v=s.playing?s.rate:Math.max(s.rate,far*(s.playing?1:.9),s===quick||s===binary||s===dp?1.8:3);s.t+=clamp(s.to-s.t,-dt*v,dt*v);if(Math.abs(s.t-s.to)<1e-4)s.t=s.to;dirty=1}
+  if(s.playing&&s.t>=T)s.playing=false;
+  for(const q of scenes){const to=q===s?(since>.25?1:0):0,f=clamp(q.fade+(to-q.fade>0?1:-1)*dt*(to?3:5)*(to===q.fade?0:1),0,1);if(f!==q.fade){q.fade=calm?to:f;dirty=1}}
+  /* move the dots */
+  let mv=0;const arr=sm(clamp((since-.15)/.9,0,1));for(let d=0;d<N;d++){const o=dots[d],a=aim(s,d),tx=s.x+a.x,ty=s.y+a.y,sp=calm?60:lerp(3.5+4*o.lag,s===dfs||s===dij?26:17,arr),k=1-Math.exp(-dt*sp),k2=1-Math.exp(-dt*Math.max(sp,9));
+    const D=[tx-o.x,ty-o.y,a.r-o.r,(a.hot||0)-o.hot,(a.grey||0)-o.grey],L=a.label===undefined?0:1;mv=Math.max(mv,Math.abs(D[0]),Math.abs(D[1]),Math.abs(D[2])*4,Math.abs(D[3])*20,Math.abs(D[4])*20,Math.abs(L-o.la)*20);
+    o.x+=D[0]*k;o.y+=D[1]*k;o.r+=D[2]*k2;o.hot+=D[3]*k2;o.grey+=D[4]*k2;if(L)o.label=a.label;o.la+=(L-o.la)*k2}
+  if(mv>.08)dirty=1;
+  /* keep the canvas around what's on screen; it scrolls with the page in between */
+  const maxTop=Math.max(0,document.documentElement.scrollHeight-ch),want=clamp(scrollY-(ch-vh)/2,0,maxTop);if(scrollY<ctop+20&&ctop>0||scrollY+vh>ctop+ch-20&&ctop<maxTop||ctop>maxTop){ctop=want;cv.style.transform=`translateY(${ctop}px)`;dirty=1}
+  if(!dirty)return;dirty=0;draw();hud(s)}
+function draw(){g.setTransform(dpr,0,0,dpr,0,0);g.globalAlpha=1;g.clearRect(0,0,vw,ch);
+  const layer=(fn)=>{for(const q of scenes){if(q.fade<.01||!q[fn]||q.y>ctop+ch||q.y+q.H<ctop)continue;const T=q.frames.length-1,k=clamp(Math.floor(q.t),0,T),a=q.frames[k],b=q.frames[Math.min(T,k+1)],f=q.t-k,e=q.hero?sm(clamp((f-.55)/.45,0,1)):sm(clamp(f,0,1));
+    g.save();g.translate(q.x,q.y-ctop);g.globalAlpha=q.fade;q[fn](g,a,b,e,q.W,q.H,q===cur&&since>.6?i=>[dots[i].x-q.x,dots[i].y-q.y]:null);g.restore()}};
+  layer('draw');
+  const ord=R.slice().sort((a,b)=>dots[a].hot-dots[b].hot||a-b);
+  for(const d of ord){const o=dots[d],c=mix(mix(col._ink,col._grey,clamp(o.grey,0,1)),col._hot,clamp(o.hot,0,1));disc(g,o.x,o.y-ctop,Math.max(0,o.r),`rgb(${c.map(Math.round)})`);
+    if(o.la>.03){g.globalAlpha=o.la;text(g,o.label,o.x,o.y-ctop+.5,Math.max(13,o.r*.98),o.hot>.5?'#fff':col.bg);g.globalAlpha=1}}
+  layer('over')}
+function hud(s){for(const q of[s]){const T=q.frames.length-1,p=clamp(q.t/T,0,1)*100;q.knob.style.left=p+'%';q.fill.style.width=`calc(${p}% + ${p*.2}px)`;q.track.classList.toggle('playing',q.playing||!!q.hero&&!touched);
+    const i=clamp(Math.round(q.t),0,T);q.track.setAttribute('aria-valuemax',T);q.track.setAttribute('aria-valuenow',i);
+    if(q.hero){const j=clamp(Math.floor(q.t+.22),0,7);if(j!==shown){shown=j;const a=$('#go');a.textContent=names[j];a.href='#'+ids[j];q.track.setAttribute('aria-valuetext',names[j])}}
+    else{const t=q.count(q.frames[i]);if(q.num.textContent!==t)q.num.textContent=t;q.track.setAttribute('aria-valuetext',t);if(q.t>=T-.01)q.ans.classList.add('on')}}}
+theme();layout();for(const s of scenes)hud(s);hud(hero);
+for(let d=0;d<N;d++){const a=aim(hero,d);Object.assign(dots[d],a,{x:hero.x+a.x,y:hero.y+a.y,hot:a.hot||0,grey:a.grey||0,la:a.label===undefined?0:1})}
+draw();requestAnimationFrame(tick);
+const sizes=new ResizeObserver(layout);sizes.observe(document.body);sizes.observe(hero.el);addEventListener('resize',layout);document.fonts?.ready.then(layout);document.fonts?.load('700 14px "Red Hat Display"').then(()=>dirty=1).catch(()=>{});
+new MutationObserver(theme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme);
+self._demo={scenes,eight};
+}
+</script>
+</body>
+</html>
