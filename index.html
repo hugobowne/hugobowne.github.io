@@ -295,6 +295,7 @@ body {
 /* Workshops grid */
 .ws { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; }
 .ws .c { grid-column: span 2; }
+.ws .c:nth-last-child(-n+2) { grid-column: span 3; }
 .ws .c {
   background: var(--bg-2); border: 1px solid var(--line); padding: 22px; position: relative;
   display: flex; flex-direction: column; min-height: 220px;
@@ -391,7 +392,7 @@ body {
   .hero h1 { font-size: 60px; }
   .kv { grid-template-columns: repeat(2, 1fr); }
   .ws { grid-template-columns: repeat(2, 1fr); }
-  .ws .c, .ws .c:nth-child(n+4) { grid-column: auto; }
+  .ws .c, .ws .c:nth-child(n+4), .ws .c:nth-last-child(-n+2) { grid-column: auto; }
   .ws .c.feat { grid-column: 1 / -1; }
   .ws .c:last-child { grid-column: 1 / -1; }
   .crs { grid-template-columns: repeat(2, 1fr); }
@@ -541,6 +542,8 @@ pydantic · logfire · chroma · hf · obsidian
     <div class="sub">essays, opinion, and research · substack · O'Reilly · HBR</div>
     <div class="table">
       <div class="row head"><div>date</div><div>title</div><div>outlet</div><div>tag</div><div></div></div>
+      <div class="row"><div class="dt">2026.12.27</div><div class="ti"><a href="https://hugobowne.substack.com/p/the-state-of-ai-in-2026-what-mattered" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;">The State of AI in 2026: What Mattered Most and What It Means for 2027</a></div><div class="out">Vanishing Gradients</div><div class="tg">essay</div><div class="ar">→</div></div>
+      <div class="row"><div class="dt">2026.12.24</div><div class="ti"><a href="https://hugobowne.substack.com/p/attention-surfaces-not-decision-inboxes" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;">Attention Surfaces, Not Decision Inboxes: Agentic UX Beyond Chat</a></div><div class="out">Vanishing Gradients</div><div class="tg">essay</div><div class="ar">→</div></div>
       <div class="row"><div class="dt">2026.12.18</div><div class="ti"><a href="https://hugobowne.substack.com/p/we-gave-27-people-and-23-ai-agents" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;">We Gave 27 People and 23 AI Agents an Organisation to Run</a></div><div class="out">Vanishing Gradients</div><div class="tg">essay</div><div class="ar">→</div></div>
       <div class="row"><div class="dt">2026.12.15</div><div class="ti"><a href="https://hugobowne.substack.com/p/what-happens-when-everyone-can-talk" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;">What happens when everyone can talk to the company?</a></div><div class="out">Vanishing Gradients</div><div class="tg">essay</div><div class="ar">→</div></div>
       <div class="row"><div class="dt">2026.12.09</div><div class="ti"><a href="https://hugobowne.substack.com/p/we-built-the-smallest-possible-multiplayer" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;">We Built the Smallest Possible Multiplayer AI Organisation</a></div><div class="out">Vanishing Gradients</div><div class="tg">essay</div><div class="ar">→</div></div>
@@ -552,8 +555,6 @@ pydantic · logfire · chroma · hf · obsidian
       <div class="row"><div class="dt">2026.04.10</div><div class="ti"><a href="https://hugobowne.substack.com/p/agentops-lessons-from-over-1400-production" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;">AgentOps: lessons from over 1,400 production deployments of AI systems</a></div><div class="out">Vanishing Gradients</div><div class="tg">essay</div><div class="ar">→</div></div>
       <div class="row"><div class="dt">2026.03.24</div><div class="ti"><a href="https://www.oreilly.com/radar/how-to-build-a-general-purpose-ai-agent-in-131-lines-of-python/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;">How to build a general-purpose AI agent in 131 lines of Python</a></div><div class="out">O'Reilly Radar</div><div class="tg">tutorial</div><div class="ar">→</div></div>
       <div class="row"><div class="dt">2026.03.16</div><div class="ti"><a href="https://hugobowne.substack.com/p/build-ai-products-locally-10-hours" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;">Build AI products locally: 10 hours of free workshops with a Google DeepMind researcher</a></div><div class="out">Vanishing Gradients</div><div class="tg">tutorial</div><div class="ar">→</div></div>
-      <div class="row"><div class="dt">2026.03.11</div><div class="ti"><a href="https://hugobowne.substack.com/p/why-most-ai-projects-fail-before" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;">Why most AI projects fail before they ship (and the eval-driven approach to fix it)</a></div><div class="out">Vanishing Gradients</div><div class="tg">essay</div><div class="ar">→</div></div>
-      <div class="row"><div class="dt">2026.02.28</div><div class="ti"><a href="https://hugobowne.substack.com/p/building-agents-that-build-themselves" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;">Building agents that build themselves</a></div><div class="out">Vanishing Gradients</div><div class="tg">workshop</div><div class="ar">→</div></div>
       <div class="row"><div class="dt">2018.08.15</div><div class="ti"><a href="https://hbr.org/2018/08/what-data-scientists-really-do-according-to-35-data-scientists" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;">What data scientists really do, according to 35 data scientists</a></div><div class="out">Harvard Business Review</div><div class="tg">research</div><div class="ar">→</div></div>
     </div>
   </section>
@@ -563,38 +564,50 @@ pydantic · logfire · chroma · hf · obsidian
     <h2>Workshops &amp; advisory</h2>
     <div class="sub">cohort courses, livestreams, and advisory engagements · <a href="mailto:contact@vanishinggradients.co" style="color:var(--accent);text-decoration:none;">contact@vanishinggradients.co</a></div>
     <div class="ws">
-      <a class="c feat" href="https://ubik.page/hugo-multiplayer-workshop" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;">
-        <div class="i">01 · workshop · jan 2027</div>
-        <div class="t">Build Your First Multiplayer AI Organisation</div>
-        <div class="p">Maven · with Eleanor Berger · $450 before Jan 1, then $600</div>
-        <div class="foot"><div class="m">Jan 21, 3–7pm ET<br>Jan 22, 7–11am Sydney</div><div class="s">Enroll&nbsp;→</div></div>
+      <a class="c" href="https://luma.com/chj8cqrg" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;">
+        <div class="i">01 · livestream · jan 2027</div>
+        <div class="t">How to Run a One-Person Company With a Team of AI Agents</div>
+        <div class="p">Luma · with Paul Iusztin · free</div>
+        <div class="foot"><div class="m">Jan 11, 4–5pm ET<br>Jan 12, 8–9am Sydney</div><div class="s">Register&nbsp;→</div></div>
       </a>
       <a class="c" href="https://luma.com/k2osmk5b" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;">
         <div class="i">02 · livestream · jan 2027</div>
         <div class="t">The Superdark Factory: What Happens When We Automate Software Engineering?</div>
         <div class="p">Luma · with Tyler Dunn &amp; Marek Poliks · free</div>
-        <div class="foot"><div class="m">Jan 28, 4–5:30pm ET<br>Jan 29, 8–9:30am Sydney</div><div class="s">Register&nbsp;→</div></div>
+        <div class="foot"><div class="m">Jan 19, 4–5:30pm ET<br>Jan 20, 8–9:30am Sydney</div><div class="s">Register&nbsp;→</div></div>
+      </a>
+      <a class="c feat" href="https://ubik.page/hugo-multiplayer-workshop" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;">
+        <div class="i">03 · workshop · jan 2027</div>
+        <div class="t">Build Your First Multiplayer AI Organisation</div>
+        <div class="p">Maven · with Eleanor Berger · $450 before Jan 1, then $600</div>
+        <div class="foot"><div class="m">Jan 21, 3–7pm ET<br>Jan 22, 7–11am Sydney</div><div class="s">Enroll&nbsp;→</div></div>
+      </a>
+      <a class="c" href="https://luma.com/w7papf0a" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;">
+        <div class="i">04 · livestream · jan 2027</div>
+        <div class="t">Context Engineering in 2027: Own Your Context, Rent Your Intelligence</div>
+        <div class="p">Luma · with Eleanor Berger · free</div>
+        <div class="foot"><div class="m">Jan 26, 4–5:30pm ET<br>Jan 27, 8–9:30am Sydney</div><div class="s">Register&nbsp;→</div></div>
       </a>
       <a class="c" href="https://ubik.page/hugo-effective-agentic-engineering" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;">
-        <div class="i">03 · course · feb 2027</div>
+        <div class="i">05 · course · feb 2027</div>
         <div class="t">Effective Agentic Engineering</div>
         <div class="p">Maven · with Eleanor Berger · early bird $1,530, then $1,800</div>
         <div class="foot"><div class="m">Feb 1–19</div><div class="s">Enroll&nbsp;→</div></div>
       </a>
       <a class="c" href="https://ubik.page/hugo-agent-team" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;">
-        <div class="i">04 · course · mar 2027</div>
+        <div class="i">06 · course · mar 2027</div>
         <div class="t">Build Your AI Agent Team</div>
         <div class="p">Maven · with Eleanor Berger · $750 until Jan 1, $850 until Feb 1</div>
         <div class="foot"><div class="m">Mar 1–11</div><div class="s">Enroll&nbsp;→</div></div>
       </a>
       <a class="c" href="team-workshops" style="color:inherit;text-decoration:none;">
-        <div class="i">05 · for teams</div>
+        <div class="i">07 · for teams</div>
         <div class="t">Private team workshops</div>
         <div class="p">1 to 3 day sessions on shipping LLM systems, or adopting agentic engineering.</div>
         <div class="foot"><div class="m">Onsite or remote</div><div class="s">Formats &amp; pricing →</div></div>
       </a>
       <a class="c" href="mailto:contact@vanishinggradients.co?subject=Advisory%20enquiry" style="color:inherit;text-decoration:none;">
-        <div class="i">06 · ongoing</div>
+        <div class="i">08 · ongoing</div>
         <div class="t">Advisory &amp; office hours</div>
         <div class="p">For teams and founders building AI products, or rebuilding how they ship with AI.</div>
         <div class="foot"><div class="m">Monthly retainer</div><div class="s">Enquire →</div></div>
