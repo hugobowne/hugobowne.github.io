@@ -1,0 +1,72 @@
+# One-time job: puts the 1 January 2027 prices and © 2027 footer (PR #18) live
+# on Saturday 2 January 2027, Melbourne morning, once the early bird has ended
+# anywhere on earth (12:00 UTC on 1 January). It does nothing in any other year,
+# does nothing if PR #18 is already merged or closed, and only merges PR #18 if
+# it still holds exactly the reviewed commit.
+name: Put 1 January prices live (once, 2 Jan 2027)
+
+on:
+  schedule:
+    - cron: "47 21 1 1 *"   # 21:47 UTC 1 Jan = 8:47am Melbourne, Sat 2 Jan
+    - cron: "17 23 1 1 *"   # backup, 10:17am Melbourne
+    - cron: "17 2 2 1 *"    # backup, 1:17pm Melbourne
+  push:
+    branches: [master]
+    paths: [".github/workflows/jan-2-prices.yml"]   # dry run when this file changes
+
+permissions:
+  contents: write
+  pull-requests: write
+  pages: write
+
+concurrency:
+  group: jan-2-prices
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
+      PR: "18"
+      EXPECTED_SHA: b4641e6495c2b56e4e90bb5cd7ba1f6c352a7445
+      DRY_RUN: ${{ github.event_name == 'push' }}
+    steps:
+      - name: Check the date and PR #18
+        id: check
+        run: |
+          set -euo pipefail
+          now=$(date -u +%s)
+          start=$(date -u -d '2027-01-01T12:00:00Z' +%s)
+          stop=$(date -u -d '2027-01-03T00:00:00Z' +%s)
+          state=$(gh api "repos/$REPO/pulls/$PR" --jq '.state + " " + (.merged|tostring) + " " + .head.sha')
+          echo "PR #$PR: $state"
+          read -r pr_state merged head <<<"$state"
+          if [ "$DRY_RUN" = "true" ]; then
+            echo "Dry run: checking this job has the access it needs, without merging."
+            gh api "repos/$REPO/pages" --jq '"Pages source: " + .source.branch + " (" + .build_type + ")"'
+            gh api -X POST "repos/$REPO/git/refs" -f ref=refs/heads/jan-2-prices-write-test -f sha="$(gh api repos/$REPO/git/ref/heads/master --jq .object.sha)" --jq .ref
+            gh api -X DELETE "repos/$REPO/git/refs/heads/jan-2-prices-write-test"
+            echo "Write access OK."
+            echo "go=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if [ "$now" -lt "$start" ] || [ "$now" -ge "$stop" ]; then
+            echo "Outside 1 Jan 12:00 UTC to 3 Jan 2027; nothing to do."; echo "go=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if [ "$pr_state" != "open" ]; then
+            echo "PR #$PR is already $pr_state (merged=$merged); nothing to do."; echo "go=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if [ "$head" != "$EXPECTED_SHA" ]; then
+            echo "::error::PR #$PR head is $head, not the reviewed $EXPECTED_SHA; not merging."; exit 1
+          fi
+          echo "go=true" >> "$GITHUB_OUTPUT"
+
+      - name: Merge PR #18
+        if: steps.check.outputs.go == 'true'
+        run: |
+          set -euo pipefail
+          gh api -X PUT "repos/$REPO/pulls/$PR/merge" -f merge_method=merge -f sha="$EXPECTED_SHA" \
+            -f commit_title="Prices and footer for 1 January 2027 (#18)"
+          sleep 5
+          gh api -X POST "repos/$REPO/pages/builds" --jq .status || echo "Pages build request not accepted; the push itself should still trigger a build."
