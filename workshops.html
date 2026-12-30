@@ -575,6 +575,7 @@ body::before {
   #upcoming .feature { grid-template-columns: minmax(0, 1fr) minmax(280px, .6fr); }
   #upcoming .feature h3 { font-size: 28px; }
   #upcoming .meta { grid-template-columns: repeat(2, 1fr); }
+  #upcoming .meta div:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
 @media (min-width: 721px) and (max-width: 800px) {
   #upcoming .feature .visual { padding: 34px; }
