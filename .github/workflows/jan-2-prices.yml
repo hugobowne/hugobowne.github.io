@@ -30,7 +30,7 @@ jobs:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       REPO: ${{ github.repository }}
       PR: "18"
-      EXPECTED_SHA: b4641e6495c2b56e4e90bb5cd7ba1f6c352a7445
+      EXPECTED_SHA: 141dd5277aead173617027541747c2315e6325cd
       DRY_RUN: ${{ github.event_name == 'push' }}
     steps:
       - name: Check the date and PR #18
