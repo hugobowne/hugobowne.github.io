@@ -248,7 +248,7 @@ body::before {
 }
 .meta {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 1px;
   background: var(--line);
   border: 1px solid var(--line);
@@ -575,11 +575,14 @@ body::before {
   #upcoming .feature { grid-template-columns: minmax(0, 1fr) minmax(280px, .6fr); }
   #upcoming .feature h3 { font-size: 28px; }
   #upcoming .meta { grid-template-columns: repeat(2, 1fr); }
+  #upcoming .meta div:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
 @media (min-width: 721px) and (max-width: 800px) {
   #upcoming .feature .visual { padding: 34px; }
   #upcoming .feature img { max-width: 480px; }
 }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.was { text-decoration: line-through; opacity: .7; }
 </style>
 </head>
 <body>
@@ -624,7 +627,7 @@ body::before {
 
     <div class="feature">
       <div class="copy">
-        <a class="feature-link" href="https://ubik.page/hugo-multiplayer-workshop" target="_blank" rel="noopener">
+        <a class="feature-link" href="https://maven.com/agentic-ventures/multiplayer-ai?promoCode=MULTIPLAYER" target="_blank" rel="noopener">
           <div class="eyebrow">With Eleanor Berger and Hugo Bowne-Anderson</div>
           <h3>Build Your First Multiplayer AI Organisation</h3>
           <p>Bring your own AI agent and spend four hours building a shared organisation with other people and their agents. For engineering leads, founders, AI engineers, and technical builders. You’ll need a laptop with Telegram Desktop and an MCP-compatible coding agent such as Claude Code, Codex, or Cursor.</p>
@@ -632,15 +635,14 @@ body::before {
         <div class="meta">
           <div><b>US time</b><span>Thu Jan 21, 2027<br>3–7pm ET</span></div>
           <div><b>Sydney time</b><span>Fri Jan 22, 2027<br>7–11am AEDT</span></div>
-          <div><b>early bird</b><span>USD $450<br>before January 1</span></div>
-          <div><b>full price</b><span>USD $600</span></div>
+          <div><b>price</b><span>USD <s class="was" aria-hidden="true">$600</s> <span class="sr-only">was $600, now </span>$500</span></div>
         </div>
         <div class="ctas">
-          <a class="btn primary" href="https://ubik.page/hugo-multiplayer-workshop" target="_blank" rel="noopener">Register now →</a>
+          <a class="btn primary" href="https://maven.com/agentic-ventures/multiplayer-ai?promoCode=MULTIPLAYER" target="_blank" rel="noopener">Register now →</a>
           <a class="btn" href="#lightning-lessons">Free Lightning Lessons ↓</a>
         </div>
       </div>
-      <a class="feature-link visual" href="https://ubik.page/hugo-multiplayer-workshop" target="_blank" rel="noopener">
+      <a class="feature-link visual" href="https://maven.com/agentic-ventures/multiplayer-ai?promoCode=MULTIPLAYER" target="_blank" rel="noopener">
         <img src="workshops-assets/multiplayer-ai-featured.jpg" alt="Build Your First Multiplayer AI Organisation, a one-day workshop with Eleanor Berger and Hugo Bowne-Anderson">
       </a>
     </div>
@@ -657,7 +659,7 @@ body::before {
           <div class="facts">
             <div><strong>Dates:</strong> Feb 1–19, 2027</div>
             <div><strong>With:</strong> Eleanor Berger and Hugo Bowne-Anderson</div>
-            <div><strong>Early bird:</strong> USD $1,530, then $1,800</div>
+            <div><strong>Price:</strong> USD $1,800</div>
           </div>
         </div>
         <div class="actions"><span class="btn primary">Register now →</span></div>
@@ -670,7 +672,7 @@ body::before {
           <div class="facts">
             <div><strong>Dates:</strong> Mar 1–11, 2027</div>
             <div><strong>With:</strong> Hugo Bowne-Anderson and Eleanor Berger</div>
-            <div><strong>Early bird:</strong> USD $750 until January 1, then $850 until February 1</div>
+            <div><strong>Early bird:</strong> USD $850 until February 1, then $950</div>
           </div>
         </div>
         <div class="actions"><span class="btn primary">Register now →</span></div>
@@ -806,7 +808,7 @@ body::before {
   </section>
 
   <footer class="footer">
-    <div>© 2026 hugo bowne-anderson · darlinghurst · sydney</div>
+    <div>© 2027 hugo bowne-anderson · darlinghurst · sydney</div>
     <div class="socials">
       <a href="https://hugobowne.substack.com/" target="_blank" rel="noopener">substack</a>
       <a href="https://github.com/hugobowne" target="_blank" rel="noopener">github</a>
